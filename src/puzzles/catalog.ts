@@ -24,6 +24,7 @@ export const FAMILIES = [
     puzzles: [
       { id: 'sudoku', title: 'Sudoku', blurb: 'Every digit once in each row, column and box.' },
       { id: 'sudoku-x', title: 'Sudoku X', blurb: 'Sudoku with the two long diagonals joining in.' },
+      { id: 'killer-sudoku', title: 'Killer Sudoku', blurb: 'Sudoku with sums in dashed cages.' },
     ],
   },
   {

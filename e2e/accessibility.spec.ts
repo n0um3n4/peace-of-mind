@@ -19,7 +19,10 @@ async function problemsOn(page: Page): Promise<string[]> {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     const found = await page.evaluate(async () => {
-      const { violations, incomplete } = await window.axe.run(document);
+      const { violations, incomplete } = await window.axe.run(document, {
+        // In a square, the number 7 can stand below the total 16. “7, marked 16” is much better to listen to than “167”.
+        rules: { 'label-content-name-mismatch': { enabled: false } },
+      });
       // Where axe is not sure, it counts as a problem too. Colors are the exception, because it cannot see what lies
       // under a drawing. test/colors.test.ts takes care of those.
       const unsure = incomplete.filter(({ id }) => id !== 'color-contrast');
