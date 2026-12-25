@@ -32,6 +32,15 @@ import { cellsOnLine, searchMachine } from '../src/machines/search.ts';
 import { slideMachine, stepsTo } from '../src/machines/slide.ts';
 import { lettersOf, usedTiles } from '../src/machines/spelling.ts';
 import { chipLook, pressChip, ruleOut, tableMachine } from '../src/machines/table.ts';
+import {
+  PIECE_IDS,
+  flipPose,
+  homePose,
+  placePiece,
+  sceneFor,
+  snap,
+  tangramMachine,
+} from '../src/machines/tangram.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must, range } from './support/basics.ts';
@@ -496,6 +505,36 @@ test('river crossing: the wolf, the goat and the cabbage take seven crossings', 
   assert.equal(refusal(machine, [[wolf]]), 'Stop! If you leave now, the goat eats the cabbage.');
   assert.equal(refusal(machine, [[wolf, goat]]), 'The boat only holds 1 passenger.');
   assert.equal(refusal(machine, [[goat], [], [goat]]), 'They are on the other bank.');
+});
+
+describe('tangram', async () => {
+  const puzzle = await makePuzzle({ id: 'tangram-puzzle', level: 'hard', seed: 'snap' });
+  assert.ok(puzzle.board === 'tangram');
+  const machine = tangramMachine(puzzle.content);
+  const scene = sceneFor(puzzle.content);
+  const solution = new Map(machine.finish(machine.start).map((put) => [put.at, put.value]));
+  const [first = must(PIECE_IDS[0]), second = first] = solution.keys();
+
+  test('a piece that is dropped close to its place snaps into it', () => {
+    const goal = must(solution.get(first));
+    const near = { ...goal, x: goal.x + 0.2, y: goal.y - 0.15 };
+    const { x, y } = snap(scene, machine.start, first, near);
+    assert.ok(Math.hypot(x - goal.x, y - goal.y) < 1e-6);
+    const home = homePose(scene, first);
+    assert.equal(snap(scene, machine.start, first, home), home, 'in the tray it stays where it is');
+  });
+
+  test('two pieces on top of each other are a mistake', () => {
+    const goal = must(solution.get(first));
+    const state = after(machine, [placePiece(first, goal), placePiece(second, { ...goal, turn: 0 })]);
+    const wrong = must(machine.mistakes)(state).map(({ at }) => at);
+    assert.ok(wrong.includes(first) && wrong.includes(second));
+  });
+
+  test('only the parallelogram can be flipped', () => {
+    const flipped = PIECE_IDS.filter((id) => flipPose(id, homePose(scene, id)).flip);
+    assert.deepEqual(flipped, [6]);
+  });
 });
 
 describe('a damaged save never brings back a damaged board', () => {
