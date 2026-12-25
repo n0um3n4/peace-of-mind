@@ -1,0 +1,10 @@
+{
+  // Tests, tools and configuration run in Node.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "tsBuildInfoFile": "node_modules/.cache/tools.tsbuildinfo"
+  },
+  "include": ["test", "e2e", "tools", "*.config.ts"]
+}

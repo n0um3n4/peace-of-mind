@@ -1,0 +1,7 @@
+{
+  // Generators, solvers and game rules. There is no "DOM" in `lib` on purpose: code in these folders cannot
+  // reach the page, storage or the network, because as far as the compiler knows they do not exist.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "tsBuildInfoFile": "node_modules/.cache/pure.tsbuildinfo" },
+  "include": ["src/core", "src/logic", "src/drawing", "src/data", "src/puzzles", "src/machines", "src/game"]
+}
