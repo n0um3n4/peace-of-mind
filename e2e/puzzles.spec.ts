@@ -56,5 +56,9 @@ for (const [i, { id, level }] of games.entries()) {
     await tool(page, 'reveal').click();
     await expect(message(page)).toHaveText(/^This is the solution/);
     await expect(tool(page, 'hint')).toBeDisabled();
+
+    // However often it was finished, it counts once.
+    await page.goto('#/');
+    await expect(page.locator('small', { hasText: 'solved' })).toHaveText('1 solved');
   });
 }

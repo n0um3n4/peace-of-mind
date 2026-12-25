@@ -28,7 +28,7 @@ function route(): void {
   visit = new AbortController();
   const address = readAddress(location.hash);
   if (address.page === 'shelf') {
-    showShelf(page);
+    showShelf(page, memory);
     return;
   }
   const { id, level, seed } = address;

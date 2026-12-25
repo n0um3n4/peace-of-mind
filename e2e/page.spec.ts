@@ -34,6 +34,17 @@ test.describe('the shelf', () => {
     await page.goto('#/no-such-puzzle?level=easy');
     await expect(page.locator('.today')).toBeVisible();
   });
+
+  test('offers unfinished games, and they go on where they were', async ({ page }) => {
+    const code = { id: 'sudoku', level: 'easy', seed: 'later' } as const;
+    await openPuzzle(page, code);
+    await tool(page, 'hint').click();
+    await page.locator('.brand').click();
+    await page.getByRole('link', { name: 'started but not finished' }).click();
+    await isReady(page, code);
+    await expect(message(page)).toHaveText('Carrying on where you left off.');
+    await expect(tool(page, 'restart')).toBeEnabled();
+  });
 });
 
 test.describe('addresses', () => {

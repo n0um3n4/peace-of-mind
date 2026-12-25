@@ -1,16 +1,17 @@
-// The front page: every kind of puzzle, and three for today.
+// The front page: every kind of puzzle, three for today, and games that are waiting to be finished.
 import { at } from '../core/address.ts';
 import { LEVELS } from '../core/level.ts';
 import { createRng } from '../core/random.ts';
+import type { Memory } from '../game/memory.ts';
 import { FAMILIES, PUZZLE_IDS, entryOf } from '../puzzles/catalog.ts';
 import { linkTo, seedOfTheDay } from './address.ts';
 import { type Child, el, fillWith } from './dom.ts';
 
-const card = (link: string, title: string, about: string): HTMLElement =>
-  el('a', { class: 'card', href: link }, el('b', {}, title), el('span', {}, about));
+const card = (link: string, title: string, about: string, note: Child = null): HTMLElement =>
+  el('a', { class: 'card', href: link }, el('b', {}, title), el('span', {}, about), note);
 const cards = (list: readonly HTMLElement[]): HTMLElement => el('div', { class: 'cards' }, list);
 
-export function showShelf(page: HTMLElement): void {
+export function showShelf(page: HTMLElement, memory: Memory): void {
   document.title = 'Peace of Mind';
 
   // Drawn from the date, one per level, so everybody gets the same three.
@@ -21,8 +22,12 @@ export function showShelf(page: HTMLElement): void {
       const [level, { title, blurb }] = [at(LEVELS, i), entryOf(id)];
       return card(linkTo({ id, level, seed }), title, `${level}: ${blurb}`);
     });
+  const waiting = memory
+    .unfinished()
+    .slice(0, 3)
+    .map((code) => card(linkTo(code), entryOf(code.id).title, `${code.level}, started but not finished`));
 
-  const { search, families, nothing } = createCatalog();
+  const { search, families, nothing } = createCatalog(memory);
   page.className = 'shelf';
   fillWith(
     page,
@@ -33,10 +38,11 @@ export function showShelf(page: HTMLElement): void {
       el(
         'p',
         {},
-        'Every puzzle is built the moment you open it, and checked by a solver before you see it. There is no account and no server behind it.',
+        'Every puzzle is built the moment you open it, and checked by a solver before you see it. There is no account and no server behind it: your games stay in this browser.',
       ),
     ),
     el('section', { class: 'family today' }, el('h2', {}, 'Today’s three'), cards(today)),
+    waiting.length > 0 && el('section', { class: 'family' }, el('h2', {}, 'Carry on with'), cards(waiting)),
     search,
     families,
     nothing,
@@ -44,12 +50,13 @@ export function showShelf(page: HTMLElement): void {
 }
 
 /** All puzzles by family, and a box to search them. */
-function createCatalog(): Record<'search' | 'families' | 'nothing', Child> {
+function createCatalog(memory: Memory): Record<'search' | 'families' | 'nothing', Child> {
   const families = FAMILIES.map(({ title: name, puzzles }) => {
-    const entries = puzzles.map(({ id, title, blurb }) => ({
-      words: `${title} ${blurb}`.toLowerCase(),
-      element: card(linkTo({ id }), title, blurb),
-    }));
+    const entries = puzzles.map(({ id, title, blurb }) => {
+      const times = memory.timesSolved(id);
+      const note = times > 0 && el('small', {}, `${times} solved`);
+      return { words: `${title} ${blurb}`.toLowerCase(), element: card(linkTo({ id }), title, blurb, note) };
+    });
     const own = cards(entries.map(({ element }) => element));
     return { entries, element: el('section', { class: 'family' }, el('h2', {}, name), own) };
   });
