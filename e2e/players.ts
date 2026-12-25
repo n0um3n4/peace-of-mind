@@ -48,14 +48,15 @@ async function type(page: Page, keys: readonly string[]): Promise<void> {
 // ---- Lines ----
 
 /** The drawn links in order, as one or more walks from dot to dot. */
-function walksOf({ view: { links }, answer }: LinesContent): number[][] {
+function walksOf({ view: { links, nodes }, answer }: LinesContent): number[][] {
   const open = new Set(range(links.length).filter((link) => must(answer.links[link]) > 0));
   const endsOf = (link: number): readonly number[] => must(links[link]);
   const linkAt = (dot: number): number | undefined => [...open].find((link) => endsOf(link).includes(dot));
+  const ends = range(nodes.length).filter((dot) => nodes[dot]?.look === 'end');
   const walks: number[][] = [];
   while (open.size > 0) {
     const [any = 0] = open;
-    const walk = [must(endsOf(any)[0])];
+    const walk = [ends.find((dot) => linkAt(dot) !== undefined) ?? must(endsOf(any)[0])];
     for (;;) {
       const here = must(walk.at(-1));
       const link = linkAt(here);

@@ -17,6 +17,10 @@ const DOWN: readonly Way[] = [
   [0, 1],
 ];
 const eitherWay = ({ links }: View): number[][] => links.map(() => [0, 1]);
+const textAt = ({ nodes }: View, dot: number, look: 'end'): string | null => {
+  const node = must(nodes[dot]);
+  return node.look === look ? node.text : null;
+};
 
 test('the loop counter agrees with the published number of loops in small grids', () => {
   // The number of different loops in a grid of n × n squares: https://oeis.org/A140517
@@ -102,5 +106,27 @@ checkFamily('loops', {
       net.closesEarly(values, link);
     const solutions = solutionsOf(eitherWay(view), { broken, first: net.first, finished: net.hasLoop });
     isOnlySolution(solutions, answer.links);
+  }),
+
+  numberlink: on('lines', ({ view, answer }) => {
+    isComplete(view);
+    const net = netOf(view);
+    const label = (dot: number): string | null => textAt(view, dot, 'end');
+    const labels = range(view.nodes.length).flatMap((dot) => label(dot) ?? []);
+    assert.ok(
+      labels.every((name) => labels.filter((other) => other === name).length === 2),
+      'every number appears twice',
+    );
+    const broken = (values: Values, link: number): boolean => {
+      // One line leaves each number, and through every other dot goes one line.
+      const isOff = must(view.links[link]).some((dot) => {
+        const [drawn, wanted] = [net.drawnAt(values, dot), label(dot) === null ? 2 : 1];
+        return drawn > wanted || drawn + net.openAt(values, dot) < wanted;
+      });
+      if (isOff || values[link] !== 1) return isOff;
+      const { isClosed, ends } = net.follow(values, link);
+      return isClosed || new Set(ends.flatMap((dot) => label(dot) ?? [])).size > 1;
+    };
+    isOnlySolution(solutionsOf(eitherWay(view), { broken, first: net.first }), answer.links);
   }),
 });
