@@ -187,6 +187,11 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
       await page.locator('.letter-tile').nth(tile).click();
     }
   },
+  async ladder(page, { view, answer }) {
+    for (const [row, text] of view.rungs.entries())
+      if (text === null)
+        await page.locator(`[data-row="${row}"]`).pressSequentially(must(answer[row]).toLowerCase());
+  },
 
   async loopover(page, { view: { scramble } }) {
     for (const { line, index, by } of scramble.toReversed())

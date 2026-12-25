@@ -62,6 +62,18 @@ checkFamily('words', {
     assert.deepEqual(others, [], 'no other word of the theme can be traced');
   }),
 
+  'word-ladder': on('ladder', ({ view: { rungs }, answer }) => {
+    const changes = (a: string, b: string): number => [...a].filter((letter, i) => letter !== b[i]).length;
+    assert.ok(answer.every((word) => isWord(word.toLowerCase()) && word.length === answer[0]?.length));
+    assert.ok(rungs.every((text, i) => text === null || text === answer[i]));
+    assert.ok(rungs[0] && rungs.at(-1) && rungs.includes(null), 'both ends are printed, but not everything');
+    answer.forEach((word, i) => {
+      answer.slice(i + 1).forEach((later, n) => {
+        assert.equal(changes(word, later) === 1, n === 0, 'one letter per rung, and no rung can be skipped');
+      });
+    });
+  }),
+
   'word-scramble': spelling('any theme'),
   'word-wheel': spelling('wheel'),
 });

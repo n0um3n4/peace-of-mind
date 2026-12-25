@@ -181,6 +181,7 @@ export interface Contents {
   readonly search: SearchContent;
   readonly maze: MazeContent;
   readonly spelling: SpellingContent;
+  readonly ladder: LadderContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
 }

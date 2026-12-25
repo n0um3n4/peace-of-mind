@@ -15,6 +15,7 @@ export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
   search: 'word-search',
   maze: 'word-maze',
   spelling: 'word-wheel',
+  ladder: 'word-ladder',
   loopover: 'loopover',
   hanoi: 'tower-of-hanoi',
 };

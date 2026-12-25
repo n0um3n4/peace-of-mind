@@ -5,6 +5,7 @@
 import { areasMachine } from '../../src/machines/areas.ts';
 import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
 import { hanoiMachine } from '../../src/machines/hanoi.ts';
+import { ladderMachine } from '../../src/machines/ladder.ts';
 import { linesMachine } from '../../src/machines/lines.ts';
 import { loopoverMachine } from '../../src/machines/loopover.ts';
 import type { Machine } from '../../src/machines/machine.ts';
@@ -35,6 +36,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   search: opener(searchMachine),
   maze: opener(mazeMachine),
   spelling: opener(spellingMachine),
+  ladder: opener(ladderMachine),
   loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
 };
