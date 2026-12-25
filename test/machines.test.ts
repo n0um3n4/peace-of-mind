@@ -7,7 +7,14 @@ import type { Cell } from '../src/core/address.ts';
 import { NO, YES } from '../src/logic/options.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { replay } from '../src/machines/machine.ts';
-import { EMPTY, type MarkValue, crossOff, marksMachine, nextMark } from '../src/machines/marks.ts';
+import {
+  EMPTY,
+  type MarkValue,
+  crossOff,
+  litSquares,
+  marksMachine,
+  nextMark,
+} from '../src/machines/marks.ts';
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
@@ -94,6 +101,14 @@ describe('marks', () => {
     assert.ok(machine.isSolved(shaded));
     assert.ok(machine.isSolved(after(machine, [{ bank: 'mark', at: b, value: NO }], shaded)));
     assert.ok(!machine.isSolved(after(machine, [{ bank: 'mark', at: c, value: YES }], shaded)));
+  });
+
+  test('light stops at a wall', () => {
+    const lit = (blocks: Readonly<Record<number, string>>): number => {
+      const view = { width: 3, height: 1, mark: 'bulb', blocks } as const;
+      return litSquares({ view, answer: [YES, NO, NO], steps: [] }, [YES, EMPTY, EMPTY]).size;
+    };
+    assert.deepEqual([lit({}), lit({ 1: '' })], [3, 1]);
   });
 });
 

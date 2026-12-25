@@ -1,6 +1,6 @@
-// Squares with two possible answers: shaded or not, a mine or not.
-import { type Cell, at } from '../core/address.ts';
-import { createGrid } from '../core/grid.ts';
+// Squares with two possible answers: shaded or not, bulb or not.
+import { type Cell, type Table, at } from '../core/address.ts';
+import { SIDES, createGrid } from '../core/grid.ts';
 import { oneOf } from '../core/parse.ts';
 import { NO, YES } from '../logic/options.ts';
 import type { Mark, MarksContent } from './content.ts';
@@ -48,4 +48,17 @@ export function marksMachine(content: MarksContent): SheetMachine<MarkBanks> {
     })),
     ({ at: cell }) => `${name(cell)} is not right yet.`,
   );
+}
+
+/** The squares that bulbs shine on: along the row and column until a wall is in the way. */
+export function litSquares({ view }: MarksContent, marks: Table<Cell, MarkValue>): ReadonlySet<Cell> {
+  const grid = createGrid(view.width, view.height);
+  const isWall = (cell: Cell): boolean => view.blocks?.[cell] !== undefined;
+  const beam = (bulb: Cell): Cell[] =>
+    SIDES.flatMap((direction) => {
+      const ray = grid.ray(bulb, direction);
+      const stop = ray.findIndex(isWall);
+      return stop < 0 ? ray : ray.slice(0, stop);
+    });
+  return new Set(grid.cells.filter((cell) => marks[cell] === YES).flatMap((bulb) => [bulb, ...beam(bulb)]));
 }

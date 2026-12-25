@@ -1,4 +1,4 @@
-// Squares with two possible answers: shaded or not, a mine or not.
+// Squares with two possible answers: shaded or not, bulb or not.
 import { type Cell, at } from '../../core/address.ts';
 import { type Grid, createGrid } from '../../core/grid.ts';
 import { NO, YES } from '../../logic/options.ts';
@@ -8,6 +8,7 @@ import {
   type MarkValue,
   crossOff,
   isOpenMark,
+  litSquares,
   marksMachine,
   nextMark,
 } from '../../machines/marks.ts';
@@ -20,15 +21,18 @@ import { type SquareLook, createSquares } from './squares.ts';
 
 type Kind = MarksContent['view']['mark'];
 const ICONS: Partial<Record<Kind, string>> = {
+  bulb: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.5"/><path d="M9.5 18.2h5M10.4 21h3.2"/></svg>',
   mine: '<svg viewBox="0 0 24 24"><path d="M7.5 21V3.5L18.5 9l-11 5.5"/></svg>',
 };
 /** What a screen reader says. */
 const NAMES: Record<Kind, Record<Mark, string>> = {
   shade: { [NO]: 'clear', [YES]: 'shaded' },
+  bulb: { [NO]: 'no bulb', [YES]: 'bulb' },
   mine: { [NO]: 'safe', [YES]: 'mine' },
 };
 const HOW: Record<Kind, string> = {
   shade: 'Press once to shade, again to mark a square as clear. Drag to do several.',
+  bulb: 'Press once for a bulb, again to mark a square where no bulb can go.',
   mine: 'Press once to flag a mine, again to mark a square as safe.',
 };
 
@@ -83,14 +87,18 @@ export default defineBoard(marksMachine, (root, content, desk) => {
   const grid = createGrid(view.width, view.height);
   const isOpen = (cell: Cell): boolean => isOpenMark(content, cell);
   let marks = desk.state().mark;
+  let lit: ReadonlySet<Cell> = new Set();
 
-  const printed = (cell: Cell): string => view.given?.[cell] ?? view.printed?.[cell] ?? '';
+  const printed = (cell: Cell): string =>
+    view.blocks?.[cell] ?? view.given?.[cell] ?? view.printed?.[cell] ?? '';
   function look(cell: Cell): SquareLook {
     const value = at(marks, cell);
+    const isBlock = view.blocks?.[cell] !== undefined;
     const isMarked = value !== EMPTY;
     const classes = [
-      !isOpen(cell) && (view.covered ? 'open' : 'fixed'),
+      isBlock ? 'block' : !isOpen(cell) && (view.covered ? 'open' : 'fixed'),
       view.covered && isOpen(cell) && 'covered',
+      lit.has(cell) && 'lit',
       isMarked && (value === NO ? 'no' : view.mark === 'shade' ? 'shaded' : view.mark),
     ];
     const text = printed(cell);
@@ -99,7 +107,7 @@ export default defineBoard(marksMachine, (root, content, desk) => {
     return {
       markup: icon ?? (text === '' ? '' : `<b>${text}</b>`),
       className: classes.filter(Boolean).join(' '),
-      label: words,
+      label: words || (isBlock ? 'block' : ''),
     };
   }
 
@@ -158,6 +166,7 @@ export default defineBoard(marksMachine, (root, content, desk) => {
   return {
     show(state, places) {
       marks = state.mark;
+      if (view.light) lit = litSquares(content, marks);
       squares.draw(marksIn(places, 'mark'));
       clues?.draw((cell) => marks[cell] === YES);
     },

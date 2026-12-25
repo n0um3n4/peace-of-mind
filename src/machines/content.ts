@@ -37,9 +37,11 @@ export type Mark = 1 | 2;
 
 export interface MarksContent {
   readonly view: GridFrame & {
-    readonly mark: 'shade' | 'mine';
+    readonly mark: 'shade' | 'bulb' | 'mine';
     /** Numbers in squares that can be marked all the same. */
     readonly printed?: Table<Cell, string>;
+    /** Walls, with the text on them. */
+    readonly blocks?: Readonly<Record<number, string>>;
     /** Numbers beside the rows and above the columns. */
     readonly outside?: {
       readonly rows: readonly (readonly number[])[];
@@ -47,6 +49,8 @@ export interface MarksContent {
     };
     /** Free squares look like lids. */
     readonly covered?: true;
+    /** Marked squares light up their row and column. */
+    readonly light?: true;
   };
   readonly answer: Table<Cell, Mark | null>;
   readonly steps: readonly Step<Cell>[];
