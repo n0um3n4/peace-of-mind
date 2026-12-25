@@ -1,6 +1,9 @@
 import { range } from '../../core/address.ts';
-import type { Rng } from '../../core/random.ts';
+import { type Rng, retry } from '../../core/random.ts';
+import { type Ink, svg } from '../../drawing/figure.ts';
 import type { Point, Segment } from '../../drawing/polygon.ts';
+import { pictureOption, question } from '../fair.ts';
+import { definePuzzle } from '../recipe.ts';
 
 // Everything is drawn on a small lattice of points, as unit pieces of line. A shape is hidden in a drawing exactly
 // when all its pieces are there. Written as text, a piece can simply be looked up in a set.
@@ -46,7 +49,7 @@ const halves = (x: number, y: number, slash: boolean): readonly Triangle[] => {
 const edges = ([a, b, c]: Triangle): readonly Piece[] => [piece(a, b), piece(b, c), piece(c, a)];
 
 /** A random closed shape: join half squares, then keep only the pieces of line on the outside. */
-export function randomShape(rng: Rng, parts: number): readonly Piece[] | null {
+function randomShape(rng: Rng, parts: number): readonly Piece[] | null {
   const triangles = range(9).flatMap((n) => halves(n % 3, Math.floor(n / 3), rng.chance(0.5)));
   const joined = [rng.pick(triangles)];
   while (joined.length < parts) {
@@ -97,14 +100,14 @@ function placements(pose: readonly Piece[], size: number): readonly (readonly Pi
   );
 }
 /** How many pieces of the shape are missing where it comes closest to being in the drawing. 0: it is there. */
-export function missingFrom(drawing: readonly Piece[], shape: readonly Piece[], size: number): number {
+function missingFrom(drawing: readonly Piece[], shape: readonly Piece[], size: number): number {
   const drawn = new Set(drawing);
   const everywhere = poses(shape).flatMap((pose) => placements(pose, size));
   return Math.min(...everywhere.map((placed) => placed.filter((part) => !drawn.has(part)).length));
 }
 
 /** The straight line right across the lattice that runs through one piece. */
-export function extend(part: Piece, size: number): readonly Piece[] {
+function extend(part: Piece, size: number): readonly Piece[] {
   const [[x1, y1], [x2, y2]] = ends(part);
   const stop = (n: number): Point => [x1 + (x2 - x1) * n, y1 + (y2 - y1) * n];
   const isInside = ([x, y]: Point): boolean => x >= 0 && y >= 0 && x <= size && y <= size;
@@ -113,3 +116,85 @@ export function extend(part: Piece, size: number): readonly Piece[] {
     .filter(([a, b]) => isInside(a) && isInside(b))
     .map(([a, b]) => piece(a, b));
 }
+
+export default definePuzzle({
+  board: 'choice',
+  levels: {
+    easy: { size: 3, widest: 3, parts: 3, lines: 2, turned: false },
+    medium: { size: 4, widest: 3, parts: 4, lines: 4, turned: false },
+    hard: { size: 4, widest: 3, parts: 5, lines: 5, turned: true },
+  },
+  rules: [
+    'The figure above is hidden in one of the options, at the same size. Extra lines may cross it.',
+    'Pick its most unusual corner, look for that corner in each option, and follow the outline from there.',
+  ],
+  made: 'All drawings are built from short pieces of line on a small lattice, so “is it hidden here?” becomes “are all its pieces here?”. The program checks every position, all four directions and both mirror images, so a wrong option never contains the figure in any form.',
+  generate(rng, { size, widest, parts, lines, turned }) {
+    return retry(() => {
+      const outline = randomShape(rng, parts);
+      if (!outline) return null;
+      const shape = shiftToOrigin(outline);
+      const isSlanted = (part: Piece): boolean => {
+        const [[x1, y1], [x2, y2]] = ends(part);
+        return x1 !== x2 && y1 !== y2;
+      };
+      const isPlain = shape.every(isSlanted) || !shape.some(isSlanted);
+      if (shape.length < parts + 1 || isPlain || Math.max(...sizeOf(shape)) > widest) return null;
+
+      const frame = range(size).flatMap((n) => [
+        piece([n, 0], [n + 1, 0]),
+        piece([n, size], [n + 1, size]),
+        piece([0, n], [0, n + 1]),
+        piece([size, n], [size, n + 1]),
+      ]);
+      const everywhere = range(size * size).flatMap((n) => {
+        const [x, y] = [n % size, Math.floor(n / size)];
+        return [
+          piece([x, y], [x + 1, y]),
+          piece([x, y], [x, y + 1]),
+          piece([x, y], [x + 1, y + 1]),
+          piece([x + 1, y], [x, y + 1]),
+        ];
+      });
+      /** Hide some pieces among full-length lines, so that no outline stands out. */
+      const disguise = (pieces: readonly Piece[]): readonly Piece[] => {
+        const through = rng.sample(pieces, Math.ceil(lines / 2));
+        const others = rng.sample(everywhere, Math.floor(lines / 2));
+        return [
+          ...new Set([...frame, ...pieces, ...[...through, ...others].flatMap((part) => extend(part, size))]),
+        ];
+      };
+      const placed = rng.pick(placements(turned ? rng.pick(poses(shape)) : shape, size));
+      const right = disguise(placed);
+      const wrong: { readonly drawing: readonly Piece[]; readonly missing: number }[] = [];
+      for (let i = 0; i < 60 && wrong.length < 3; i++) {
+        // Start from the figure with one or two pieces taken away, so the wrong options look related.
+        const near = rng.pick(placements(rng.pick(poses(shape)), size));
+        const drawing = disguise(rng.shuffle(near).slice(rng.between(1, 2)));
+        const missing = missingFrom(drawing, shape, size);
+        if (missing > 0 && Math.abs(drawing.length - right.length) < 7) wrong.push({ drawing, missing });
+      }
+      if (wrong.length < 3) return null;
+
+      const unit = 84 / size;
+      const inkOf = (pieces: readonly Piece[], look = '', [dx, dy]: Point = [0, 0]): Ink[] =>
+        pieces.map((part) => ({
+          kind: 'line',
+          points: ends(part).map(([x, y]) => [8 + (x + dx) * unit, 8 + (y + dy) * unit] as const),
+          look,
+        }));
+      const [width, height] = sizeOf(shape);
+      return question(rng, {
+        prompt: `Which option has this figure hidden in it?${turned ? ' It may have been turned or flipped.' : ''}`,
+        layout: 'figures',
+        stage: svg(inkOf(shape, 'bold', [(size - width) / 2, (size - height) / 2])),
+        right: pictureOption(inkOf(right)),
+        wrong: wrong.map(({ drawing, missing }) => ({
+          ...pictureOption(inkOf(drawing)),
+          why: `Wherever you look in this one, at least ${missing} ${missing === 1 ? 'piece of the outline is' : 'pieces of the outline are'} missing.`,
+        })),
+        explain: ['Here it is:', svg([...inkOf(right), ...inkOf(placed, 'accent bold')])],
+      });
+    });
+  },
+});

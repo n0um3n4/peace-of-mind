@@ -58,6 +58,9 @@
 .figure .ink-solid.accent {
   fill: var(--amber);
 }
+.figure .bold {
+  stroke-width: 3.6;
+}
 .figure .marked {
   fill: var(--amber-soft);
 }

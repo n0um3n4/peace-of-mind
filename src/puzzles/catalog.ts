@@ -137,6 +137,7 @@ export const FAMILIES = [
         title: 'Dot Situation',
         blurb: 'Find a place that is inside and outside the same shapes.',
       },
+      { id: 'embedded-figures', title: 'Embedded Figures', blurb: 'Find the figure hidden among the lines.' },
     ],
   },
   {

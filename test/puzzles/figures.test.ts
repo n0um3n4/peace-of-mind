@@ -22,6 +22,7 @@ import {
   type Reading,
   SIDE_COUNT,
   distance,
+  distanceToEdge,
   distanceToOutline,
   drawingsIn,
   edgesOf,
@@ -35,6 +36,7 @@ import {
   looksAlikeAnywhere,
   middleOf,
   moveMarks,
+  pointOn,
   readFigure,
 } from '../support/drawings.ts';
 import { checkFamily, on } from '../support/family.ts';
@@ -407,6 +409,34 @@ checkFamily('figures', {
             shapes.every((shape) => distanceToOutline(point, shape) > 0.5),
         ),
       );
+    });
+  }),
+
+  'embedded-figures': on('choice', (content) => {
+    const figure = edgesOf(firstDrawing(content.view.stage));
+    // Look at a few points along every side of the figure. If all of them are on drawn lines, it is there.
+    const samples = figure.flatMap((edge) => [0.1, 0.37, 0.5, 0.83].map((part) => pointOn(edge, part)));
+    const turns: readonly ((point: Point) => Point)[] = [
+      ([x, y]) => [x, y],
+      ([x, y]) => [-y, x],
+      ([x, y]) => [-x, -y],
+      ([x, y]) => [y, -x],
+    ];
+    const poses = turns.flatMap((turn) => [turn, ([x, y]: Point): Point => turn([-x, y])]);
+    onlyAnswerFits(drawnOptions(content), content, (option) => {
+      const lines = edgesOf(option);
+      const ends = lines.flatMap(({ from, to }) => [from, to]);
+      const corners = [...new Map(ends.map((point) => [point.join(), point])).values()];
+      return poses.some((pose) => {
+        const start = pose(must(figure[0]).from);
+        const moved = samples.map(pose);
+        return corners.some(([x, y]) =>
+          moved.every((point) => {
+            const here: Point = [point[0] - start[0] + x, point[1] - start[1] + y];
+            return lines.some((line) => distanceToEdge(here, line) < 0.1);
+          }),
+        );
+      });
     });
   }),
 });
