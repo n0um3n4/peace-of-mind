@@ -50,6 +50,7 @@ export const FAMILIES = [
     title: 'Shading and placing',
     puzzles: [
       { id: 'nonogram', title: 'Nonogram', blurb: 'Shade runs of squares to uncover a picture.' },
+      { id: 'nurikabe', title: 'Nurikabe', blurb: 'White islands in one connected sea.' },
       { id: 'hitori', title: 'Hitori', blurb: 'Shade away the repeated numbers.' },
       { id: 'minesweeper', title: 'Minesweeper', blurb: 'Find every mine by logic alone, with no guessing.' },
     ],

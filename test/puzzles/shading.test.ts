@@ -15,6 +15,13 @@ function canHold(values: Values, squares: readonly number[], total: number): boo
   const full = howMany(values, squares, FULL);
   return full <= total && full + howMany(values, squares, null) >= total;
 }
+/** Are all squares with this value still in one piece, if every empty square may help to join them? */
+function canJoin(values: Values, grid: Squares, value: number): boolean {
+  const start = values.indexOf(value);
+  if (start < 0) return true;
+  const reach = flood(grid.sides, start, (j) => values[j] === value || values[j] === null);
+  return values.every((other, i) => other !== value || reach.has(i));
+}
 /**
  * For puzzles in which shaded squares never touch: does shading square i cut the rest in two? Whatever gets cut off
  * holds a clear square sooner or later, because it cannot be shaded completely.
@@ -77,6 +84,42 @@ checkFamily('shading', {
     ];
     const domains = grid.list.map(() => [CLEAR, FULL]);
     isOnlySolution(solutionsWithTies(domains, [], ties), answer);
+  }),
+
+  nurikabe: on('marks', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const numberAt = (i: number): number => Number(view.given?.[i] ?? 0);
+    const land = sum(grid.list.map(numberAt));
+    /** Is this square part of a 2×2 block of water? */
+    const isPool = (values: Values, i: number): boolean => {
+      const [x, y] = [i % view.width, Math.floor(i / view.width)];
+      return [0, -1].some((left) =>
+        [0, -1].some((top) =>
+          [0, 1, 2, 3].every((n) => {
+            const j = grid.at(x + left + (n % 2), y + top + Math.floor(n / 2));
+            return j !== undefined && values[j] === FULL;
+          }),
+        ),
+      );
+    };
+    /** Too many numbers on this island, too large, or no room left to grow? */
+    const isBadIsland = (values: Values, i: number): boolean => {
+      const island = flood(grid.sides, i, (j) => values[j] === CLEAR);
+      const room = flood(grid.sides, i, (j) => values[j] !== FULL).size;
+      const [size, ...more] = [...island].map(numberAt).filter((number) => number > 0);
+      if (more.length > 0) return true;
+      return size === undefined ? room === island.size : island.size > size || room < size;
+    };
+    hasOnlyAnswer(
+      answer,
+      (i) => numberAt(i) === 0,
+      (values, i) =>
+        howMany(values, grid.list, CLEAR) > land ||
+        howMany(values, grid.list, FULL) > grid.list.length - land ||
+        (values[i] === FULL && isPool(values, i)) ||
+        !canJoin(values, grid, FULL) ||
+        [i, ...grid.sides(i)].some((j) => values[j] === CLEAR && isBadIsland(values, j)),
+    );
   }),
 
   hitori: on('marks', ({ view, answer }) => {
