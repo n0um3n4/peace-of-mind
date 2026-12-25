@@ -15,6 +15,14 @@
     <script type="module" src="/src/page/main.ts"></script>
   </head>
   <body>
+    <!-- Striped shapes in figures refer to this pattern by its name. -->
+    <svg width="0" height="0" class="defs" aria-hidden="true">
+      <defs>
+        <pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="2.3" height="6" fill="currentColor" />
+        </pattern>
+      </defs>
+    </svg>
     <header class="top">
       <a class="brand" href="#/"><span aria-hidden="true" class="mark"></span>Peace of Mind</a>
       <button type="button" id="theme" class="tool"></button>

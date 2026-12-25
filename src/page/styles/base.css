@@ -16,6 +16,9 @@ body {
     'Noto Sans',
     sans-serif;
 }
+.defs {
+  position: absolute;
+}
 .only-spoken {
   position: absolute;
   width: 1px;

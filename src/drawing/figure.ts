@@ -4,6 +4,7 @@
 // shapes in a 100 x 100 box), and only then drawn. Options are compared by their ink, never by their properties,
 // because different properties can look the same: a square turned by 90 degrees is still the same square, and a
 // question with two identical options would have no fair answer.
+import { at } from '../core/address.ts';
 import { cos, sin } from '../core/steady.ts';
 import type { Point } from './polygon.ts';
 
@@ -60,6 +61,25 @@ const OUTLINES = {
 } as const satisfies Record<string, readonly Point[] | null>;
 export type Shape = keyof typeof OUTLINES;
 
+/** Shapes with straight sides of equal length. Each has one side more than the one before. */
+export const BY_SIDES: readonly Shape[] = [
+  'triangle',
+  'square',
+  'pentagon',
+  'hexagon',
+  'heptagon',
+  'octagon',
+];
+/** How many sides these shapes have. For all others that would not be a fair question, so they get 0. */
+export const sideCount = (shape: Shape): number =>
+  BY_SIDES.includes(shape) ? BY_SIDES.indexOf(shape) + 3 : 0;
+/** Shapes that clearly point somewhere, so turning them shows. */
+export const POINTED: readonly Shape[] = ['arrow', 'flag', 'L-shape', 'half circle', 'teardrop'];
+/** Shapes that differ from their own mirror image. */
+export const HANDED: readonly Shape[] = ['flag', 'L-shape'];
+/** Shapes with room in the middle for a second one. */
+export const ROOMY: readonly Shape[] = ['circle', 'triangle', 'square', 'pentagon', 'hexagon'];
+
 interface Placement {
   readonly x?: number;
   readonly y?: number;
@@ -87,6 +107,51 @@ export function shapeInk(shape: Shape, placement: Placement & { readonly fill?: 
     : { kind: 'polygon', points: place(outline, placement), fill };
 }
 
+/** The standard figure: one outline, and what goes with it. */
+export interface Figure {
+  readonly shape: Shape;
+  readonly fill: Shading;
+  /** From 0 to 4. */
+  readonly size: number;
+  /** In eighths of a full turn, clockwise. */
+  readonly turn: number;
+  /** Shown as its mirror image. */
+  readonly flip: boolean;
+  /** A small shape in the middle. */
+  readonly inner: Shape | null;
+  /** The number of dots in a row underneath. */
+  readonly dots: number;
+  /** A dot outside the shape, at one of eight compass positions: 0 is at the top, then clockwise. */
+  readonly spot: number | null;
+}
+/** A shape without anything special, to start from. */
+export const plainFigure = (shape: Shape): Figure => ({
+  shape,
+  fill: 'none',
+  size: 3,
+  turn: 0,
+  flip: false,
+  inner: null,
+  dots: 0,
+  spot: null,
+});
+
+const RADIUS = [15, 19, 23, 27, 31];
+
+export function inkOf({ shape, fill, size, turn, flip, inner, dots, spot }: Figure): Ink[] {
+  const radius = at(RADIUS, size);
+  const ink = [shapeInk(shape, { radius, turn: turn * 45, flip, fill })];
+  if (inner) ink.push(shapeInk(inner, { radius: radius * 0.4, fill: fill === 'solid' ? 'paper' : 'solid' }));
+  for (let i = 0; i < dots; i++) {
+    ink.push({ kind: 'disc', x: 50 + (i - (dots - 1) / 2) * 10, y: 94, radius: 3.4, fill: 'solid' });
+  }
+  if (spot !== null) {
+    const [x, y] = point(spot * 45 - 90, 43);
+    ink.push({ kind: 'disc', x: 50 + x, y: 50 + y, radius: 4.6, fill: 'solid' });
+  }
+  return ink;
+}
+
 // ---- Drawing ----
 
 /** The size of a drawing, when it is not the usual 100 x 100. */
@@ -108,3 +173,9 @@ const element = (viewBox: string, className: string, content: string): string =>
   `<svg class="figure ${className}" viewBox="${viewBox}" aria-hidden="true">${content}</svg>`;
 export const svg = (drawing: Drawing, { width = 100, height = 100, className = '' }: Box = {}): string =>
   element(`0 0 ${width} ${height}`, className, drawing.map(drawInk).join(''));
+
+export const draw = (figure: Figure): string => svg(inkOf(figure));
+
+/** Several pictures in a row or grid, with '?' standing for the missing one. */
+export const frames = (pictures: readonly string[], columns = pictures.length): string =>
+  `<div class="frames${pictures.length < 4 ? ' large' : ''}" style="--columns:${columns}">${pictures.map((picture) => `<div class="frame${picture === '?' ? ' missing' : ''}">${picture}</div>`).join('')}</div>`;

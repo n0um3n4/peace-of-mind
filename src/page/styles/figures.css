@@ -28,8 +28,15 @@
   stroke-linecap: round;
   fill: none;
 }
+.ink-solid,
 .solid {
   fill: currentColor;
+}
+.ink-paper {
+  fill: var(--card);
+}
+.ink-stripe {
+  fill: url(#stripe);
 }
 .rebus text {
   fill: currentColor;
@@ -60,6 +67,29 @@
   border-style: dashed;
   border-color: var(--accent);
   color: var(--accent);
+}
+.frames {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 110px));
+  gap: 0.5rem;
+}
+.frames.large {
+  grid-template-columns: repeat(var(--columns), minmax(0, 165px));
+}
+.frame {
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 3px;
+}
+.frame.missing {
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  color: var(--accent);
+  font-size: 1.8rem;
+  font-weight: 700;
 }
 .options {
   display: grid;
