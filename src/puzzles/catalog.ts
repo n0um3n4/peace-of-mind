@@ -70,6 +70,7 @@ export const FAMILIES = [
     puzzles: [
       { id: 'slitherlink', title: 'Slitherlink', blurb: 'One loop around the dots, guided by numbers.' },
       { id: 'masyu', title: 'Masyu', blurb: 'One loop through every pearl, turning or not.' },
+      { id: 'yajilin', title: 'Yajilin', blurb: 'Shade squares, then loop through all the rest.' },
       { id: 'numberlink', title: 'Number Link', blurb: 'Join the pairs without crossing, filling the grid.' },
     ],
   },

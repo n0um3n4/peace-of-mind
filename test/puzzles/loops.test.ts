@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LinesContent } from '../../src/machines/content.ts';
-import { must, range } from '../support/basics.ts';
+import { groupsIn, must, range } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { countLoops, isComplete, netOf } from '../support/loops.ts';
 import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
+import { squaresOf } from '../support/squares.ts';
 
 type View = LinesContent['view'];
 type Way = readonly [dx: number, dy: number];
@@ -17,7 +18,7 @@ const DOWN: readonly Way[] = [
   [0, 1],
 ];
 const eitherWay = ({ links }: View): number[][] => links.map(() => [0, 1]);
-const textAt = ({ nodes }: View, dot: number, look: 'end'): string | null => {
+const textAt = ({ nodes }: View, dot: number, look: 'end' | 'clue'): string | null => {
   const node = must(nodes[dot]);
   return node.look === look ? node.text : null;
 };
@@ -106,6 +107,46 @@ checkFamily('loops', {
       net.closesEarly(values, link);
     const solutions = solutionsOf(eitherWay(view), { broken, first: net.first, finished: net.hasLoop });
     isOnlySolution(solutions, answer.links);
+  }),
+
+  yajilin: on('lines', ({ view, answer }) => {
+    isComplete(view);
+    const net = netOf(view);
+    const grid = squaresOf(view);
+    // Two kinds of things to decide: first all links, then for every square whether it is shaded.
+    const links = view.links.length;
+    const isShaded = (values: Values, square: number): number | null => values[links + square] ?? null;
+    const isClue = (square: number): boolean => textAt(view, square, 'clue') !== null;
+    const ways: Readonly<Record<string, Way>> = { '←': [-1, 0], '→': [1, 0], '↑': [0, -1], '↓': [0, 1] };
+    const clues = grid.list.flatMap((square) => {
+      const text = textAt(view, square, 'clue');
+      if (text === null) return [];
+      const [total, arrow = ''] = groupsIn(text, /^(\d)([←→↑↓])$/);
+      const [dx, dy] = must(ways[arrow]);
+      return [{ total: Number(total), cells: grid.look(square, dx, dy) }];
+    });
+    const fits = (values: Values, square: number): boolean => {
+      const drawn = net.drawnAt(values, square);
+      if (isClue(square) || isShaded(values, square) === 1) return drawn === 0;
+      if (isShaded(values, square) === 0) return drawn <= 2 && drawn + net.openAt(values, square) >= 2;
+      return drawn <= 2;
+    };
+    const canHold = (values: Values, { total, cells }: (typeof clues)[number]): boolean => {
+      const shaded = cells.filter((cell) => isShaded(values, cell) === 1).length;
+      const open = cells.filter((cell) => isShaded(values, cell) === null).length;
+      return shaded <= total && shaded + open >= total;
+    };
+    const broken = (values: Values, i: number): boolean => {
+      if (i < links)
+        return must(view.links[i]).some((square) => !fits(values, square)) || net.closesEarly(values, i);
+      const square = i - links;
+      const touches = grid.sides(square).some((other) => isShaded(values, other) === 1);
+      if (!fits(values, square) || (values[i] === 1 && touches)) return true;
+      return clues.some((clue) => clue.cells.includes(square) && !canHold(values, clue));
+    };
+    const domains = [...eitherWay(view), ...grid.list.map((square) => (isClue(square) ? [0] : [0, 1]))];
+    const solutions = solutionsOf(domains, { broken, first: net.first, finished: net.hasLoop });
+    isOnlySolution(solutions, [...answer.links, ...must(answer.shaded)]);
   }),
 
   numberlink: on('lines', ({ view, answer }) => {

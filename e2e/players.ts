@@ -76,6 +76,8 @@ const lines: Player<'lines'> = async (page, content) => {
     'svg.lines',
     view.nodes.map(({ x, y }) => [x, y] as const),
   );
+  const shaded = (answer.shaded ?? []).flatMap((value, dot) => (value === 1 ? [spots[dot]] : []));
+  await press(page, shaded);
   if (view.squares) {
     for (const walk of walksOf(content))
       await drag(

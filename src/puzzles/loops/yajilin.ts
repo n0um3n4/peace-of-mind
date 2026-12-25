@@ -1,12 +1,16 @@
 import { type Address, type Dot, type Link, type Table, at, createAddresses } from '../../core/address.ts';
 import { type Direction, createGrid, touchingPairs } from '../../core/grid.ts';
 import { type Blob, type Loop, createLattice, nudgeBlob, outline, randomBlob } from '../../core/lattice.ts';
-import { type Rng, retry } from '../../core/random.ts';
+import { retry } from '../../core/random.ts';
 import { repair } from '../../logic/craft.ts';
 import { type Bits, NO, UNSURE, YES, bitsAt } from '../../logic/options.ts';
+import { explain } from '../../logic/proof.ts';
 import { exactly, notBoth, settleOpen, singleLoop, tally } from '../../logic/rules.ts';
-import type { Proof } from '../../logic/proof.ts';
 import { IMPOSSIBLE, type LocalRule, type Solver, createSolver } from '../../logic/solver.ts';
+import type { LineStep } from '../../machines/content.ts';
+import { deduced } from '../fair.ts';
+import { definePuzzle } from '../recipe.ts';
+import { drawDots, drawOrSkip, toCount } from './shared.ts';
 
 /** "This square is shaded." The solver works these out together with the lines. */
 type Shade = Address<'shade'>;
@@ -58,11 +62,20 @@ interface Layout {
   readonly clues: ReadonlyMap<Dot, Clue>;
 }
 
-export const layouts = {
-  generate(
-    rng: Rng,
-    { size, chain }: { readonly size: number; readonly chain: number },
-  ): Layout & { readonly proof: Proof<Place> } {
+export default definePuzzle({
+  board: 'lines',
+  levels: {
+    easy: { size: 5, chain: 6 },
+    medium: { size: 7, chain: 20 },
+    hard: { size: 9, chain: Infinity },
+  },
+  rules: [
+    'Shade some squares and draw one closed loop through all the squares that are left.',
+    'A clue says how many shaded squares lie in the direction of its arrow, all the way to the edge.',
+    'Shaded squares never share a side. The loop does not pass through clues.',
+  ],
+  made: 'A random loop is drawn, and the squares it misses are shaded or turned into arrow clues. Almost no such layout has a single answer at first, so the program keeps adjusting the unclear part: it swaps a shaded square for a clue, bends the loop a little, or turns an arrow, and keeps what helps.',
+  generate(rng, { size, chain }) {
     const grid = createGrid<Dot>(size);
     const lattice = createLattice(grid);
     const { links, linksAt } = lattice;
@@ -158,7 +171,36 @@ export const layouts = {
       const { shaded, clues } = layOut(candidate);
       if (clues.size < 2 || shaded.size < 2) return null;
 
-      return { shaded, clues, proof };
+      const dotOf = (shade: Shade): Dot => at(grid.cells, shade - links.length);
+      const sayLine = drawOrSkip(lattice);
+      const steps = explain(proof, (place, value) => {
+        if (!isShade(place)) return sayLine(place, value);
+        return `${value === YES ? 'Shade' : 'The loop visits'} ${grid.name(dotOf(place))}`;
+      }).map(({ at: place, value, text }): LineStep =>
+        isShade(place)
+          ? { bank: 'shade', at: dotOf(place), value: value === YES ? 1 : 0, text }
+          : { bank: 'link', at: place, value: toCount(value), text },
+      );
+      return deduced(proof, {
+        view: {
+          width: size,
+          height: size,
+          look: 'line',
+          most: 1,
+          squares: true,
+          shadable: true,
+          links: lattice.ends,
+          nodes: drawDots(grid, (dot) => {
+            const clue = clues.get(dot);
+            return clue ? { look: 'clue', text: `${clue.count}${clue.arrow}` } : { look: 'none' };
+          }),
+        },
+        answer: {
+          links: links.map((link) => toCount(at(proof.answer, link))),
+          shaded: grid.cells.map((dot) => (at(proof.answer, shadeOf(dot)) === YES ? 1 : 0)),
+        },
+        steps,
+      });
     });
   },
-};
+});
