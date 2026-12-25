@@ -1,5 +1,5 @@
 // The parts of the page that belong to no puzzle in particular, and a few finer points of play.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { linkTo, readAddress } from '../src/page/address.ts';
 import { FAMILIES, PUZZLE_IDS } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
@@ -224,6 +224,18 @@ test('light and dark: chosen once, kept for the next visit', async ({ page }) =>
   await page.reload();
   await expect(theme).toHaveText('Colors: light');
   expect(await paper()).toBe(light);
+});
+
+test('a shaded square can be seen with the high contrast colors of the system', async ({ page }) => {
+  // They replace the colors of a page. WebKit does not know them, so there this is only an ordinary board.
+  await page.emulateMedia({ forcedColors: 'active' });
+  await openPuzzle(page, { id: 'nonogram', level: 'easy', seed: 'contrast' });
+  await page.locator('.cells [data-cell]').first().click();
+  await page.mouse.move(0, 0); // browsers paint a button differently while the mouse is over it
+  const colorOf = (square: Locator) =>
+    square.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const shaded = await colorOf(page.locator('.cells .shaded'));
+  expect(shaded).not.toBe(await colorOf(page.locator('.cells [data-cell]').last()));
 });
 
 test('everything works where storage is switched off', async ({ page }) => {

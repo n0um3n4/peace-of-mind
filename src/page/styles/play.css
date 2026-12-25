@@ -160,6 +160,23 @@ aside p {
 .beside.wide {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Some people have told their system to replace the colors of every page with a few strong ones. On a board, though,
+   colors are part of the puzzle: a shaded square that looks like a clear one is no use to anybody. So boards keep
+   theirs, and bring their own background. */
+@media (forced-colors: active) {
+  .board,
+  .levels a[aria-current] {
+    forced-color-adjust: none;
+  }
+  .board {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .levels a[aria-current] {
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+}
 @media (max-width: 820px) {
   .beside,
   .beside.wide {
