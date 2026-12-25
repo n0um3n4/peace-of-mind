@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LinesContent } from '../../src/machines/content.ts';
-import { groupsIn, must, range } from '../support/basics.ts';
+import { ascending, groupsIn, must, range, sum } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { countLoops, isComplete, netOf } from '../support/loops.ts';
 import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
-import { squaresOf } from '../support/squares.ts';
+import { flood, squaresOf } from '../support/squares.ts';
 
 type View = LinesContent['view'];
 type Way = readonly [dx: number, dy: number];
@@ -18,7 +18,7 @@ const DOWN: readonly Way[] = [
   [0, 1],
 ];
 const eitherWay = ({ links }: View): number[][] => links.map(() => [0, 1]);
-const textAt = ({ nodes }: View, dot: number, look: 'end' | 'clue'): string | null => {
+const textAt = ({ nodes }: View, dot: number, look: 'end' | 'clue' | 'island'): string | null => {
   const node = must(nodes[dot]);
   return node.look === look ? node.text : null;
 };
@@ -28,6 +28,17 @@ test('the loop counter agrees with the published number of loops in small grids'
   const counted = [1, 2, 3, 4, 5].map((size) => countLoops(size, size, () => null));
   assert.deepEqual(counted, [1, 13, 213, 9349, 1222363]);
 });
+
+/** Bridges are straight, so two of them cross only if one goes across, one goes down, and both reach further. */
+function doCross(nodes: View['nodes'], one: readonly number[], two: readonly number[]): boolean {
+  const [a, b, c, d] = [...one, ...two].map((dot) => must(nodes[dot]));
+  const [p, q, r, s] = [must(a), must(b), must(c), must(d)];
+  const isAcross = p.y === q.y;
+  if (isAcross === (r.y === s.y)) return false;
+  const [across, down] = isAcross ? [[p, q] as const, [r, s] as const] : [[r, s] as const, [p, q] as const];
+  const isBetween = (n: number, m: number, o: number): boolean => Math.min(m, o) < n && n < Math.max(m, o);
+  return isBetween(down[0].x, across[0].x, across[1].x) && isBetween(across[0].y, down[0].y, down[1].y);
+}
 
 checkFamily('loops', {
   slitherlink: on('lines', ({ view, answer }) => {
@@ -169,5 +180,48 @@ checkFamily('loops', {
       return isClosed || new Set(ends.flatMap((dot) => label(dot) ?? [])).size > 1;
     };
     isOnlySolution(solutionsOf(eitherWay(view), { broken, first: net.first }), answer.links);
+  }),
+
+  hashi: on('lines', ({ view, answer }) => {
+    const { nodes, links } = view;
+    const net = netOf(view);
+    // Which islands can be joined at all? Two in one row or column with none between them.
+    const reachable = nodes.flatMap((a, i) =>
+      ACROSS.concat(DOWN)
+        .filter(([dx, dy]) => dx + dy > 0)
+        .flatMap(([dx, dy]) => {
+          const ahead = nodes.flatMap((b, j) => {
+            const [far, aside] = [dx * (b.x - a.x) + dy * (b.y - a.y), dy * (b.x - a.x) + dx * (b.y - a.y)];
+            return aside === 0 && far > 0 ? [{ j, far }] : [];
+          });
+          const [next] = ahead.toSorted((b, c) => b.far - c.far);
+          return next ? [[i, next.j].toSorted(ascending).join('-')] : [];
+        }),
+    );
+    const offered = links.map((ends) => ends.toSorted(ascending).join('-'));
+    assert.deepEqual(offered.toSorted(), reachable.toSorted(), 'every possible bridge is on offer');
+
+    const crossing = links.map((ends) =>
+      links.flatMap((other, j) => (doCross(nodes, ends, other) ? [j] : [])),
+    );
+    const numberAt = (dot: number): number => Number(must(textAt(view, dot, 'island')));
+    const broken = (values: Values, link: number): boolean => {
+      const isBuilt = (other: number): boolean => (values[other] ?? 0) > 0;
+      if (isBuilt(link) && must(crossing[link]).some(isBuilt)) return true;
+      const isOff = must(links[link]).some((dot) => {
+        const have = sum(net.linksAt(dot).map((other) => values[other] ?? 0));
+        return have > numberAt(dot) || have + 2 * net.openAt(values, dot) < numberAt(dot);
+      });
+      if (isOff) return true;
+      // Every island must still be reachable over bridges that are built, or could be.
+      const beside = (dot: number): number[] =>
+        net
+          .linksAt(dot)
+          .filter((other) => values[other] !== 0)
+          .map((other) => net.otherEnd(other, dot));
+      return flood(beside, 0, () => true).size < nodes.length;
+    };
+    const domains = links.map(() => [0, 1, 2]);
+    isOnlySolution(solutionsOf(domains, { broken }), answer.links);
   }),
 });

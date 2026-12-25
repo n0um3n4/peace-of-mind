@@ -72,6 +72,7 @@ export const FAMILIES = [
       { id: 'masyu', title: 'Masyu', blurb: 'One loop through every pearl, turning or not.' },
       { id: 'yajilin', title: 'Yajilin', blurb: 'Shade squares, then loop through all the rest.' },
       { id: 'numberlink', title: 'Number Link', blurb: 'Join the pairs without crossing, filling the grid.' },
+      { id: 'hashi', title: 'Bridges', blurb: 'Connect all the islands with bridges.' },
     ],
   },
   {

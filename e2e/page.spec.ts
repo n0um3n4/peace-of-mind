@@ -24,8 +24,8 @@ test.describe('the shelf', () => {
 
   test('can be searched', async ({ page }) => {
     await page.goto('');
-    await page.locator('#search').pressSequentially('hanoi');
-    await expect(page.locator('.family:not(.today) .card:visible b')).toHaveText(['Tower of Hanoi']);
+    await page.locator('#search').pressSequentially('bridge');
+    await expect(page.locator('.family:not(.today) .card:visible b')).toHaveText(['Bridges']);
     await page.locator('#search').fill('no such thing');
     await expect(page.getByText('No puzzle matches that.')).toBeVisible();
   });
