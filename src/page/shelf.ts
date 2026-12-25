@@ -12,7 +12,7 @@ const card = (link: string, title: string, about: string, note: Child = null): H
 const cards = (list: readonly HTMLElement[]): HTMLElement => el('div', { class: 'cards' }, list);
 
 export function showShelf(page: HTMLElement, memory: Memory): void {
-  document.title = 'Peace of Mind';
+  document.title = `Peace of Mind · ${PUZZLE_IDS.length} kinds of logic puzzle`;
 
   // Drawn from the date, one per level, so everybody gets the same three.
   const seed = seedOfTheDay(new Date());
@@ -34,12 +34,18 @@ export function showShelf(page: HTMLElement, memory: Memory): void {
     el(
       'section',
       { class: 'intro' },
-      el('h1', { tabindex: -1 }, `${PUZZLE_IDS.length} kinds of puzzle, made on your computer`),
       el(
-        'p',
+        'div',
         {},
-        'Every puzzle is built the moment you open it, and checked by a solver before you see it. There is no account and no server behind it: your games stay in this browser.',
+        el('h1', { tabindex: -1 }, 'Everything falls into place.'),
+        el(
+          'p',
+          {},
+          `${PUZZLE_IDS.length} kinds of logic puzzle. Each one is made in your browser the moment you open it, and checked by a solver before you see it. So you never have to guess.`,
+        ),
+        el('p', {}, 'No account, no ads, no clock. Your games stay on this device.'),
       ),
+      el('img', { src: 'board.svg', alt: '', width: 500, height: 300 }),
     ),
     el('section', { class: 'family today' }, el('h2', {}, 'Today’s three'), cards(today)),
     waiting.length > 0 && el('section', { class: 'family' }, el('h2', {}, 'Carry on with'), cards(waiting)),

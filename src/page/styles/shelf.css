@@ -1,10 +1,36 @@
+.shelf {
+  padding-top: 0;
+}
 .intro {
-  margin: 0.6rem 0 1.6rem;
-  max-width: 44rem;
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 2rem 4rem;
+  /* One pixel over the header. Where the height of a line of text is not a whole number, a gap would shine through. */
+  margin: -1px 0 2rem;
+  padding: 1.4rem 0 3rem;
+  background: var(--table);
+  color: var(--on-table);
+  /* The green goes on to both edges of the window, although the page is not that wide. The image of a border may do
+     that without making the page any wider. */
+  border-image: conic-gradient(var(--table) 0 0) fill 0 / /0 100vmax;
+}
+.intro h1 {
+  font-size: clamp(2.1rem, 1.3rem + 3.2vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 .intro p {
-  color: var(--soft);
-  margin-top: 0.5rem;
+  max-width: 34rem;
+  margin-top: 1rem;
+  color: var(--on-table-soft);
+  font-size: 1.1rem;
+}
+.intro img {
+  width: 100%;
+  max-width: 29rem;
+  height: auto;
+  justify-self: end;
 }
 .family {
   margin-bottom: 1.8rem;
@@ -50,4 +76,27 @@
 #search::placeholder {
   color: var(--soft);
   opacity: 1;
+}
+@media (max-width: 820px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: clip;
+    padding: 0.8rem 0 0;
+  }
+  .intro p {
+    font-size: 1rem;
+  }
+  /* The board does not end where the green does, so that less of the screen goes to it. The piece is still whole. */
+  .intro img {
+    max-width: none;
+    margin-bottom: -18%;
+  }
+}
+/* With the high contrast colors of the system, the text gets those. So the green behind it has to go. (This is the long
+   name of the property because `border-image: none` does not survive the build: it comes out empty.) */
+@media (forced-colors: active) {
+  .intro {
+    background: none;
+    border-image-source: none;
+  }
 }

@@ -143,12 +143,18 @@ test('slitherlink with nothing but the keyboard', async ({ page }) => {
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 360, height: 740 } });
+  const widthOf = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
+
+  test('everything fits: the shelf', async ({ page }) => {
+    await page.goto('');
+    await expect(page.locator('.today')).toBeVisible();
+    expect(await widthOf(page)).toBeLessThanOrEqual(360);
+  });
   for (const { title, puzzles } of FAMILIES) {
     test(`everything fits: ${title}`, async ({ page }) => {
       for (const { id } of puzzles) {
         await openPuzzle(page, { id, level: 'hard', seed: 'small' });
-        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
-        expect(wide, `${id} is no wider than the screen`).toBeLessThanOrEqual(360);
+        expect(await widthOf(page), `${id} is no wider than the screen`).toBeLessThanOrEqual(360);
       }
     });
   }
