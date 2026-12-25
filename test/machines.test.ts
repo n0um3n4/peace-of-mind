@@ -7,7 +7,8 @@ import type { Cell, Dot, Link } from '../src/core/address.ts';
 import { createGrid } from '../src/core/grid.ts';
 import { NO, YES } from '../src/logic/options.ts';
 import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/areas.ts';
-import type { LinesContent } from '../src/machines/content.ts';
+import { cipherMachine } from '../src/machines/cipher.ts';
+import type { CodeSymbol, LinesContent } from '../src/machines/content.ts';
 import { groupsMachine } from '../src/machines/groups.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { type Rung, ladderMachine, problemWith } from '../src/machines/ladder.ts';
@@ -196,6 +197,18 @@ describe('lines', () => {
   test('squares can only be shaded where the puzzle has any to shade', () => {
     assert.match(refusal(machine, [{ bank: 'shade', at: dot(0), value: 1 }]), /printed/);
   });
+});
+
+test('codes: a letter that is given away cannot be changed', () => {
+  const machine = cipherMachine({
+    view: { layout: 'text', words: [], names: ['1', '2', '3'], shown: [place<CodeSymbol>(0)] },
+    answer: ['C', 'A', 'T'],
+    steps: [],
+  });
+  const write = (n: number, value: string) => ({ bank: 'letter', at: place<CodeSymbol>(n), value }) as const;
+  assert.deepEqual(machine.start.letter, ['C', '', '']);
+  assert.match(refusal(machine, [write(0, 'X')]), /printed/);
+  assert.match(must(machine.hint(after(machine, [write(1, 'X')]))).text, /^2 is not X\./);
 });
 
 describe('word search', () => {

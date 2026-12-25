@@ -5,7 +5,7 @@
 //   view     everything the player may see
 //   answer   the solution, where there is one (with moving pieces any way to the goal will do, so those have none)
 //   steps    the hints, in the order in which the puzzle can be worked out
-import type { Cell, Dot, Link, Table } from '../core/address.ts';
+import type { Address, Cell, Dot, Link, Table } from '../core/address.ts';
 import type { Step } from '../logic/proof.ts';
 
 // ---- Grids ----
@@ -107,6 +107,29 @@ export interface LinesContent {
 }
 
 // ---- Words ----
+
+/** A symbol of a secret code. */
+export type CodeSymbol = Address<'symbol'>;
+export interface LetterStep {
+  readonly at: CodeSymbol;
+  readonly value: string;
+  readonly text: string;
+}
+/** Where the symbols are: in a line of text. */
+export interface CipherLayout {
+  readonly layout: 'text';
+  readonly words: readonly (readonly CodeSymbol[])[];
+}
+export interface CipherContent {
+  readonly view: CipherLayout & {
+    /** What each symbol looks like. */
+    readonly names: Table<CodeSymbol, string>;
+    /** Symbols whose letter is given away. */
+    readonly shown: readonly CodeSymbol[];
+  };
+  readonly answer: Table<CodeSymbol, string>;
+  readonly steps: readonly LetterStep[];
+}
 
 export interface HiddenWord {
   readonly word: string;
