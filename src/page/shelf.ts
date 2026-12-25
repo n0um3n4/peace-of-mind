@@ -6,6 +6,7 @@ import type { Memory } from '../game/memory.ts';
 import { FAMILIES, PUZZLE_IDS, entryOf } from '../puzzles/catalog.ts';
 import { linkTo, seedOfTheDay } from './address.ts';
 import { type Child, el, fillWith } from './dom.ts';
+import { createEmblem } from './emblems.ts';
 
 const card = (link: string, title: string, about: string, note: Child = null): HTMLElement =>
   el('a', { class: 'card', href: link }, el('b', {}, title), el('span', {}, about), note);
@@ -57,14 +58,17 @@ export function showShelf(page: HTMLElement, memory: Memory): void {
 
 /** All puzzles by family, and a box to search them. */
 function createCatalog(memory: Memory): Record<'search' | 'families' | 'nothing', Child> {
-  const families = FAMILIES.map(({ title: name, puzzles }) => {
+  const families = FAMILIES.map(({ id: family, title: name, puzzles }) => {
     const entries = puzzles.map(({ id, title, blurb }) => {
       const times = memory.timesSolved(id);
       const note = times > 0 && el('small', {}, `${times} solved`);
       return { words: `${title} ${blurb}`.toLowerCase(), element: card(linkTo({ id }), title, blurb, note) };
     });
     const own = cards(entries.map(({ element }) => element));
-    return { entries, element: el('section', { class: 'family' }, el('h2', {}, name), own) };
+    return {
+      entries,
+      element: el('section', { class: 'family' }, el('h2', {}, createEmblem(family), name), own),
+    };
   });
   const nothing = el('p', { class: 'loading', role: 'status' });
   const search = el('input', {

@@ -33,7 +33,37 @@
   justify-self: end;
 }
 .family {
-  margin-bottom: 1.8rem;
+  margin-bottom: 2.2rem;
+}
+.family h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.25rem;
+}
+.emblem {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 22%;
+  background: var(--table);
+  fill: var(--on-table-soft);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.emblem .faint {
+  fill: var(--table-line);
+}
+.emblem .yellow {
+  fill: var(--lamp);
+}
+.emblem .line {
+  fill: none;
+  stroke: var(--on-table-soft);
+  stroke-width: 3;
+}
+.emblem .yellow.line {
+  stroke: var(--lamp);
 }
 .cards {
   display: grid;
