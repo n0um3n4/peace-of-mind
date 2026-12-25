@@ -138,6 +138,11 @@ export const FAMILIES = [
         blurb: 'Find a place that is inside and outside the same shapes.',
       },
       { id: 'embedded-figures', title: 'Embedded Figures', blurb: 'Find the figure hidden among the lines.' },
+      {
+        id: 'counting-figures',
+        title: 'Counting Figures',
+        blurb: 'How many triangles, squares or rectangles?',
+      },
     ],
   },
   {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { ChoiceContent } from '../../src/machines/content.ts';
-import { must, permutations, range } from '../support/basics.ts';
+import { groupsIn, must, permutations, range, sum } from '../support/basics.ts';
 import {
   EVERY_TURN,
   type Matrix,
@@ -438,5 +438,64 @@ checkFamily('figures', {
         );
       });
     });
+  }),
+
+  'counting-figures': on('choice', ({ view: { prompt, stage, options }, answer, explain }) => {
+    const lines = edgesOf(firstDrawing(stage));
+    // Take all points where lines meet or end. Two of them are joined if one drawn line runs through both.
+    const points: Point[] = [];
+    const add = (point: Point): void => {
+      if (!points.some((other) => distance(point, other) < 0.1)) points.push(point);
+    };
+    lines.forEach((a, i) => {
+      add(a.from);
+      add(a.to);
+      for (const b of lines.slice(i + 1)) {
+        const [ax, ay] = [a.to[0] - a.from[0], a.to[1] - a.from[1]];
+        const [bx, by] = [b.to[0] - b.from[0], b.to[1] - b.from[1]];
+        const slope = ax * by - ay * bx;
+        if (Math.abs(slope) < 1) continue;
+        const part = ((b.from[0] - a.from[0]) * by - (b.from[1] - a.from[1]) * bx) / slope;
+        const point: Point = [a.from[0] + ax * part, a.from[1] + ay * part];
+        if (distanceToEdge(point, a) < 0.03 && distanceToEdge(point, b) < 0.03) add(point);
+      }
+    });
+    const joined = points.map((a) =>
+      points.map(
+        (b) =>
+          a !== b && lines.some((line) => distanceToEdge(a, line) < 0.05 && distanceToEdge(b, line) < 0.05),
+      ),
+    );
+    const areJoined = (a: number, b: number): boolean => must(must(joined[a])[b]);
+    const [what] = groupsIn(prompt, /^How many (\w+) are/);
+    const all = range(points.length);
+    let orders = 0;
+    for (const a of all) {
+      for (const b of all.filter((i) => areJoined(a, i))) {
+        for (const c of all.filter((i) => i !== a && areJoined(b, i))) {
+          const [pa, pb, pc] = [must(points[a]), must(points[b]), must(points[c])];
+          const [ux, uy, vx, vy] = [pa[0] - pb[0], pa[1] - pb[1], pc[0] - pb[0], pc[1] - pb[1]];
+          if (what === 'triangles') {
+            if (areJoined(a, c) && Math.abs(ux * vy - uy * vx) > 1) orders++;
+            continue;
+          }
+          const isRightAngle = Math.abs(ux * vx + uy * vy) < 0.5;
+          const isEven = Math.abs(Math.hypot(ux, uy) - Math.hypot(vx, vy)) < 0.1;
+          if (!isRightAngle || (what === 'squares' && !isEven)) continue;
+          const d = all.find((i) => distance(must(points[i]), [pa[0] + vx, pa[1] + vy]) < 0.1);
+          if (d !== undefined && areJoined(a, d) && areJoined(c, d)) orders++;
+        }
+      }
+    }
+    // Every triangle turns up in six orders. A rectangle has four corners to start from, and two directions.
+    const count = orders / (what === 'triangles' ? 6 : 8);
+    assert.equal(count, Number(must(options[answer]).html));
+    const [bySize = '', byName] = explain;
+    const numbers = [...bySize.matchAll(/\d+/g)].map(Number);
+    const parts = numbers.length > 1 ? numbers.slice(0, -1) : numbers;
+    assert.equal(sum(parts), count, 'the count by size adds up');
+    if (byName !== undefined) {
+      assert.equal(byName.match(/\b[A-Z]{3,4}\b/g)?.length, count, 'every one is listed by its corners');
+    }
   }),
 });
