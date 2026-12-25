@@ -115,8 +115,8 @@
 }
 .terms .gap {
   border-style: dashed;
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--amber);
+  background: var(--amber-soft);
 }
 .frames {
   display: grid;
@@ -136,8 +136,8 @@
 .frame.missing {
   display: grid;
   place-items: center;
-  border: 2px dashed var(--accent);
-  color: var(--accent);
+  border: 2px dashed var(--amber);
+  background: var(--amber-soft);
   font-size: 1.8rem;
   font-weight: 700;
 }
