@@ -23,17 +23,20 @@ type Kind = MarksContent['view']['mark'];
 const ICONS: Partial<Record<Kind, string>> = {
   bulb: '<svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.5"/><path d="M9.5 18.2h5M10.4 21h3.2"/></svg>',
   mine: '<svg viewBox="0 0 24 24"><path d="M7.5 21V3.5L18.5 9l-11 5.5"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 6.2 6.7.7-5 4.5 1.4 6.6-5.9-3.4-5.9 3.4 1.4-6.6-5-4.5 6.7-.7z"/></svg>',
 };
 /** What a screen reader says. */
 const NAMES: Record<Kind, Record<Mark, string>> = {
   shade: { [NO]: 'clear', [YES]: 'shaded' },
   bulb: { [NO]: 'no bulb', [YES]: 'bulb' },
   mine: { [NO]: 'safe', [YES]: 'mine' },
+  star: { [NO]: 'no star', [YES]: 'star' },
 };
 const HOW: Record<Kind, string> = {
   shade: 'Press once to shade, again to mark a square as clear. Drag to do several.',
   bulb: 'Press once for a bulb, again to mark a square where no bulb can go.',
   mine: 'Press once to flag a mine, again to mark a square as safe.',
+  star: 'Press once for a star, again to mark a square where no star can go. Drag to mark several.',
 };
 
 /** Nonogram numbers beside the rows and above the columns. Those of finished lines are dimmed. */
@@ -98,6 +101,7 @@ export default defineBoard(marksMachine, (root, content, desk) => {
     const classes = [
       isBlock ? 'block' : !isOpen(cell) && (view.covered ? 'open' : 'fixed'),
       view.covered && isOpen(cell) && 'covered',
+      view.tint && `tint-${(view.regions?.[cell] ?? 0) % 6}`,
       lit.has(cell) && 'lit',
       isMarked && (value === NO ? 'no' : view.mark === 'shade' ? 'shaded' : view.mark),
     ];

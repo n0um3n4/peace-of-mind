@@ -87,6 +87,9 @@
   stroke-width: 2;
   stroke-linecap: round;
 }
+.cell.star {
+  fill: var(--ink);
+}
 .cell.mine {
   fill: var(--bad);
   stroke: var(--bad);

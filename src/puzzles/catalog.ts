@@ -54,6 +54,11 @@ export const FAMILIES = [
       { id: 'hitori', title: 'Hitori', blurb: 'Shade away the repeated numbers.' },
       { id: 'heyawake', title: 'Heyawake', blurb: 'Shade the right number of squares in each room.' },
       { id: 'akari', title: 'Light Up', blurb: 'Place bulbs until every square is lit.' },
+      {
+        id: 'star-battle',
+        title: 'Star Battle',
+        blurb: 'One star per row, column and region, never touching.',
+      },
       { id: 'minesweeper', title: 'Minesweeper', blurb: 'Find every mine by logic alone, with no guessing.' },
     ],
   },

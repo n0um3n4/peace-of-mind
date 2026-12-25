@@ -197,6 +197,23 @@ checkFamily('shading', {
     );
   }),
 
+  'star-battle': on('marks', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const regions = must(view.regions);
+    const groupsAt = grid.list.map((i) => [
+      grid.row(i),
+      grid.column(i),
+      grid.list.filter((j) => regions[j] === regions[i]),
+    ]);
+    hasOnlyAnswer(
+      answer,
+      () => true,
+      (values, i) =>
+        must(groupsAt[i]).some((group) => !canHold(values, group, 1)) ||
+        (values[i] === FULL && grid.around(i).some((j) => values[j] === FULL)),
+    );
+  }),
+
   minesweeper: on('marks', ({ view, answer }) => {
     const grid = squaresOf(view);
     const given = must(view.given);
