@@ -6,6 +6,7 @@ import { createGrid } from '../src/core/grid.ts';
 import { createRng } from '../src/core/random.ts';
 import { solveChain } from '../src/logic/chain-solver.ts';
 import { repair, reveal, strip } from '../src/logic/craft.ts';
+import { solveMagic } from '../src/logic/magic-solver.ts';
 import { NO, UNSURE, YES, bitOf, upTo } from '../src/logic/options.ts';
 import { explain } from '../src/logic/proof.ts';
 import { eachOnce, exactly, lessThan, matchesOne } from '../src/logic/rules.ts';
@@ -152,4 +153,19 @@ test('the chain solver fills a corridor and leaves an open field open', () => {
   ]);
   assert.deepEqual(answerOf(solveChain(corridor, ends)), [1, 2, 3, 4, 5]);
   assert.equal(solveChain(createGrid(5), new Map()).status, 'stuck');
+});
+
+test('the magic square solver completes the oldest one of all', () => {
+  // The Lo Shu, known in China for more than two thousand years.
+  const LO_SHU = [4, 9, 2, 3, 5, 7, 8, 1, 6];
+  const shown = LO_SHU.map((value) => ([4, 9, 5].includes(value) ? value : null));
+  const verdict = solveMagic(createGrid(3), shown);
+  assert.deepEqual(answerOf(verdict), LO_SHU);
+  assert.equal(
+    solveMagic(
+      createGrid(3),
+      LO_SHU.map(() => null),
+    ).status,
+    'stuck',
+  );
 });
