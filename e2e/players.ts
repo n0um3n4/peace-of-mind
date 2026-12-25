@@ -175,6 +175,14 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
       answer.cells.map((cell) => squares[cell]),
     );
   },
+  async spelling(page, { view, answer }) {
+    const left: (string | null)[] = [...view.letters];
+    for (const letter of Array.from(answer)) {
+      const tile = left.indexOf(letter);
+      left[tile] = null;
+      await page.locator('.letter-tile').nth(tile).click();
+    }
+  },
 
   async loopover(page, { view: { scramble } }) {
     for (const { line, index, by } of scramble.toReversed())

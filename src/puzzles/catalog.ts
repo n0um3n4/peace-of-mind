@@ -82,6 +82,7 @@ export const FAMILIES = [
     title: 'Words',
     puzzles: [
       { id: 'word-search', title: 'Word Search', blurb: 'Find every word hidden in the letters.' },
+      { id: 'word-wheel', title: 'Word Wheel', blurb: 'Find the nine-letter word.' },
       { id: 'word-maze', title: 'Word Maze', blurb: 'Trace one word along a winding path.' },
     ],
   },

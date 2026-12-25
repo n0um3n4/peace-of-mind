@@ -175,6 +175,7 @@ export interface Contents {
   readonly lines: LinesContent;
   readonly search: SearchContent;
   readonly maze: MazeContent;
+  readonly spelling: SpellingContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
 }

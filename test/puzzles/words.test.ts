@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isWord } from '../../src/data/dictionary.ts';
+import { isWord, wordsOfLength } from '../../src/data/dictionary.ts';
 import { PHRASES } from '../../src/data/phrases.ts';
 import { LADDER_WORDS, THEMES, WHEEL_WORDS } from '../../src/data/themes.ts';
 import { isDifferent, must } from '../support/basics.ts';
@@ -9,6 +9,21 @@ import { ALL_WAYS, squaresOf } from '../support/squares.ts';
 
 const wordsAbout = (theme: string): string[] =>
   must(THEMES.find(({ name }) => name === theme)).words.map((word) => word.toUpperCase());
+const sortedLetters = (word: string): string => [...word.toLowerCase()].toSorted().join('');
+
+// ---- Pictures ----
+
+const spelling = on('spelling', ({ view: { letters, note }, answer }) => {
+  assert.equal(sortedLetters(letters.join('')), sortedLetters(answer));
+  assert.notEqual(letters.join(''), answer, 'the letters are mixed up');
+  const anagrams = wordsOfLength(answer.length).filter(
+    (word) => sortedLetters(word) === sortedLetters(answer),
+  );
+  assert.deepEqual(anagrams, [answer.toLowerCase()], 'the letters make only one word');
+  assert.ok(WHEEL_WORDS.includes(answer.toLowerCase()));
+  const start = /starts with ([A-Z]+)\.$/.exec(note)?.[1];
+  assert.ok(start === undefined || answer.startsWith(start));
+});
 
 checkFamily('words', {
   'word-search': on('search', ({ view, answer }) => {
@@ -44,6 +59,8 @@ checkFamily('words', {
     const others = sameLength.filter((other) => other !== word && tracesOf(other).length > 0);
     assert.deepEqual(others, [], 'no other word of the theme can be traced');
   }),
+
+  'word-wheel': spelling,
 });
 
 // ---- The lists that the puzzles draw from ----
