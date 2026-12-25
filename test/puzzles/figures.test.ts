@@ -131,4 +131,10 @@ checkFamily('figures', {
       'four figures agree on something, and only the answer ever breaks such a rule',
     );
   }),
+
+  'figure-classification': on('choice', (content) => {
+    const examples = drawingsIn(content.view.stage).map(readFigure);
+    const shared = LOOKS.filter((look) => new Set(examples.map(look)).size === 1);
+    onlyFigureFits(content, (figure) => shared.every((look) => look(figure) === look(must(examples[0]))));
+  }),
 });

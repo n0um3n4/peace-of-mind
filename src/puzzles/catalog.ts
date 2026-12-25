@@ -120,6 +120,11 @@ export const FAMILIES = [
       { id: 'figure-matrix', title: 'Figure Matrix', blurb: 'Complete the 3×3 grid.' },
       { id: 'pattern-completion', title: 'Pattern Completion', blurb: 'Complete the 2×2 pattern.' },
       { id: 'odd-one-out', title: 'Odd One Out', blurb: 'Four belong together. One does not.' },
+      {
+        id: 'figure-classification',
+        title: 'Figure Classification',
+        blurb: 'Which one belongs with these three?',
+      },
     ],
   },
   {

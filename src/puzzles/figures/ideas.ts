@@ -2,6 +2,7 @@
 //
 // Each idea can judge a figure (`fits`) and say why it does or does not belong (`say`). Figures are drawn at random
 // from the idea's `pool` until enough of them fit and enough do not.
+import { at } from '../../core/address.ts';
 import type { Level } from '../../core/level.ts';
 import type { Rng } from '../../core/random.ts';
 import { count } from '../../core/text.ts';
@@ -191,6 +192,12 @@ const LOOKS: readonly Look[] = [
   ({ shape, dots }) => sideCount(shape) - dots,
   dotAhead,
 ];
+/** Whatever these figures all have in common, `other` has as well. */
+export const sharesEverything = (figures: readonly Figure[], other: Figure): boolean =>
+  LOOKS.every((look) => {
+    const shared = look(at(figures, 0));
+    return !figures.every((figure) => look(figure) === shared) || look(other) === shared;
+  });
 /** No figure stands out by itself in any way, except this one. */
 export const onlyStandsOut = (figures: readonly Figure[], odd: Figure): boolean =>
   LOOKS.every((look) => {
