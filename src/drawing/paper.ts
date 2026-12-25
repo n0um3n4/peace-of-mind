@@ -3,6 +3,7 @@
 // Folding cuts every layer along the crease and flips the part on the moving side over. Each layer remembers which
 // folds have moved it, so anything on the stack can be traced back to where it was on the open sheet. Nothing about
 // symmetry is assumed, which is why off-center folds work as well.
+import { at } from '../core/address.ts';
 import { hypot } from '../core/steady.ts';
 import { type Point, type Polygon, center, crossingPoint, sidesOf, signedArea } from './polygon.ts';
 
@@ -42,6 +43,8 @@ export const SHEET: Polygon = [
   [8, 92],
 ];
 export const OPEN_SHEET: Paper = { folds: [], layers: [{ points: SHEET, folds: [] }] };
+/** The layer at the bottom, which every fold leaves where it is. */
+export const baseOf = ({ layers }: Paper): Polygon => at(layers, 0).points;
 
 const unit = ([x, y]: Point): Point => [x / hypot(x, y), y / hypot(x, y)];
 /** How far a point is on the moving side of a crease. Negative means that it stays where it is. */
@@ -106,6 +109,47 @@ export function fold({ folds, layers }: Paper, { at: through, toward }: Crease):
         .map((layer) => ({ points: layer.points.map(flip), folds: [...layer.folds, number] })),
     ],
   };
+}
+
+/**
+ * Where a point of a folded layer was on the open sheet, or after the first `until` folds. `slipped` names one fold
+ * to get wrong on purpose.
+ */
+export const unfoldPoint = (
+  { folds }: Paper,
+  layer: Layer,
+  point: Point,
+  { until = 0, slipped }: { readonly until?: number; readonly slipped?: number } = {},
+): Point =>
+  layer.folds
+    .filter((number) => number >= until)
+    .reduceRight((spot, number) => {
+      const { flip, mistake } = at(folds, number);
+      return number === slipped ? mistake.back(spot) : flip(spot);
+    }, point);
+/** The other direction: where a point of the open sheet ends up. */
+export const foldPoint = ({ folds }: Paper, layer: Layer, point: Point, slipped?: number): Point =>
+  layer.folds.reduce((spot, number) => {
+    const { flip, mistake } = at(folds, number);
+    return number === slipped ? mistake.there(spot) : flip(spot);
+  }, point);
+
+/** Creases that fold a shape exactly in half: the lines it is symmetrical about, each in both directions. */
+export function halfway(points: Polygon): (Crease & { readonly flip: Move })[] {
+  // The corners and the middles of the sides, in order. A line of symmetry joins two that are opposite.
+  const spots = sidesOf(points).flatMap((side) => [side[0], center(side)]);
+  return points.flatMap((_, i) => {
+    const [a, b] = [at(spots, i), at(spots, i + points.length)];
+    const toward = unit([b[1] - a[1], a[0] - b[0]]);
+    const flip = flipOver({ at: a, toward });
+    const lands = ([x, y]: Point): boolean =>
+      points.some((other) => hypot(x - other[0], y - other[1]) < 0.01);
+    if (!points.every((point) => lands(flip(point)))) return [];
+    return [
+      { at: a, toward, flip },
+      { at: a, toward: [0 - toward[0], 0 - toward[1]] as const, flip },
+    ];
+  });
 }
 
 /** Distance from a point to the nearest edge of a shape; negative when the point is outside it. */
