@@ -62,7 +62,9 @@ export interface SolveSettings<A extends Address> {
   readonly obvious?: (place: A) => string | null;
 }
 
-export interface BuildSettings {
+export interface BuildSettings<A extends Address> {
+  /** The bit to try first, if there is a favorite. */
+  readonly prefer?: (place: A) => Bits;
   readonly budget?: number;
 }
 
@@ -72,7 +74,7 @@ export interface Solver<A extends Address> {
    * Run the engine as a builder: fill the board at random while obeying every rule. This is how answers are
    * made for puzzles whose rules random filling would almost never satisfy. Null when the budget runs out.
    */
-  readonly build: (start: Table<A, Bits>, rng: Rng, settings?: BuildSettings) => Options<A> | null;
+  readonly build: (start: Table<A, Bits>, rng: Rng, settings?: BuildSettings<A>) => Options<A> | null;
 }
 
 interface Clash {
@@ -213,7 +215,11 @@ export function createSolver<A extends Address>(places: readonly A[], rules: rea
     });
   }
 
-  function build(start: Table<A, Bits>, rng: Rng, { budget = 3000 }: BuildSettings = {}): Options<A> | null {
+  function build(
+    start: Table<A, Bits>,
+    rng: Rng,
+    { prefer, budget = 3000 }: BuildSettings<A> = {},
+  ): Options<A> | null {
     const first: Options<A> = Int32Array.from(start);
     if (settle(first, everyRule, Infinity, null)) return null;
     const order = rng.shuffle(places);
@@ -225,7 +231,10 @@ export function createSolver<A extends Address>(places: readonly A[], rules: rea
       const place = at(order, position);
       const bits: Bits[] = [];
       for (let rest = bitsAt(options, place); rest !== 0; rest &= rest - 1) bits.push(lowestOf(rest));
-      for (const bit of rng.shuffle(bits)) {
+      const favorite = prefer?.(place);
+      const mixed = rng.shuffle(bits);
+      const tries = [...mixed.filter((bit) => bit === favorite), ...mixed.filter((bit) => bit !== favorite)];
+      for (const bit of tries) {
         if (left-- <= 0) return null;
         const trial: Options<A> = options.slice();
         trial[place] = bit;
