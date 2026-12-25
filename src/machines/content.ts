@@ -106,6 +106,23 @@ export interface LinesContent {
   readonly steps: readonly LineStep[];
 }
 
+// ---- Words ----
+
+export interface HiddenWord {
+  readonly word: string;
+  readonly cells: readonly Cell[];
+}
+interface LetterGrid {
+  readonly width: number;
+  readonly height: number;
+  readonly letters: Table<Cell, string>;
+  readonly theme: string;
+}
+export interface SearchContent {
+  readonly view: LetterGrid & { readonly words: readonly string[] };
+  readonly answer: readonly HiddenWord[];
+}
+
 // ---- Reasoning ----
 
 /** Text or an SVG drawing that our own code made. Never put anything else in one of these. */

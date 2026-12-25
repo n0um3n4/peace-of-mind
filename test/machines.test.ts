@@ -21,6 +21,7 @@ import {
   nextMark,
 } from '../src/machines/marks.ts';
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
+import { cellsOnLine, searchMachine } from '../src/machines/search.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must, range } from './support/basics.ts';
@@ -190,6 +191,35 @@ describe('lines', () => {
 
   test('squares can only be shaded where the puzzle has any to shade', () => {
     assert.match(refusal(machine, [{ bank: 'shade', at: dot(0), value: 1 }]), /printed/);
+  });
+});
+
+describe('word search', () => {
+  const machine = searchMachine({
+    // prettier-ignore
+    view: { width: 4, height: 2, theme: 'Pets', words: ['CAT', 'DOG'], letters: Array.from('CATXGODX') },
+    answer: [
+      { word: 'CAT', cells: [0, 1, 2].map(place<Cell>) },
+      { word: 'DOG', cells: [6, 5, 4].map(place<Cell>) },
+    ],
+  });
+  const line = (from: number, to: number) => ({ from: place<Cell>(from), to: place<Cell>(to) });
+
+  test('words count in both directions, but only once and only from the list', () => {
+    const cat = after(machine, [line(2, 0)]);
+    assert.deepEqual(cat.position, ['CAT']);
+    assert.equal(refusal(machine, [line(0, 2)], cat), 'CAT is already marked.');
+    assert.equal(refusal(machine, [line(0, 1)]), 'CA is not on the list.');
+    assert.ok(machine.isSolved(after(machine, [line(4, 6)], cat)));
+  });
+
+  test('a crooked line is bent to the nearest direction', () => {
+    const grid = createGrid(5);
+    const names = (from: number, to: number): string =>
+      cellsOnLine(grid, line(from, to)).map(grid.name).join(' ');
+    assert.equal(names(0, 9), 'R1C1 R1C2 R1C3 R1C4 R1C5', 'four across and one down is still across');
+    assert.equal(names(0, 19), 'R1C1 R2C2 R3C3 R4C4 R5C5', 'four across and three down is a diagonal');
+    assert.equal(names(7, 7), 'R2C3');
   });
 });
 
