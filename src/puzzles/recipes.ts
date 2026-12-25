@@ -35,6 +35,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   loopover: () => import('./loops/loopover.ts'),
 
   'word-search': () => import('./words/word-search.ts'),
+  cryptogram: () => import('./words/cryptogram.ts'),
   'word-ladder': () => import('./words/word-ladder.ts'),
   'word-scramble': () => import('./words/word-scramble.ts'),
   'word-wheel': () => import('./words/word-wheel.ts'),

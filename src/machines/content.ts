@@ -209,6 +209,7 @@ export interface Contents {
   readonly numbers: NumbersContent;
   readonly areas: AreasContent;
   readonly lines: LinesContent;
+  readonly cipher: CipherContent;
   readonly search: SearchContent;
   readonly maze: MazeContent;
   readonly spelling: SpellingContent;

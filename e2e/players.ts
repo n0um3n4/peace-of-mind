@@ -164,6 +164,13 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
 
   lines,
 
+  async cipher(page, { view, answer }) {
+    for (const [symbol, letter] of answer.entries()) {
+      if (view.shown.some((shown) => shown === symbol)) continue;
+      await page.locator(`.box[data-symbol="${symbol}"]`).first().click();
+      await page.keyboard.press(letter.toLowerCase());
+    }
+  },
   async search(page, { answer }) {
     const squares = await squaresOf(page);
     for (const { cells } of answer) await drag(page, [squares[must(cells[0])], squares[must(cells.at(-1))]]);

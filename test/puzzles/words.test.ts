@@ -4,13 +4,70 @@ import { CATEGORIES, type Category } from '../../src/data/categories.ts';
 import { isWord, wordsOfLength } from '../../src/data/dictionary.ts';
 import { PHRASES } from '../../src/data/phrases.ts';
 import { LADDER_WORDS, THEMES, WHEEL_WORDS } from '../../src/data/themes.ts';
+import type { CipherContent } from '../../src/machines/content.ts';
 import { groupsIn, isDifferent, must } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
+import { isOnlySolution } from '../support/search.ts';
 import { ALL_WAYS, squaresOf } from '../support/squares.ts';
 
 const wordsAbout = (theme: string): string[] =>
   must(THEMES.find(({ name }) => name === theme)).words.map((word) => word.toUpperCase());
 const sortedLetters = (word: string): string => [...word.toLowerCase()].toSorted().join('');
+
+// ---- Secret codes ----
+
+/** The dictionary starts at three letters. */
+const SHORT_WORDS = 'A I AM AN AS AT BE BY DO GO HE IF IN IS IT ME MY NO OF ON OR SO TO UP US WE'.split(' ');
+const wordsLike = ({ length }: { readonly length: number }): string[] =>
+  length < 3
+    ? SHORT_WORDS.filter((word) => word.length === length)
+    : wordsOfLength(length).map((word) => word.toUpperCase());
+
+/**
+ * Every way to give each symbol its own letter so that all entries are words. The entry with the fewest fitting words
+ * always goes first.
+ */
+function decode(
+  { view: { names, shown }, answer }: CipherContent,
+  entries: readonly (readonly number[])[],
+  isForbidden: (symbol: number, letter: string) => boolean = () => false,
+): string[][] {
+  const solutions: string[][] = [];
+  type Letters = readonly (string | null)[];
+  /** The letters after filling in this word. Null if it does not fit. */
+  const fill = (letters: Letters, entry: readonly number[], word: string): Letters | null => {
+    const next = [...letters];
+    for (const [i, symbol] of entry.entries()) {
+      const letter = must(word[i]);
+      if (next[symbol] === letter) continue;
+      if (next[symbol] !== null || next.includes(letter) || isForbidden(symbol, letter)) return null;
+      next[symbol] = letter;
+    }
+    return next;
+  };
+  interface Entry {
+    readonly symbols: readonly number[];
+    readonly words: readonly string[];
+  }
+  const search = (letters: Letters, todo: readonly Entry[]): void => {
+    if (solutions.length > 1) return;
+    const lists = todo.map(({ symbols, words }) => ({
+      symbols,
+      words: words.filter((word) => fill(letters, symbols, word)),
+    }));
+    const [first, ...others] = lists.toSorted((a, b) => a.words.length - b.words.length);
+    if (!first) {
+      solutions.push(letters.map((letter) => must(letter)));
+      return;
+    }
+    for (const word of first.words) search(must(fill(letters, first.symbols, word)), others);
+  };
+  search(
+    names.map((_, symbol) => (shown.some((other) => other === symbol) ? must(answer[symbol]) : null)),
+    entries.map((symbols) => ({ symbols, words: wordsLike(symbols) })),
+  );
+  return solutions;
+}
 
 // ---- Pictures ----
 
@@ -61,6 +118,23 @@ checkFamily('words', {
     assert.ok(sameLength.includes(word));
     const others = sameLength.filter((other) => other !== word && tracesOf(other).length > 0);
     assert.deepEqual(others, [], 'no other word of the theme can be traced');
+  }),
+
+  cryptogram: on('cipher', (content) => {
+    const { view, answer } = content;
+    const { words, names } = view;
+    const phrase = words.map((word) => word.map((symbol) => answer[symbol]).join('')).join(' ');
+    assert.ok(PHRASES.includes(phrase.toLowerCase()), `“${phrase}” is one of the sayings`);
+    assert.ok(
+      names.every((name, symbol) => name !== answer[symbol]),
+      'no letter stands for itself',
+    );
+    // The dictionary stops at nine letters, so longer words are of no help.
+    const known = words.filter((word) => word.length < 10);
+    isOnlySolution(
+      decode(content, known, (symbol, letter) => names[symbol] === letter),
+      answer,
+    );
   }),
 
   'word-ladder': on('ladder', ({ view: { rungs }, answer }) => {

@@ -3,6 +3,7 @@
 // The page has no need for this list: there, each board brings its own machine (page/views/). The tests go through
 // all boards without drawing any of them.
 import { areasMachine } from '../../src/machines/areas.ts';
+import { cipherMachine } from '../../src/machines/cipher.ts';
 import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
 import { groupsMachine } from '../../src/machines/groups.ts';
 import { hanoiMachine } from '../../src/machines/hanoi.ts';
@@ -34,6 +35,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   numbers: opener(numbersMachine),
   areas: opener(areasMachine),
   lines: opener(linesMachine),
+  cipher: opener(cipherMachine),
   search: opener(searchMachine),
   maze: opener(mazeMachine),
   spelling: opener(spellingMachine),
