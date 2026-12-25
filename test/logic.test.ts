@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type Address, createAddresses } from '../src/core/address.ts';
-import { bitOf, upTo } from '../src/logic/options.ts';
-import { eachOnce } from '../src/logic/rules.ts';
-import { type Verdict, createSolver } from '../src/logic/solver.ts';
+import { NO, UNSURE, YES, bitOf, upTo } from '../src/logic/options.ts';
+import { explain } from '../src/logic/proof.ts';
+import { eachOnce, exactly } from '../src/logic/rules.ts';
+import { type Rule, type Verdict, createSolver } from '../src/logic/solver.ts';
+import { ascending, must } from './support/basics.ts';
 
 type Spot = Address<'spot'>;
 const spots = (count: number): readonly Spot[] => createAddresses<Spot>(count);
@@ -32,5 +34,26 @@ describe('the solver', () => {
 
   test('notices contradictions', () => {
     assert.equal(line.solve([bitOf(1), bitOf(1), ANY]).status, 'impossible');
+  });
+
+  test('supposes something where the rules alone settle nothing', () => {
+    // One "yes" among a and b, one among b and c, and one among all three. Suppose a is "yes": then b is "no", so c
+    // is "yes", and that is one too many. So a is not.
+    const [a, b, c] = [must(row[0]), must(row[1]), must(row[2])];
+    const rules: Rule<Spot>[] = [
+      exactly(1, [a, b], 'one of the first two'),
+      exactly(1, [b, c], 'one of the last two'),
+      exactly(1, row, 'one of them all'),
+    ];
+    const { solve } = createSolver(row, rules);
+    const start = [UNSURE, UNSURE, UNSURE];
+    assert.equal(solve(start, { chain: 0 }).status, 'stuck', 'forced moves are not enough');
+    const verdict = solve(start);
+    assert.ok(verdict.status === 'solved');
+    assert.deepEqual(verdict.answer, [NO, YES, NO]);
+    // Every place is explained exactly once, and the first step says what would go wrong otherwise.
+    const steps = explain(verdict, (place, value) => `${place} is ${value}`);
+    assert.deepEqual(steps.map((step) => step.at).toSorted(ascending), row);
+    assert.match(must(steps[0]).text, /^\d is \d: otherwise.* this rule would break: /);
   });
 });
