@@ -60,6 +60,7 @@ export const FAMILIES = [
         blurb: 'One star per row, column and region, never touching.',
       },
       { id: 'minesweeper', title: 'Minesweeper', blurb: 'Find every mine by logic alone, with no guessing.' },
+      { id: 'binary', title: 'Binary Puzzle', blurb: 'Zeros and ones in balance, never three in a row.' },
     ],
   },
   {

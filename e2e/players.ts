@@ -42,6 +42,13 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
   async marks(page, { view, answer }) {
     const squares = await squaresOf(page);
     const isFree = (cell: number): boolean => (view.given?.[cell] ?? null) === null;
+    if (view.mark === 'binary') {
+      // Once for a 0, twice for a 1.
+      for (const [cell, value] of answer.entries())
+        if (value !== null && isFree(cell))
+          await press(page, Array<Spot | undefined>(value).fill(squares[cell]));
+      return;
+    }
     const wanted = range(squares.length).filter((cell) => answer[cell] === 2 && isFree(cell));
     if (view.mark !== 'shade') {
       await press(

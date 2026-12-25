@@ -225,4 +225,33 @@ checkFamily('shading', {
         [i, ...grid.around(i)].some((j) => isOpen(j) && !canHold(values, grid.around(j), Number(given[j]))),
     );
   }),
+
+  binary: on('marks', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const [rows, columns] = [
+      range(view.height).map((y) => grid.row(y * view.width)),
+      range(view.width).map((x) => grid.column(x)),
+    ];
+    const isBad = (values: Values, line: readonly number[], others: readonly (readonly number[])[]) => {
+      const text = line.map((j) => values[j] ?? '?').join('');
+      if (/111|222/.test(text) || !canHold(values, line, line.length / 2)) return true;
+      const isFull = !text.includes('?');
+      return isFull && others.some((other) => other.map((j) => values[j] ?? '?').join('') === text);
+    };
+    const broken = (values: Values, i: number): boolean =>
+      [rows, columns].some((lines) =>
+        lines.some(
+          (line) =>
+            line.includes(i) &&
+            isBad(
+              values,
+              line,
+              lines.filter((other) => other !== line),
+            ),
+        ),
+      );
+    // A printed 0 is stored as 1 and a printed 1 as 2, like "no" and "yes" in every other puzzle here.
+    const domains = must(view.given).map((digit) => (digit === null ? [CLEAR, FULL] : [Number(digit) + 1]));
+    isOnlySolution(solutionsOf(domains, { broken }), answer);
+  }),
 });

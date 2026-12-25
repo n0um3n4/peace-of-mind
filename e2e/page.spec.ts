@@ -36,7 +36,7 @@ test.describe('the shelf', () => {
   });
 
   test('offers unfinished games, and they go on where they were', async ({ page }) => {
-    const code = { id: 'sudoku', level: 'easy', seed: 'later' } as const;
+    const code = { id: 'binary', level: 'easy', seed: 'later' } as const;
     await openPuzzle(page, code);
     await tool(page, 'hint').click();
     await page.locator('.brand').click();
