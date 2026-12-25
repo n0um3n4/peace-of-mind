@@ -1,3 +1,38 @@
+.slide-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+  align-items: start;
+}
+.slide-board {
+  position: relative;
+  width: calc(var(--size) * var(--cell));
+  height: calc(var(--size) * var(--cell));
+  background: var(--line);
+  border-radius: 8px;
+  box-shadow: 0 0 0 5px var(--line);
+}
+.slide-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  overflow: hidden;
+}
+.slide-board.moving .slide-tile {
+  transition: transform 0.12s;
+}
+.slide-tile b {
+  font-size: calc(var(--cell) * 0.4);
+}
+.slide-tile.home b {
+  color: var(--accent);
+}
 .loopover {
   display: grid;
   grid-template-columns: repeat(var(--columns), var(--cell));
