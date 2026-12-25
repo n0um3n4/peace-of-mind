@@ -7,6 +7,7 @@ import type { PuzzleType } from './recipe.ts';
 
 export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly default: PuzzleType }> } = {
   sudoku: () => import('./numbers/sudoku.ts'),
+  'sudoku-x': () => import('./numbers/sudoku-x.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),
 };

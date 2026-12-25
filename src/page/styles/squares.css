@@ -88,6 +88,11 @@
   stroke-width: 0.065;
   stroke-linecap: butt;
 }
+.overlay .diagonals {
+  stroke: var(--accent);
+  stroke-width: 0.035;
+  opacity: 0.45;
+}
 .pad {
   display: flex;
   flex-wrap: wrap;

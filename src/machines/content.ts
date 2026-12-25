@@ -18,6 +18,7 @@ export interface GridFrame {
   readonly given?: Table<Cell, string | null>;
   /** Which region each square belongs to; drawn as thick borders. */
   readonly regions?: Table<Cell, number>;
+  readonly diagonals?: true;
 }
 
 export interface NumbersContent {

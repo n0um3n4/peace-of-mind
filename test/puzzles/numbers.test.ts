@@ -23,8 +23,16 @@ const boxOf = (i: number): number[] =>
   nine.list.filter(
     (j) => Math.floor(i / 27) === Math.floor(j / 27) && Math.floor((i % 9) / 3) === Math.floor((j % 9) / 3),
   );
+const diagonals = [
+  nine.list.filter((i) => i % 10 === 0),
+  nine.list.filter((i) => i % 8 === 0 && i > 0 && i < 80),
+];
 /** Every square with all the squares that must not hold the same digit. */
 const sudokuPeers = nine.list.map((i) => [...new Set([...nine.row(i), ...nine.column(i), ...boxOf(i)])]);
+const sudokuXPeers = sudokuPeers.map((peers, i) => [
+  ...peers,
+  ...diagonals.filter((line) => line.includes(i)).flat(),
+]);
 const sudoku = (peers: readonly (readonly number[])[]) =>
   on('numbers', ({ view, answer }) => {
     const broken = (values: Values, i: number): boolean => repeats(values, i, must(peers[i]));
@@ -33,4 +41,5 @@ const sudoku = (peers: readonly (readonly number[])[]) =>
 
 checkFamily('numbers', {
   sudoku: sudoku(sudokuPeers),
+  'sudoku-x': sudoku(sudokuXPeers),
 });

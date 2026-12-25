@@ -21,7 +21,10 @@ export const FAMILIES = [
   {
     id: 'numbers',
     title: 'Numbers',
-    puzzles: [{ id: 'sudoku', title: 'Sudoku', blurb: 'Every digit once in each row, column and box.' }],
+    puzzles: [
+      { id: 'sudoku', title: 'Sudoku', blurb: 'Every digit once in each row, column and box.' },
+      { id: 'sudoku-x', title: 'Sudoku X', blurb: 'Sudoku with the two long diagonals joining in.' },
+    ],
   },
   {
     id: 'tiles',

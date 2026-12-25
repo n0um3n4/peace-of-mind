@@ -28,6 +28,8 @@ export function drawOverlay(view: GridFrame, grid: Grid): SVGSVGElement {
     'svg',
     { class: 'overlay', viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' },
     svgEl('path', { class: 'raster', d: [...rows, ...columns].join('') }),
+    view.diagonals &&
+      svgEl('path', { class: 'diagonals', d: `M0 0L${width} ${height}M${width} 0L0 ${height}` }),
     view.regions && svgEl('path', { class: 'regions', d: regionBorders(grid, view.regions) }),
     svgEl('rect', { class: 'regions', x: 0, y: 0, width, height }),
   );

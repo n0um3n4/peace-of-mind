@@ -7,7 +7,7 @@ import { type Bits, bitOf, upTo, valueOf } from '../../logic/options.ts';
 import { explain } from '../../logic/proof.ts';
 import { eachOnce } from '../../logic/rules.ts';
 import { type Rule, createSolver } from '../../logic/solver.ts';
-import type { NumbersContent } from '../../machines/content.ts';
+import type { GridFrame, NumbersContent } from '../../machines/content.ts';
 import { type Fair, deduced } from '../fair.ts';
 
 export const ANY_DIGIT = upTo(9);
@@ -55,13 +55,17 @@ export const printed = <A extends Address>(
   shown: ReadonlySet<A>,
 ): Table<A, string | null> => cells.map((cell) => (shown.has(cell) ? String(at(answer, cell)) : null));
 
+/** Sudoku and its diagonal cousin differ only in the extra houses and in what the board draws. */
 export function makeSudoku(
   rng: Rng,
   { least, chain }: { readonly least: number; readonly chain: number },
+  extra: { readonly houses?: (grid: Grid) => readonly House[]; readonly frame?: Partial<GridFrame> } = {},
 ): Fair<NumbersContent> {
   const grid = createGrid(9);
   const { houses, boxOf } = sudokuHouses(grid);
-  const rules: Rule<Cell>[] = houses.map(({ cells, name }) => eachOnce(cells, name));
+  const rules: Rule<Cell>[] = [...houses, ...(extra.houses?.(grid) ?? [])].map(({ cells, name }) =>
+    eachOnce(cells, name),
+  );
   const solver = createSolver(grid.cells, rules);
   const blank = grid.cells.map(() => ANY_DIGIT);
   const answer = Array.from(
@@ -87,6 +91,7 @@ export function makeSudoku(
           height: 9,
           max: 9,
           regions: boxOf,
+          ...extra.frame,
           given: printed(answer, grid.cells, withOpposites(proven.clues)),
         },
         answer: proven.proof.answer,
