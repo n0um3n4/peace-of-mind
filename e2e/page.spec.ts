@@ -236,7 +236,7 @@ test.describe('nothing leaves the computer', () => {
   test('only files of this app are asked for', async ({ page, baseURL }) => {
     const asked: string[] = [];
     page.on('request', (request) => asked.push(request.url()));
-    await openPuzzle(page, { id: 'sudoku', level: 'hard', seed: 'alone' });
+    await openPuzzle(page, { id: 'rebus', level: 'hard', seed: 'alone' });
     await tool(page, 'reveal').click();
     expect(asked.length).toBeGreaterThan(5);
     expect(asked.filter((url) => !url.startsWith(must(baseURL)))).toEqual([]);

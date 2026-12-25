@@ -1,5 +1,15 @@
-import type { OneWord, OneWordDrawing, TwoWordDrawing, TwoWords } from '../../data/rebuses.ts';
-import type { Markup } from '../../machines/content.ts';
+import type { Level } from '../../core/level.ts';
+import { type Rng, retry } from '../../core/random.ts';
+import {
+  type OneWord,
+  type OneWordDrawing,
+  REBUSES,
+  type TwoWordDrawing,
+  type TwoWords,
+} from '../../data/rebuses.ts';
+import type { ChoiceContent, Markup } from '../../machines/content.ts';
+import { type Fair, question, textOption } from '../fair.ts';
+import { definePuzzle } from '../recipe.ts';
 
 /** One way to draw words, how it reads, and how to describe it. */
 interface Drawing<Words> {
@@ -18,7 +28,7 @@ const inHalves = (text: string): readonly [string, string] => {
   return [text.slice(0, middle), text.slice(middle)];
 };
 
-export const ONE_WORD: Readonly<Record<OneWordDrawing, Drawing<OneWord>>> = {
+const ONE_WORD: Readonly<Record<OneWordDrawing, Drawing<OneWord>>> = {
   big: {
     draw: ({ word }) => label(word, 100, 62, fit(word, 190, 78)),
     say: ({ word }) => `big ${word}`,
@@ -77,7 +87,7 @@ export const ONE_WORD: Readonly<Record<OneWordDrawing, Drawing<OneWord>>> = {
 const oneAbove = (upper: string, lower: string): Markup =>
   label(upper, 100, 38, fit(upper, 170, 34)) + label(lower, 100, 88, fit(lower, 170, 34));
 /** All four look different, so none can be mistaken for another. */
-export const TWO_WORDS: Readonly<Record<TwoWordDrawing, Drawing<TwoWords>>> = {
+const TWO_WORDS: Readonly<Record<TwoWordDrawing, Drawing<TwoWords>>> = {
   over: {
     draw: ({ a, b }) => oneAbove(a, b),
     say: ({ a, bWords }) => `${a} over ${bWords}`,
@@ -104,5 +114,45 @@ export const TWO_WORDS: Readonly<Record<TwoWordDrawing, Drawing<TwoWords>>> = {
   },
 };
 
-export const frame = (inner: Markup): Markup =>
+const frame = (inner: Markup): Markup =>
   `<svg class="figure rebus" viewBox="0 0 200 124" role="img" aria-label="Picture puzzle made of words"><rect x="1.5" y="1.5" width="197" height="121" rx="8"/>${inner}</svg>`;
+
+/** Each wrong option is the same words, read as if they had been drawn in another way. */
+function ask<How extends string, Words>(
+  rng: Rng,
+  drawings: Readonly<Record<How, Drawing<Words>>>,
+  how: How,
+  words: Words,
+  answer = drawings[how].say(words),
+): Fair<ChoiceContent> | null {
+  const others = Object.entries<Drawing<Words>>(drawings).filter(([name]) => name !== how);
+  const { draw, describe } = drawings[how];
+  return question(rng, {
+    prompt: 'Which phrase does this picture show?',
+    stage: frame(draw(words)),
+    right: textOption(answer),
+    wrong: rng.shuffle(others).map(([, other]) => ({
+      ...textOption(other.say(words)),
+      why: `That would show ${other.describe(words)}.`,
+    })),
+    explain: [`The picture shows ${describe(words)}, which reads “${answer}”.`],
+  });
+}
+
+export default definePuzzle({
+  board: 'choice',
+  levels: { easy: { from: 'easy' }, medium: { from: 'medium' }, hard: { from: 'hard' } },
+  rules: [
+    'The picture stands for a familiar phrase. Where and how the words are drawn is part of the phrase.',
+    'For example, a word drawn above another reads “over”, and a word written backwards adds “back”.',
+  ],
+  made: 'Familiar phrases are stored together with the way to draw them. Each wrong option is the same words read as if they had been drawn differently, so the program can say exactly which detail it missed.',
+  generate(rng, { from }: { from: Level }) {
+    return retry(() => {
+      const rebus = rng.pick(REBUSES.filter(({ level }) => level === from));
+      return rebus.count === 1
+        ? ask(rng, ONE_WORD, rebus.how, rebus.words, rebus.answer)
+        : ask(rng, TWO_WORDS, rebus.how, rebus.words, rebus.answer);
+    });
+  },
+});

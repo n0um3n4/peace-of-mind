@@ -89,6 +89,7 @@ export const FAMILIES = [
       { id: 'word-wheel', title: 'Word Wheel', blurb: 'Find the nine-letter word.' },
       { id: 'word-maze', title: 'Word Maze', blurb: 'Trace one word along a winding path.' },
       { id: 'grouping', title: 'Grouping', blurb: 'Sort sixteen words into four groups.' },
+      { id: 'rebus', title: 'Rebus', blurb: 'Read a phrase from the way its words are drawn.' },
     ],
   },
   {

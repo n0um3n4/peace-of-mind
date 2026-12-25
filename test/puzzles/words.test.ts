@@ -71,6 +71,67 @@ function decode(
 
 // ---- Pictures ----
 
+interface Drawn {
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+  readonly turn: number;
+  readonly text: string;
+}
+const drawnTexts = (stage: string): Drawn[] =>
+  [...stage.matchAll(/<text ([^>]*)>([^<]*)<\/text>/g)].map(([, style = '', text = '']) => {
+    const [x, y, size] = groupsIn(style, /x="([^"]+)" y="([^"]+)" font-size="([^"]+)"/).map(Number);
+    const turn = Number(/rotate\((-?\d+) /.exec(style)?.[1] ?? 0);
+    return { x: must(x), y: must(y), size: must(size), turn, text: text.toLowerCase() };
+  });
+/** Does this picture show this phrase? "broken heart", for example, is a heart in two pieces. */
+function shows(drawn: readonly Drawn[], phrase: string): boolean {
+  const relation = /^(\w+) (over|under|in|beside) (?:the |a |my |spilt )?(\w+)$/.exec(phrase);
+  const [first] = drawn;
+  const together = drawn.map(({ text }) => text).join('');
+  if (relation) {
+    const [, a = '', how, b = ''] = relation;
+    if (how === 'in')
+      return drawn.length === 3 && drawn[1]?.text === a && `${first?.text}${drawn[2]?.text}` === b;
+    const [one, two] = [a, b].map((word) => drawn.find(({ text }) => text === word));
+    if (!one || !two || drawn.length !== 2) return false;
+    return how === 'over' ? one.y < two.y : how === 'under' ? one.y > two.y : one.y === two.y;
+  }
+  const [start = '', end] = phrase.split(' ');
+  const [how, word] =
+    end === undefined
+      ? ['back', phrase.replace(/back$/, '')]
+      : /^(big|small|double|split|broken|top|bottom)$/.test(start)
+        ? [start === 'broken' ? 'split' : start, end]
+        : [end, start];
+  const isPlain = drawn.length === 1 && first?.text === word && first.turn === 0;
+  switch (how) {
+    case 'big':
+      return isPlain && first.size > 35;
+    case 'small':
+      return isPlain && first.size < 10;
+    case 'top':
+      return isPlain && first.y < 25;
+    case 'bottom':
+      return isPlain && first.y > 100;
+    case 'up':
+      return drawn.length === 1 && first?.text === word && first.turn === -90;
+    case 'back':
+      return drawn.length === 1 && first?.text === [...word].toReversed().join('');
+    case 'double':
+      return drawn.length === 2 && drawn.every(({ text }) => text === word);
+    case 'split':
+      return drawn.length === 2 && together === word && drawn.every(({ turn }) => turn !== 0);
+    case 'down':
+      return (
+        together === word &&
+        drawn.every(({ text, y }, i) => text.length === 1 && y > (drawn[i - 1]?.y ?? -Infinity))
+      );
+    default:
+      return assert.fail(`nobody knows how to draw “${phrase}”`);
+  }
+}
+
 const spelling = (words: 'any theme' | 'wheel') =>
   on('spelling', ({ view: { letters, note }, answer }) => {
     assert.equal(sortedLetters(letters.join('')), sortedLetters(answer));
@@ -189,6 +250,12 @@ checkFamily('words', {
       assert.equal(members.length, size);
       assert.ok(members.every((word) => category.words.includes(word)));
     }
+  }),
+
+  rebus: on('choice', ({ view: { stage, options }, answer }) => {
+    const drawn = drawnTexts(stage);
+    const fitting = options.flatMap(({ html }, i) => (shows(drawn, html) ? [i] : []));
+    assert.deepEqual(fitting, [answer], 'the picture shows one of the phrases, and only that one');
   }),
 });
 
