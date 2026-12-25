@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import type { ChoiceContent } from '../../src/machines/content.ts';
-import { must, range } from '../support/basics.ts';
+import { must, permutations, range } from '../support/basics.ts';
 import {
   EVERY_TURN,
   type Matrix,
   NO_TURN,
   type Vector,
   apply,
+  canShow,
   combine,
   isSame,
   opposite,
+  oppositeNumber,
   turnBack,
 } from '../support/cubes.ts';
 import {
@@ -26,6 +28,7 @@ import {
   isAccent,
   isCrease,
   isDisc,
+  isInside,
   isPath,
   looksAlike,
   looksAlikeAnywhere,
@@ -208,6 +211,16 @@ function rollAlong(net: readonly NetSquare[]): ReadonlyMap<NetSquare, Matrix> {
   return held;
 }
 
+/** The pips on the top, right and left face of a drawn die: clockwise around the corner nearest to you. */
+function readDie(marks: Marks): number[] {
+  const paths = marks.filter(isPath);
+  const faces = paths.filter(({ fill }) => fill === 'none');
+  const pips = paths.filter(({ fill }) => fill === 'solid').map(({ points }) => middleOf(points));
+  const [top, ...others] = faces.toSorted((a, b) => middleOf(a.points)[1] - middleOf(b.points)[1]);
+  const [left, right] = others.toSorted((a, b) => middleOf(a.points)[0] - middleOf(b.points)[0]);
+  return [top, right, left].map((face) => pips.filter((pip) => isInside(pip, must(face))).length);
+}
+
 checkFamily('figures', {
   'figure-series': on('choice', (content) => {
     const [a, b, c, d] = drawingsIn(content.view.stage).map(readFigure);
@@ -348,5 +361,23 @@ checkFamily('figures', {
       const symbols = option.filter((mark) => !isFace(mark));
       return views.some((view) => looksAlike(view, symbols, 0.4));
     });
+  }),
+
+  dice: on('choice', (content) => {
+    const { prompt, stage, options } = content.view;
+    const seen = drawingsIn(stage).map(readDie);
+    const possible = permutations([1, 2, 3, 4, 5, 6]).filter((die) =>
+      seen.every((view) => canShow(die, view)),
+    );
+    assert.ok(possible.length > 0);
+    const asked = /opposite (\d)\?$/.exec(prompt)?.[1];
+    if (asked === undefined) {
+      onlyAnswerFits(drawnOptions(content).map(readDie), content, (view) =>
+        possible.some((die) => canShow(die, view)),
+      );
+      return;
+    }
+    const across = new Set(possible.map((die) => oppositeNumber(die, Number(asked))));
+    assert.deepEqual([...across], [Number(must(options[content.answer]).html)]);
   }),
 });

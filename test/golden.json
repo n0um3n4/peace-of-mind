@@ -54,5 +54,6 @@
   "paper-folding": ["16ec0b98912d", "c14e0432a11a", "ccaa22282297"],
   "paper-punching": ["e5d093470155", "d6b41d4d3716", "569f9196fc46"],
   "cube-nets": ["f30fdaec8212", "d9564fa1982a", "016e6bb31c3d"],
+  "dice": ["a3f2575b1445", "c307a1038adc", "d6598ce80865"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

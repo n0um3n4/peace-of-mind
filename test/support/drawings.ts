@@ -118,6 +118,17 @@ export function looksAlikeAnywhere(a: Marks, b: Marks): boolean {
   return looksAlike(toCorner(a), toCorner(b));
 }
 
+/** Counts how often a line from the point to the far right crosses the outline. Odd means inside. */
+export function isInside([x, y]: Point, mark: Mark): boolean {
+  if (mark.kind === 'disc') return distance([x, y], [mark.x, mark.y]) < mark.radius;
+  let isOdd = false;
+  let [x1, y1] = must(mark.points.at(-1));
+  for (const [x2, y2] of mark.points) {
+    if (y1 > y !== y2 > y && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)) isOdd = !isOdd;
+    [x1, y1] = [x2, y2];
+  }
+  return isOdd;
+}
 export const middleOf = (points: readonly Point[]): Point => [
   points.reduce((total, [x]) => total + x, 0) / points.length,
   points.reduce((total, [, y]) => total + y, 0) / points.length,

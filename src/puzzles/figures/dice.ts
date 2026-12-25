@@ -1,5 +1,5 @@
 import { type Table, at } from '../../core/address.ts';
-import type { Rng } from '../../core/random.ts';
+import { type Rng, retry } from '../../core/random.ts';
 import { joined } from '../../core/text.ts';
 import {
   type Cube,
@@ -21,6 +21,7 @@ import { type Drawing, frames, svg } from '../../drawing/figure.ts';
 import type { Point } from '../../drawing/polygon.ts';
 import type { ChoiceContent, Markup } from '../../machines/content.ts';
 import { type Fair, pictureOption, question, textOption } from '../fair.ts';
+import { definePuzzle } from '../recipe.ts';
 
 // Face 0 carries the number 1, and so on.
 const NUMBERS = [1, 2, 3, 4, 5, 6];
@@ -148,7 +149,7 @@ function argue(corners: readonly Corner[], asked: number, answer: number): strin
 const showViews = (views: readonly View[]): Markup =>
   frames(views.map((view) => svg(drawCube(view, SYMBOLS), { className: 'die' })));
 
-export function askOpposite(rng: Rng, count: 2 | 3): Fair<ChoiceContent> | null {
+function askOpposite(rng: Rng, count: 2 | 3): Fair<ChoiceContent> | null {
   const die = rng.pick(ALL_DICE);
   const views = rng.sample(TURNS, count).map((turn) => lookAt(die, turn));
   const corners = views.map(numbersOf);
@@ -179,7 +180,7 @@ export function askOpposite(rng: Rng, count: 2 | 3): Fair<ChoiceContent> | null 
   });
 }
 
-export function askView(rng: Rng): Fair<ChoiceContent> | null {
+function askView(rng: Rng): Fair<ChoiceContent> | null {
   const die = rng.pick(ALL_DICE);
   const views = rng.sample(TURNS, 2).map((turn) => lookAt(die, turn));
   const corners = views.map(numbersOf);
@@ -220,3 +221,18 @@ export function askView(rng: Rng): Fair<ChoiceContent> | null {
     ],
   });
 }
+
+export default definePuzzle({
+  board: 'choice',
+  levels: {
+    easy: { ask: (rng: Rng) => askOpposite(rng, 3) },
+    medium: { ask: (rng: Rng) => askOpposite(rng, 2) },
+    hard: { ask: askView },
+  },
+  rules: [
+    'Every picture shows the same die from a different side. Only the numbers matter, not which way the dots are turned.',
+    'Two numbers that are visible in the same picture are neighbors, so they cannot be opposite each other.',
+  ],
+  made: 'The numbers are placed on a die at random. The program then tries all 720 ways to place six numbers and keeps the question only if every die that fits the pictures gives the same answer.',
+  generate: (rng, { ask }) => retry(() => ask(rng)),
+});

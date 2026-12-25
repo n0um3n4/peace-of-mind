@@ -131,6 +131,7 @@ export const FAMILIES = [
       { id: 'paper-folding', title: 'Paper Folding', blurb: 'Fold a see-through sheet in your head.' },
       { id: 'paper-punching', title: 'Paper Punching', blurb: 'Fold, punch, unfold. Where are the holes?' },
       { id: 'cube-nets', title: 'Cube Nets', blurb: 'Fold a flat net into a cube.' },
+      { id: 'dice', title: 'Dice', blurb: 'What is on the far side?' },
     ],
   },
   {
