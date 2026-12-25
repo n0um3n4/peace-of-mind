@@ -202,7 +202,7 @@ test('everything works where storage is switched off', async ({ page }) => {
       },
     });
   });
-  await openPuzzle(page, { id: 'tower-of-hanoi', level: 'easy', seed: 'private' });
+  await openPuzzle(page, { id: 'water-jug', level: 'easy', seed: 'private' });
   await tool(page, 'hint').click();
   await expect(tool(page, 'undo')).toBeEnabled();
 });

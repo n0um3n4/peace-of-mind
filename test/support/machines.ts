@@ -8,6 +8,7 @@ import { cipherMachine } from '../../src/machines/cipher.ts';
 import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
 import { groupsMachine } from '../../src/machines/groups.ts';
 import { hanoiMachine } from '../../src/machines/hanoi.ts';
+import { jugsMachine } from '../../src/machines/jugs.ts';
 import { ladderMachine } from '../../src/machines/ladder.ts';
 import { linesMachine } from '../../src/machines/lines.ts';
 import { loopoverMachine } from '../../src/machines/loopover.ts';
@@ -47,6 +48,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   choice: opener(choiceMachine),
   loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
+  jugs: opener(jugsMachine),
 };
 
 /**

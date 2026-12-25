@@ -5,6 +5,7 @@
 import type { Page } from '@playwright/test';
 import type { BoardName, Contents, LinesContent, Setup } from '../src/machines/content.ts';
 import { hanoiMachine } from '../src/machines/hanoi.ts';
+import { jugsMachine } from '../src/machines/jugs.ts';
 import { must, range } from '../test/support/basics.ts';
 import { expect, message } from './fixtures.ts';
 
@@ -234,6 +235,13 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
       page,
       others.flatMap(({ from, to }) => [String(from + 1), String(to + 1)]),
     );
+  },
+  async jugs(page, content) {
+    const { start, finish } = jugsMachine(content);
+    for (const { from, to } of finish(start)) {
+      const move = from === 'tap' ? `fill ${to}` : to === 'drain' ? `empty ${from}` : `pour ${from}`;
+      await page.locator(`[data-move="${move}"]`).click();
+    }
   },
 };
 

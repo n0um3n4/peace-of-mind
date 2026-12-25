@@ -252,6 +252,7 @@ export interface Contents {
   readonly choice: ChoiceContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
+  readonly jugs: JugsContent;
 }
 export type BoardName = keyof Contents;
 

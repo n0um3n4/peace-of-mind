@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { groupsIn, isDifferent, must, permutations, range, sum, upTo } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
+import { fewestMoves } from '../support/moves.ts';
 import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
 
 const mentions = (text: string, word: string): boolean => new RegExp(`\\b${word}\\b`).test(text);
@@ -301,5 +302,24 @@ checkFamily('reasoning', {
       return minutes < 60 * 11 && apart === wanted ? [i] : [];
     });
     assert.deepEqual(fitting, [answer]);
+  }),
+
+  'water-jug': on('jugs', ({ view: { capacity, target, best } }) => {
+    const [a, b] = [must(capacity[0]), must(capacity[1])];
+    const next = ([x = 0, y = 0]: readonly number[]): number[][] => {
+      const [toB, toA] = [Math.min(x, b - y), Math.min(y, a - x)];
+      return [
+        [a, y],
+        [x, b],
+        [0, y],
+        [x, 0],
+        [x - toB, y + toB],
+        [x + toA, y - toA],
+      ];
+    };
+    assert.equal(
+      fewestMoves([0, 0], next, (jugs) => jugs.includes(target)),
+      best,
+    );
   }),
 });

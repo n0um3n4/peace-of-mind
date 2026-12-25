@@ -107,6 +107,7 @@ export const FAMILIES = [
       { id: 'letter-series', title: 'Letter Series', blurb: 'Find the rule in a row of letters.' },
       { id: 'magic-square', title: 'Magic Square', blurb: 'Every line adds up to the same total.' },
       { id: 'clock-angles', title: 'Clock Angles', blurb: 'How far apart are the hands?' },
+      { id: 'water-jug', title: 'Water Jugs', blurb: 'Measure an exact amount with two jugs.' },
     ],
   },
   {
