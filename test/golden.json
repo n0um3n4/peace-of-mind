@@ -36,5 +36,6 @@
   "wrong-number": ["0f69f0a002b8", "c3fe24bb5cdf", "2dbe7435ee30"],
   "letter-series": ["ca0ca320a487", "86a5669b4233", "2eee3d34064f"],
   "magic-square": ["605ef27288a2", "bb83e2cc3836", "e93d4d9f0cf9"],
+  "clock-angles": ["fd5546b9b588", "6c840ee4414b", "da3219d1a3ae"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

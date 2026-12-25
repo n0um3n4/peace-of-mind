@@ -184,4 +184,32 @@ checkFamily('reasoning', {
     });
     isOnlySolution(solutions, answer);
   }),
+
+  'clock-angles': on('choice', ({ view: { prompt, options }, answer }) => {
+    const time = /at (\d+):(\d+)\?$/.exec(prompt);
+    if (time) {
+      // In half degrees, so that everything stays a whole number.
+      const [hour, minute] = [Number(time[1]) % 12, Number(time[2])];
+      const apart = Math.abs(hour * 60 + minute - minute * 12) % 720;
+      const angle = Math.min(apart, 720 - apart) / 2;
+      const fitting = options.flatMap(({ html }, i) => (Number.parseFloat(html) === angle ? [i] : []));
+      assert.deepEqual(fitting, [answer]);
+      return;
+    }
+    // In elevenths of a minute, during which the hands turn by 1/22 and 12/22 of a degree.
+    const [hour] = groupsIn(prompt, /^Between (\d+) o’clock/);
+    const wanted = prompt.includes('opposite') ? 180 * 22 : 0;
+    const fitting = options.flatMap(({ html }, i) => {
+      const [whole, part, past] = groupsIn(
+        html,
+        /^(\d+)(?: <sup>(\d+)<\/sup>⁄<sub>11<\/sub>)? minutes past (\d+)$/,
+      );
+      assert.equal(past, hour);
+      const minutes = Number(whole) * 11 + Number(part);
+      const [hourHand, minuteHand] = [30 * Number(hour) * 22 + minutes, minutes * 12];
+      const apart = (((hourHand - minuteHand) % (360 * 22)) + 360 * 22) % (360 * 22);
+      return minutes < 60 * 11 && apart === wanted ? [i] : [];
+    });
+    assert.deepEqual(fitting, [answer]);
+  }),
 });
