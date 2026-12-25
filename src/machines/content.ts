@@ -24,6 +24,7 @@ export interface GridFrame {
   /** Groups of squares with a dashed outline. */
   readonly cages?: readonly (readonly Cell[])[];
   readonly signs?: readonly { readonly small: Cell; readonly large: Cell }[];
+  readonly circles?: readonly Cell[];
   readonly diagonals?: true;
   /** Leave room between the squares. */
   readonly gaps?: true;

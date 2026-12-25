@@ -183,6 +183,10 @@
   stroke-dasharray: 0.09 0.07;
   stroke-linecap: butt;
 }
+.overlay .ring {
+  stroke: var(--accent);
+  stroke-width: 0.05;
+}
 .overlay .sign {
   stroke: var(--ink);
   stroke-width: 0.05;

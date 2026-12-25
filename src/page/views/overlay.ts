@@ -1,4 +1,4 @@
-// What is drawn on top of a grid, such as the thick borders of regions.
+// Everything that is drawn on top of a grid: thick region borders, dashed cages, signs and circles.
 // One unit is one square, so positions are simply column and row numbers.
 import { type Cell, range } from '../../core/address.ts';
 import type { Grid } from '../../core/grid.ts';
@@ -62,6 +62,9 @@ export function drawOverlay(view: GridFrame, grid: Grid): SVGSVGElement {
   const cages = (view.cages ?? []).map((cage) =>
     svgEl('path', { class: 'cage', d: outlineOf(grid, cage, 0.07) }),
   );
+  const circles = (view.circles ?? []).map((cell) =>
+    svgEl('circle', { class: 'ring', cx: xOf(cell) + 0.5, cy: yOf(cell) + 0.5, r: 0.41 }),
+  );
   const signs = (view.signs ?? []).map(({ small, large }) => {
     // An arrowhead that points at the smaller number, like < and >.
     const [x, y] = [(xOf(small) + xOf(large) + 1) / 2, (yOf(small) + yOf(large) + 1) / 2];
@@ -76,6 +79,7 @@ export function drawOverlay(view: GridFrame, grid: Grid): SVGSVGElement {
     view.diagonals &&
       svgEl('path', { class: 'diagonals', d: `M0 0L${width} ${height}M${width} 0L0 ${height}` }),
     cages,
+    circles,
     signs,
     view.regions && svgEl('path', { class: 'regions', d: regionBorders(grid, view.regions) }),
     isPlain && svgEl('rect', { class: 'regions', x: 0, y: 0, width, height }),

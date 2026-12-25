@@ -183,4 +183,53 @@ checkFamily('numbers', {
     );
     assert.ok(grid.list.filter(isBlock).every((i) => answer[i] === null));
   }),
+
+  hidoku: on('numbers', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const given = must(view.given);
+    const homes = new Map(given.flatMap((text, i) => (text === null ? [] : [[Number(text), i] as const])));
+    const homeOf = (number: number): number => must(homes.get(number), `a printed ${number}`);
+    const ends = [homeOf(1), homeOf(grid.list.length)];
+    assert.deepEqual(
+      must(view.circles).toSorted(ascending),
+      ends.toSorted(ascending),
+      'both ends are circled',
+    );
+
+    const stepsBetween = (a: number, b: number): number =>
+      Math.max(
+        Math.abs((a % view.width) - (b % view.width)),
+        Math.abs(Math.floor(a / view.width) - Math.floor(b / view.width)),
+      );
+    /** Standing at `here` with number n: can the chain still visit square i before it has to be at `next`? */
+    const canVisit = (i: number, here: number, n: number, next: number): boolean =>
+      stepsBetween(here, i) + stepsBetween(i, homeOf(next)) <= next - n;
+    // The printed numbers cut the chain into stretches. For the end of each stretch, these are the squares that
+    // no later stretch can reach. So if one of them is left behind, there is no need to go on.
+    const printed = [...homes.keys()].toSorted(ascending);
+    const lastChance = new Map(printed.map((number) => [number, [homeOf(number)]]));
+    for (const i of grid.list.filter((square) => given[square] === null)) {
+      const stretch = printed.findLastIndex(
+        (from, k) => k + 1 < printed.length && canVisit(i, homeOf(from), from, must(printed[k + 1])),
+      );
+      must(lastChance.get(must(printed[stretch + 1]))).push(i);
+    }
+
+    const solutions: (number | null)[][] = [];
+    const chain = grid.list.map((): number | null => null);
+    const walk = (i: number, n: number): void => {
+      if (solutions.length > 1) return;
+      if (homes.has(n) ? homes.get(n) !== i : given[i] !== null) return;
+      chain[i] = n;
+      const next = printed.find((number) => number > n);
+      if (next === undefined) solutions.push([...chain]);
+      else if (
+        must(lastChance.get(next)).every((other) => chain[other] !== null || canVisit(other, i, n, next))
+      )
+        for (const beside of grid.around(i)) if (chain[beside] === null) walk(beside, n + 1);
+      chain[i] = null;
+    };
+    walk(homeOf(1), 1);
+    isOnlySolution(solutions, answer);
+  }),
 });
