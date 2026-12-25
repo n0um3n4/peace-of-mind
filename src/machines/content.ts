@@ -19,7 +19,7 @@ export interface GridFrame {
   /** Which region each square belongs to; drawn as thick borders, and in color with `tint`. */
   readonly regions?: Table<Cell, number>;
   readonly tint?: true;
-  /** Small text in the corner of a square: what a cage adds up to. */
+  /** Small text in the corner of a square: what a cage adds up to, or how many squares of a room are shaded. */
   readonly tags?: Readonly<Record<number, string>>;
   /** Groups of squares with a dashed outline. */
   readonly cages?: readonly (readonly Cell[])[];

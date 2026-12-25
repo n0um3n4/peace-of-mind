@@ -137,6 +137,36 @@ checkFamily('shading', {
     );
   }),
 
+  heyawake: on('marks', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const regions = must(view.regions);
+    const rooms = Object.entries(must(view.tags)).map(([i, tag]) => ({
+      total: Number(tag),
+      cells: grid.list.filter((j) => regions[j] === regions[Number(i)]),
+    }));
+    // The shortest runs that reach into three rooms. If none of these is all clear, no longer one is either.
+    const runs = grid.list.flatMap((i) =>
+      [grid.look(i, 1, 0), grid.look(i, 0, 1)].flatMap((ahead) => {
+        const line = [i, ...ahead];
+        const end = line.findIndex((_, n) => new Set(line.slice(0, n + 1).map((j) => regions[j])).size === 3);
+        return end < 0 ? [] : [line.slice(0, end + 1)];
+      }),
+    );
+    const roomAt = grid.list.map((i) => rooms.find(({ cells }) => cells.includes(i)));
+    const runsAt = grid.list.map((i) => runs.filter((run) => run.includes(i)));
+    const broken = (values: Values, i: number): boolean => {
+      const room = roomAt[i];
+      if (room && !canHold(values, room.cells, room.total)) return true;
+      return values[i] === FULL
+        ? grid.sides(i).some((j) => values[j] === FULL) || cutsOff(values, grid, i)
+        : must(runsAt[i]).some((run) => run.every((j) => values[j] === CLEAR));
+    };
+    // Guess next to what is already known. That is where a wrong guess is found out soonest.
+    const first = (values: Values, i: number): number => 4 - howMany(values, grid.sides(i), null);
+    const domains = grid.list.map(() => [CLEAR, FULL]);
+    isOnlySolution(solutionsOf(domains, { broken, first }), answer);
+  }),
+
   minesweeper: on('marks', ({ view, answer }) => {
     const grid = squaresOf(view);
     const given = must(view.given);
