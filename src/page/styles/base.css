@@ -16,6 +16,13 @@ body {
     'Noto Sans',
     sans-serif;
 }
+.only-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 h1 {
   font-size: 1.6rem;
   line-height: 1.2;
