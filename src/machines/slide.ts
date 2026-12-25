@@ -1,4 +1,4 @@
-// Sliding tiles. A step is the square whose tile moves into the gap.
+// Sliding tiles, with numbers or with pieces of a picture. A step is the square whose tile moves into the gap.
 import { type Cell, type Table, at } from '../core/address.ts';
 import { type Grid, SIDES, createGrid } from '../core/grid.ts';
 import { oneOf } from '../core/parse.ts';

@@ -25,7 +25,11 @@ export interface SlideSettings {
  * Mixes the tiles up with random moves from the solved board. Dealing them out at random would be wrong: exactly
  * half of all arrangements can never be solved.
  */
-export function scramble(rng: Rng, { size, moves, least = 0 }: SlideSettings): Fair<SlideContent> {
+export function scramble(
+  rng: Rng,
+  { size, moves, least = 0 }: SlideSettings,
+  look: Pick<SlideContent['view'], 'picture' | 'numbers'> = {},
+): Fair<SlideContent> {
   const grid = createGrid(size);
   const solved = solvedTiles(grid);
   return retry(() => {
@@ -39,7 +43,7 @@ export function scramble(rng: Rng, { size, moves, least = 0 }: SlideSettings): F
     );
     const best = size === 3 ? shortestSlide(grid, tiles).length : null;
     if (tiles.every((tile, i) => tile === solved[i]) || (best !== null && best < least)) return null;
-    const content = { view: { size, tiles, trail, best } };
+    const content = { view: { size, tiles, trail, best, ...look } };
     return playable(slideMachine(content), content);
   });
 }

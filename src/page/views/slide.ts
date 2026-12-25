@@ -1,24 +1,38 @@
-// Sliding tiles with numbers.
+// Sliding tiles, with numbers or with pieces of a picture.
 import { at, range } from '../../core/address.ts';
 import { createGrid } from '../../core/grid.ts';
 import { count } from '../../core/text.ts';
 import { gapIn, slideMachine, solvedTiles, stepsTo } from '../../machines/slide.ts';
 import { defineBoard } from '../board.ts';
-import { arrowIn, button, el, fitCells, isShortcut, placeName } from '../dom.ts';
+import { arrowIn, button, el, fitCells, fromMarkup, isShortcut, placeName } from '../dom.ts';
+
+const PICTURE = 300; // pictures are drawn 300 units wide and high
 
 export default defineBoard(slideMachine, (root, { view }, desk) => {
-  const { size, best } = view;
+  const { size, best, picture, numbers } = view;
   const grid = createGrid(size);
   const home = solvedTiles(grid);
   const tilesNow = () => desk.state().position.tiles;
 
+  /** The part of the picture that belongs on a tile, as a drawing of its own. */
+  const cropFor = (tile: number): DocumentFragment | null => {
+    if (picture === undefined) return null;
+    const piece = PICTURE / size;
+    const place = at(grid.cells, tile - 1);
+    const box = [grid.xOf(place) * piece, grid.yOf(place) * piece, piece, piece].join(' ');
+    return fromMarkup(`<svg viewBox="${box}" aria-hidden="true">${picture}</svg>`);
+  };
   const tiles = range(grid.size - 1).map((i) => {
     const tile = i + 1;
     const push = (): void => {
       const tilesHere = tilesNow();
       desk.play(stepsTo(grid, tilesHere, at(grid.cells, tilesHere.indexOf(tile))));
     };
-    return button(el('b', {}, String(tile)), push, { class: 'slide-tile', 'data-tile': tile });
+    const isNumbered = picture === undefined || numbers === true;
+    return button([cropFor(tile), isNumbered && el('b', {}, String(tile))], push, {
+      class: picture === undefined ? 'slide-tile' : 'slide-tile picture',
+      'data-tile': tile,
+    });
   });
   const board = el(
     'div',
@@ -40,8 +54,20 @@ export default defineBoard(slideMachine, (root, { view }, desk) => {
     if (cell !== undefined) desk.play([cell]);
   });
   const status = el('p', { class: 'how', 'aria-live': 'polite' });
-  root.append(el('div', { class: 'slide-area' }, board), status);
-  fitCells(root, board, { columns: size + 0.2, largest: 88, signal: desk.signal });
+  const finished =
+    picture !== undefined &&
+    el(
+      'figure',
+      { class: 'preview' },
+      fromMarkup(`<svg viewBox="0 0 ${PICTURE} ${PICTURE}" aria-hidden="true">${picture}</svg>`),
+      el('figcaption', {}, 'The finished picture'),
+    );
+  root.append(el('div', { class: 'slide-area' }, board, finished), status);
+  fitCells(root, board, {
+    columns: size + 0.2,
+    largest: picture === undefined ? 88 : 104,
+    signal: desk.signal,
+  });
 
   let isFirst = true;
   return {

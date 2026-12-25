@@ -33,6 +33,38 @@
 .slide-tile.home b {
   color: var(--accent);
 }
+.slide-tile.picture {
+  border-width: 1px;
+  border-radius: 3px;
+}
+.slide-tile.picture svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.slide-tile.picture b {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  padding: 0 0.35rem;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.preview {
+  margin: 0;
+  width: 130px;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.preview svg {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+}
 .loopover {
   display: grid;
   grid-template-columns: repeat(var(--columns), var(--cell));

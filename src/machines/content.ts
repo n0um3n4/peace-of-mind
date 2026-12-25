@@ -217,6 +217,8 @@ export interface SlideContent {
     readonly trail: readonly number[];
     /** The fewest moves, where that can be worked out. */
     readonly best: number | null;
+    readonly picture?: Markup;
+    readonly numbers?: boolean;
   };
 }
 /** Slide one row or column by one, to the right or down (1), to the left or up (-1). */
