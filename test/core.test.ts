@@ -1,0 +1,55 @@
+// The foundations: numbers, grids and readers, checked against facts that are known from elsewhere.
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { createRng, retry } from '../src/core/random.ts';
+import { ascending, range } from './support/basics.ts';
+
+describe('random numbers', () => {
+  test('the same seed gives the same numbers, and another seed gives others', () => {
+    const thousand = (seed: string): number[] => {
+      const { next } = createRng(seed);
+      return range(1000).map(next);
+    };
+    const numbers = thousand('same');
+    assert.deepEqual(thousand('same'), numbers);
+    assert.notDeepEqual(thousand('other'), numbers);
+    assert.ok(numbers.every((n) => n >= 0 && n < 1));
+  });
+
+  test('a die made from them is fair', () => {
+    const { int } = createRng('die');
+    const throws = range(6).map(() => 0);
+    // Each side should come up about 10,000 times. 450 more or less is five standard deviations.
+    for (let i = 0; i < 60_000; i++) {
+      const side = int(6);
+      throws[side] = (throws[side] ?? 0) + 1;
+    }
+    assert.ok(
+      throws.every((n) => Math.abs(n - 10_000) < 450),
+      String(throws),
+    );
+  });
+
+  test('shuffling loses nothing, and every order is equally likely', () => {
+    const { shuffle, between } = createRng('cards');
+    assert.deepEqual(shuffle(range(52)).toSorted(ascending), range(52));
+    const orders = new Map<string, number>();
+    for (let i = 0; i < 6000; i++) {
+      const order = shuffle('abc').join('');
+      orders.set(order, (orders.get(order) ?? 0) + 1);
+    }
+    assert.equal(orders.size, 6);
+    assert.ok([...orders.values()].every((n) => Math.abs(n - 1000) < 150));
+    const seen = new Set(range(200).map(() => between(3, 5)));
+    assert.deepEqual([...seen].toSorted(ascending), [3, 4, 5], 'both ends of a range are included');
+  });
+
+  test('retry gives up after a number of tries, never after a time', () => {
+    let tries = 0;
+    assert.equal(
+      retry(() => (++tries === 7 ? 'made' : null)),
+      'made',
+    );
+    assert.throws(() => retry(() => null, 5), /No valid puzzle in 5 tries/);
+  });
+});
