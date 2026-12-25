@@ -41,5 +41,6 @@
   "magic-square": ["605ef27288a2", "bb83e2cc3836", "e93d4d9f0cf9"],
   "clock-angles": ["fd5546b9b588", "6c840ee4414b", "da3219d1a3ae"],
   "water-jug": ["42cd42f37634", "1b00a550b05b", "41d6b06456a3"],
+  "river-crossing": ["e5c3d6e54887", "03c1f0b87c14", "585ed18b811b"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

@@ -23,6 +23,7 @@ export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
   loopover: 'loopover',
   hanoi: 'tower-of-hanoi',
   jugs: 'water-jug',
+  river: 'river-crossing',
 };
 
 /** A place in a small example: `place<Cell>(3)` is square 3. */

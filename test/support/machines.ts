@@ -16,6 +16,7 @@ import type { Machine } from '../../src/machines/machine.ts';
 import { marksMachine } from '../../src/machines/marks.ts';
 import { mazeMachine } from '../../src/machines/maze.ts';
 import { numbersMachine } from '../../src/machines/numbers.ts';
+import { riverMachine } from '../../src/machines/river.ts';
 import { searchMachine } from '../../src/machines/search.ts';
 import { spellingMachine } from '../../src/machines/spelling.ts';
 import { tableMachine } from '../../src/machines/table.ts';
@@ -49,6 +50,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
   jugs: opener(jugsMachine),
+  river: opener(riverMachine),
 };
 
 /**

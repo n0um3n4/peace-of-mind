@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import type { BoardName, Contents, LinesContent, Setup } from '../src/machines/content.ts';
 import { hanoiMachine } from '../src/machines/hanoi.ts';
 import { jugsMachine } from '../src/machines/jugs.ts';
+import { riverMachine } from '../src/machines/river.ts';
 import { must, range } from '../test/support/basics.ts';
 import { expect, message } from './fixtures.ts';
 
@@ -241,6 +242,13 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     for (const { from, to } of finish(start)) {
       const move = from === 'tap' ? `fill ${to}` : to === 'drain' ? `empty ${from}` : `pour ${from}`;
       await page.locator(`[data-move="${move}"]`).click();
+    }
+  },
+  async river(page, content) {
+    const { start, finish } = riverMachine(content);
+    for (const load of finish(start)) {
+      for (const i of load) await page.locator(`[data-item="${content.view.items[i]}"]`).click();
+      await page.locator('[data-do=cross]').click();
     }
   },
 };

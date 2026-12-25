@@ -18,6 +18,7 @@ const BOARDS: { readonly [Name in BoardName]: () => Promise<{ readonly default: 
   loopover: () => import('./views/loopover.ts'),
   hanoi: () => import('./views/hanoi.ts'),
   jugs: () => import('./views/jugs.ts'),
+  river: () => import('./views/river.ts'),
 };
 
 export async function openBoard<Name extends BoardName, Result>(

@@ -52,6 +52,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   'magic-square': () => import('./reasoning/magic-square.ts'),
   'clock-angles': () => import('./reasoning/clock-angles.ts'),
   'water-jug': () => import('./reasoning/water-jug.ts'),
+  'river-crossing': () => import('./reasoning/river-crossing.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),
 };

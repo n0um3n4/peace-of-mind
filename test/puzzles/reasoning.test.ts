@@ -322,4 +322,26 @@ checkFamily('reasoning', {
       best,
     );
   }),
+
+  'river-crossing': on('river', ({ view: { items, eats, seats, best } }) => {
+    // A position lists who is still on the near side, the farmer included.
+    const everyone = ['farmer', ...items];
+    const eaten = eats.map(([hunter, prey]) => [must(items[hunter]), must(items[prey])]);
+    const others = (side: readonly string[]): string[] => everyone.filter((who) => !side.includes(who));
+    const isSafe = (side: readonly string[]): boolean =>
+      side.includes('farmer') || !eaten.some((pair) => pair.every((who) => side.includes(who)));
+    const next = (near: readonly string[]): string[][] => {
+      const here = near.includes('farmer') ? near : others(near);
+      const passengers = here.filter((who) => who !== 'farmer');
+      return range(2 ** passengers.length)
+        .map((n) => ['farmer', ...passengers.filter((_, i) => ((n >> i) & 1) === 1)])
+        .filter((load) => load.length <= seats + 1)
+        .map((load) => everyone.filter((who) => near.includes(who) !== load.includes(who)))
+        .filter((side) => isSafe(side) && isSafe(others(side)));
+    };
+    assert.equal(
+      fewestMoves(everyone, next, (near) => near.length === 0),
+      best,
+    );
+  }),
 });
