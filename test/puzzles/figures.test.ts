@@ -13,6 +13,7 @@ import {
   firstDrawing,
   isAccent,
   isCrease,
+  isDisc,
   isPath,
   looksAlike,
   looksAlikeAnywhere,
@@ -218,5 +219,28 @@ checkFamily('figures', {
     onlyAnswerFits(drawnOptions(content), content, (option) =>
       looksAlike(option.filter(isPlainInk).slice(1), folded),
     );
+  }),
+
+  'paper-punching': on('choice', (content) => {
+    const { stage } = content.view;
+    const isOnSheet = ([x, y]: Point): boolean => x > 8 && x < 92 && y > 8 && y < 92;
+    /** Every place on the open sheet that ends up here: it stayed, or it was folded onto this point. */
+    const origins = (point: Point, folds: readonly Fold[]): Point[] => {
+      const fold = folds.at(-1);
+      if (!fold) return isOnSheet(point) ? [point] : [];
+      const rest = folds.slice(0, -1);
+      const folded = fold.flip(point);
+      return [
+        ...(fold.moves(point) ? [] : origins(point, rest)),
+        ...(fold.moves(folded) ? origins(folded, rest) : []),
+      ];
+    };
+    const punched = must(drawingsIn(stage).at(-1)).filter(isDisc);
+    const holes = punched.flatMap(({ x, y }) => origins([x, y], foldsIn(stage)));
+    onlyAnswerFits(drawnOptions(content), content, (option) => {
+      const drawn = option.filter(isDisc);
+      const isThere = (hole: Point): boolean => drawn.some(({ x, y }) => distance([x, y], hole) < 0.2);
+      return drawn.length === holes.length && holes.every(isThere);
+    });
   }),
 });

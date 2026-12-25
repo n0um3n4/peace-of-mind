@@ -129,6 +129,7 @@ export const FAMILIES = [
       { id: 'water-image', title: 'Water Image', blurb: 'What does the water show?' },
       { id: 'rotation', title: 'Rotation', blurb: 'Turned, or only a mirror image?' },
       { id: 'paper-folding', title: 'Paper Folding', blurb: 'Fold a see-through sheet in your head.' },
+      { id: 'paper-punching', title: 'Paper Punching', blurb: 'Fold, punch, unfold. Where are the holes?' },
     ],
   },
   {
