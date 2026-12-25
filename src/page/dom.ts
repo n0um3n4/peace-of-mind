@@ -25,6 +25,13 @@ export const el = <Tag extends keyof HTMLElementTagNameMap>(
   ...children: Child[]
 ): HTMLElementTagNameMap[Tag] => fill(document.createElement(tag), attributes, children);
 
+export const svgEl = <Tag extends keyof SVGElementTagNameMap>(
+  tag: Tag,
+  attributes: Attributes = {},
+  ...children: Child[]
+): SVGElementTagNameMap[Tag] =>
+  fill(document.createElementNS('http://www.w3.org/2000/svg', tag), attributes, children);
+
 export function button(label: Child, press: () => void, attributes: Attributes = {}): HTMLButtonElement {
   const made = el('button', { type: 'button', ...attributes }, label);
   made.addEventListener('click', press);
