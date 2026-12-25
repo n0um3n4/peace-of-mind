@@ -1,6 +1,7 @@
 // The logo and everything that is made from it, as SVG.
 import { readFileSync } from 'node:fs';
 import { EYES, type Eye, PIECE } from '../../src/drawing/logo.ts';
+import { drawBoard } from './board.ts';
 import { drawName } from './name.ts';
 
 const css = readFileSync(new URL('../../src/page/styles/colors.css', import.meta.url), 'utf8');
@@ -43,11 +44,13 @@ function drawLogoWithTile(mode: 'light' | 'dark'): string {
   return svg(`0 0 ${304 + name.width} 256`, move(0, 0, 8, TILE), move(304, 203, 1, name.svg));
 }
 const LOGO = drawLogo();
+const BOARD_PICTURE = svg('0 0 100 60', drawBoard(LAMP, ON_LAMP));
 
 /** Every drawing that is kept as a file, by its place in the project. test/brand.test.ts compares the two. */
 export const DRAWINGS: ReadonlyMap<string, string> = new Map([
   ['public/icon.svg', ICON],
   ['public/logo.svg', LOGO],
+  ['public/board.svg', BOARD_PICTURE],
   ['docs/brand/logo-on-light.svg', drawLogoWithTile('light')],
   ['docs/brand/logo-on-dark.svg', drawLogoWithTile('dark')],
 ]);
