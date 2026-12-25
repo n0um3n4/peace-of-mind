@@ -149,6 +149,7 @@ export const FAMILIES = [
     id: 'tiles',
     title: 'Moving pieces',
     puzzles: [
+      { id: 'sliding-puzzle', title: 'Sliding Puzzle', blurb: 'Slide the numbered tiles into order.' },
       {
         id: 'tower-of-hanoi',
         title: 'Tower of Hanoi',

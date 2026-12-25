@@ -25,11 +25,12 @@ export function replaceIn(data: unknown, [key, ...rest]: readonly string[], valu
   return Object.fromEntries(Object.entries(data).map(([name, item]) => [name, replace(item, name)]));
 }
 
-/** What a puzzle claims: its answer or, where any way will do, the fewest moves. */
+/** What a puzzle claims: its answer or, where any way will do, the fewest moves (or how it was mixed up). */
 function claimsOf({ board, content }: Setup): Leaf[] {
   if ('answer' in content) return leavesIn(content.answer, ['content', 'answer']);
   const { view } = content;
-  if ('best' in view) return [{ path: ['content', 'view', 'best'], value: view.best }];
+  if ('best' in view && view.best !== null) return [{ path: ['content', 'view', 'best'], value: view.best }];
+  if ('trail' in view) return leavesIn(view.trail, ['content', 'view', 'trail']);
   throw new Error(`Nothing is known about the claims of ${board}`);
 }
 

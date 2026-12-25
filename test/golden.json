@@ -58,5 +58,6 @@
   "dot-situation": ["c3c21a474ea3", "4a9654820d38", "07cee3b2a077"],
   "embedded-figures": ["c22731fb5f02", "116469b94deb", "20b2fc1b552e"],
   "counting-figures": ["9902024ef00f", "ac6a7170e6e0", "1cf6978d5f22"],
+  "sliding-puzzle": ["11337c4aa8f0", "87c68e8f4096", "327cc2240278"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

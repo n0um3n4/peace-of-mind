@@ -223,6 +223,24 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     await page.keyboard.press(must('abcdefgh'[answer]));
   },
 
+  async slide(page, { view: { size, tiles, trail } }) {
+    // Take the gap back along its trail, first with a press, then with the arrow keys. They name the way that the tile
+    // moves, which is the opposite of the way of the gap.
+    const [start, first, ...others] = trail.toReversed();
+    await page.locator(`[data-tile="${tiles[must(first)]}"]`).click();
+    expect(tiles[must(start)]).toBe(0);
+    await page.locator('.slide-board').focus();
+    const names = new Map([
+      [1, 'ArrowLeft'],
+      [-1, 'ArrowRight'],
+      [size, 'ArrowUp'],
+      [-size, 'ArrowDown'],
+    ]);
+    await type(
+      page,
+      others.map((to, i) => must(names.get(to - must(i === 0 ? first : others[i - 1])))),
+    );
+  },
   async loopover(page, { view: { scramble } }) {
     for (const { line, index, by } of scramble.toReversed())
       await page.locator(`[data-move="${line} ${index} ${-by}"]`).click();

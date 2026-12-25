@@ -71,5 +71,6 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   'embedded-figures': () => import('./figures/embedded-figures.ts'),
   'counting-figures': () => import('./figures/counting-figures.ts'),
 
+  'sliding-puzzle': () => import('./tiles/sliding-puzzle.ts'),
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),
 };

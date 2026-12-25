@@ -270,6 +270,7 @@ export interface Contents {
   readonly groups: GroupsContent;
   readonly table: TableContent;
   readonly choice: ChoiceContent;
+  readonly slide: SlideContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
   readonly jugs: JugsContent;

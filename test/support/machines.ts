@@ -18,6 +18,7 @@ import { mazeMachine } from '../../src/machines/maze.ts';
 import { numbersMachine } from '../../src/machines/numbers.ts';
 import { riverMachine } from '../../src/machines/river.ts';
 import { searchMachine } from '../../src/machines/search.ts';
+import { slideMachine } from '../../src/machines/slide.ts';
 import { spellingMachine } from '../../src/machines/spelling.ts';
 import { tableMachine } from '../../src/machines/table.ts';
 
@@ -47,6 +48,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   groups: opener(groupsMachine),
   table: opener(tableMachine),
   choice: opener(choiceMachine),
+  slide: opener(slideMachine),
   loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
   jugs: opener(jugsMachine),
