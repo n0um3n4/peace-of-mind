@@ -7,13 +7,14 @@
 //   game      where the player stands    game/session.ts
 //   view      what it looks like         page/views/
 import { LEVELS } from '../core/level.ts';
-import { type Game, type Solved, begin, play, restart, undo } from '../game/session.ts';
+import { count } from '../core/text.ts';
+import { type Game, type Solved, begin, play, restart, reveal, takeHint, undo } from '../game/session.ts';
 import type { Machine } from '../machines/machine.ts';
 import { entryOf } from '../puzzles/catalog.ts';
 import type { PuzzleCode } from '../puzzles/code.ts';
 import type { Puzzle } from '../puzzles/make.ts';
 import { linkTo } from './address.ts';
-import { type Desk, NO_MARKS, type Tone, type View } from './board.ts';
+import { type Desk, type Marks, NO_MARKS, type Tone, type View } from './board.ts';
 import { openBoard } from './boards.ts';
 import { button, el, fillWith, isTyping } from './dom.ts';
 import type { MakePuzzle } from './maker.ts';
@@ -120,6 +121,7 @@ function startGame<State, Instruction, Place>(
   { signal, board, tools, say }: Room,
 ): void {
   let game: Game<State> = begin(machine);
+  let marks: Marks<Place> = NO_MARKS;
 
   const isOpen = (): boolean => game.status === 'playing';
   const desk: Desk<State, Instruction> = {
@@ -141,18 +143,21 @@ function startGame<State, Instruction, Place>(
     },
     preview(program) {
       const outcome = machine.run(game.state, program);
-      if (isOpen() && outcome.ok) view.show(outcome.state, NO_MARKS);
+      if (isOpen() && outcome.ok) view.show(outcome.state, marks);
     },
   };
 
   /** Every change of the game goes through here. */
-  function advance(next: Game<State>): void {
+  function advance(next: Game<State>, nextMarks: Marks<Place> = NO_MARKS): void {
     if (next.status === 'solved' && isOpen()) say(praise(next), 'good');
     game = next;
+    marks = nextMarks;
     draw();
   }
-  const praise = ({ state }: Solved<State>): string =>
-    ['Solved!', machine.summary?.(state)].filter(Boolean).join(' ');
+  function praise({ state, hints }: Solved<State>): string {
+    const used = hints > 0 && `You used ${count(hints, 'hint')}.`;
+    return ['Solved!', machine.summary?.(state), used].filter(Boolean).join(' ');
+  }
 
   // ---- The toolbar ----
 
@@ -165,16 +170,47 @@ function startGame<State, Instruction, Place>(
     say('');
     advance(earlier);
   });
+  const hintTool = tool('Hint', 'hint', () => {
+    if (game.status !== 'playing') return;
+    const taken = takeHint(machine, game);
+    if (!taken) {
+      say('There is nothing left to give a hint about.');
+      return;
+    }
+    const { text, place = null, isMistake } = taken.hint;
+    const isWrong = isMistake && place !== null;
+    say(text, 'hint');
+    advance(taken.game, isWrong ? { wrong: [place], hinted: null } : { wrong: [], hinted: place });
+    if (taken.game.status === 'solved') say(`${text} ${praise(taken.game)}`, 'good');
+    if (place !== null) view.goTo?.(place);
+  });
+  const { mistakes } = machine;
+  const checkTool =
+    mistakes &&
+    tool('Check', 'check', () => {
+      const wrong = mistakes(game.state);
+      marks = { wrong, hinted: null };
+      draw();
+      if (wrong.length > 0) say(`${count(wrong.length, 'place')} not right yet, marked in red.`, 'bad');
+      else say('No mistakes so far.', 'good');
+    });
   const restartTool = tool('Start over', 'restart', () => {
     say('');
     advance(restart(machine, game));
   });
-  fillWith(tools, undoTool, restartTool);
+  const SHOWN = 'This is the solution. “Start over” clears it again.';
+  const revealTool = tool('Show solution', 'reveal', () => {
+    if (game.status !== 'playing') return;
+    advance(reveal(machine, game));
+    say(SHOWN);
+  });
+  fillWith(tools, undoTool, hintTool, checkTool, restartTool, revealTool);
 
   function draw(): void {
-    view.show(game.state, NO_MARKS);
+    view.show(game.state, marks);
     undoTool.disabled = game.before === null;
     restartTool.disabled = game.state === machine.start;
+    for (const each of [hintTool, checkTool, revealTool]) if (each) each.disabled = !isOpen();
   }
   window.addEventListener(
     'keydown',
