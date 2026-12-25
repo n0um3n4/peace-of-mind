@@ -41,6 +41,10 @@
 .ink-stripe {
   fill: url(#stripe);
 }
+.figure .crease {
+  stroke: var(--accent);
+  stroke-dasharray: 5 4;
+}
 .figure.text {
   stroke-width: 3;
 }
