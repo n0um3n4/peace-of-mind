@@ -69,6 +69,7 @@ export async function showPuzzle(
     const puzzle = await make(code, signal);
     await openBoard(puzzle, (machine, mount) => {
       if (signal.aborted) return;
+      beside.classList.toggle('wide', puzzle.board === 'table'); // clues and table need the full width
       fillWith(side, notesOn(puzzle));
       startGame(machine, mount, { code, memory, signal, board, tools, say });
     });
