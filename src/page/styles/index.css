@@ -5,4 +5,5 @@
 @import './play.css';
 /* Boards */
 @import './squares.css';
+@import './lines.css';
 @import './moving.css';

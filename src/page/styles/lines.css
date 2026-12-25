@@ -1,0 +1,50 @@
+.lines {
+  display: block;
+  width: min(100%, var(--units) * 50px, 92vh);
+  touch-action: none;
+  user-select: none;
+  overflow: visible;
+  outline: none;
+}
+.lines text {
+  font-size: 0.52px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+  pointer-events: none;
+}
+.lines text.done {
+  fill: var(--soft);
+  font-weight: 400;
+}
+.lines .dot {
+  fill: var(--strong);
+}
+.lines .link {
+  stroke: var(--tone, var(--accent));
+  stroke-width: 0.13;
+  stroke-linecap: round;
+}
+.lines .cross {
+  stroke: var(--soft);
+  stroke-width: 0.035;
+  stroke-linecap: round;
+}
+.lines .hinted {
+  stroke: var(--amber);
+}
+.lines .wrong {
+  stroke: var(--bad);
+}
+.lines .focus > * {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 0.05;
+}
+.lines:focus-visible .focus > * {
+  stroke: var(--amber);
+}
+.lines:focus-visible .focus circle {
+  stroke-width: 0.045;
+}
