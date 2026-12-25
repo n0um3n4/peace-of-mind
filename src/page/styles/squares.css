@@ -249,6 +249,16 @@
   stroke-width: 0.035;
   opacity: 0.45;
 }
+.overlay .area {
+  stroke: var(--accent);
+  stroke-width: 0.07;
+  fill: var(--accent);
+  fill-opacity: 0.13;
+}
+.overlay .area.drawing {
+  stroke: var(--amber);
+  fill: var(--amber);
+}
 .with-clues {
   display: grid;
   grid-template-columns: auto auto;
