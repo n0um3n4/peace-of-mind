@@ -19,6 +19,7 @@ import {
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import { type Machine, replay } from '../src/machines/machine.ts';
+import { linkTo } from '../src/page/address.ts';
 
 export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>): void {
   at(perCell, cell);
@@ -55,4 +56,9 @@ export function saves(machine: Machine<Tower, Carry, never>, { program }: SavedG
   replay(machine, program);
   // @ts-expect-error -- a saved program has to be read before it can be carried out
   machine.run(machine.start, program);
+}
+export function links(): void {
+  linkTo({ id: 'tower-of-hanoi' });
+  // @ts-expect-error -- there is no such puzzle
+  linkTo({ id: 'chess' });
 }
