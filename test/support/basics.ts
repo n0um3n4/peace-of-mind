@@ -16,6 +16,11 @@ export function must<T>(value: T | null | undefined, what = 'a value'): T {
   assert.ok(value !== null && value !== undefined, `${what} is missing`);
   return value;
 }
+/** The groups of a pattern in brackets, for a text that has to match it. */
+export const groupsIn = (text: string, pattern: RegExp): string[] =>
+  must(pattern.exec(text), `${pattern} in “${text}”`)
+    .slice(1)
+    .map((group: string | undefined) => group ?? '');
 
 export const permutations = <T>(list: readonly T[]): T[][] =>
   list.length < 2

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { NumbersContent } from '../../src/machines/content.ts';
-import { ascending, isDifferent, must, range, sum, upTo } from '../support/basics.ts';
+import { ascending, groupsIn, isDifferent, must, range, sum, upTo } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import {
   type Domains,
@@ -61,6 +61,31 @@ const sudoku = (peers: readonly (readonly number[])[]) =>
     isOnlySolution(solutionsOf(domainsOf(view), { broken }), answer);
   });
 
+// ---- Calculations ----
+
+/** Can the numbers in this cage still make what its label says, such as "12×"? */
+function fitsLabel(label: string, have: Values, max: number): boolean {
+  const [target, sign = ''] = groupsIn(label, /^(\d+)(.?)$/);
+  const goal = Number(target);
+  const known = have.filter((value) => value !== null).toSorted(ascending);
+  const gaps = have.length - known.length;
+  const [low = 0, high = 0] = known;
+  switch (sign) {
+    case '−':
+      return gaps > 0 || high - low === goal;
+    case '÷':
+      return gaps > 0 || high === low * goal;
+    case '×': {
+      const product = known.reduce((a, b) => a * b, 1);
+      return gaps > 0 ? goal % product === 0 && product * max ** gaps >= goal : product === goal;
+    }
+    default: {
+      const total = sum(known);
+      return gaps > 0 ? total + gaps <= goal && total + gaps * max >= goal : total === goal;
+    }
+  }
+}
+
 checkFamily('numbers', {
   sudoku: sudoku(sudokuPeers),
   'sudoku-x': sudoku(sudokuXPeers),
@@ -76,5 +101,22 @@ checkFamily('numbers', {
       return { cells, allowed: combinations(upTo(9), cells.length, isAllowed) };
     });
     isOnlySolution(solutionsWithTies(domainsOf(view), [...linesOf(nine, 9), ...boxes], ties), answer);
+  }),
+
+  calcudoku: on('numbers', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const regions = must(view.regions);
+    const cages = Object.entries(must(view.tags)).map(([first, label]) => ({
+      label,
+      cells: grid.list.filter((i) => regions[i] === regions[Number(first)]),
+    }));
+    assert.equal(sum(cages.map(({ cells }) => cells.length)), grid.list.length, 'one label for every cage');
+    const cageOf = grid.list.map((i) => must(cages.find(({ cells }) => cells.includes(i))));
+    const broken = (values: Values, i: number): boolean => {
+      const { label, cells } = must(cageOf[i]);
+      const have = cells.map((cell) => values[cell] ?? null);
+      return repeats(values, i, [...grid.row(i), ...grid.column(i)]) || !fitsLabel(label, have, view.max);
+    };
+    isOnlySolution(solutionsOf(domainsOf(view), { broken }), answer);
   }),
 });
