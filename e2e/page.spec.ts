@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { readAddress } from '../src/page/address.ts';
 import { FAMILIES, PUZZLE_IDS } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
-import { must } from '../test/support/basics.ts';
+import { must, range } from '../test/support/basics.ts';
 import { expect, isReady, message, openPuzzle, test, tool } from './fixtures.ts';
 
 const cards = (page: Page) => page.locator('.card:visible');
@@ -95,6 +95,39 @@ test('numbers, notes, check and undo', async ({ page }) => {
   await page.reload();
   await isReady(page, code);
   await expect(square).toHaveAccessibleName(/notes 3 7$/);
+});
+
+test('slitherlink with nothing but the keyboard', async ({ page }) => {
+  const code = { id: 'slitherlink', level: 'easy', seed: 'keys' } as const;
+  const puzzle = await makePuzzle(code);
+  expect(puzzle.board).toBe('lines');
+  if (puzzle.board !== 'lines') return;
+  const { view, answer } = puzzle.content;
+  await openPuzzle(page, code);
+
+  // Walk to the loop with the arrow keys, and then along it with Shift held down.
+  const drawn = view.links.filter((_, link) => answer.links[link] === 1);
+  const [start, second] = must(drawn[0]);
+  const loop: number[] = [start, second];
+  while (loop.length <= drawn.length) {
+    const [here, last] = [must(loop.at(-1)), loop.at(-2)];
+    const next = must(
+      drawn.find((ends) => ends.some((dot) => dot === here) && !ends.some((dot) => dot === last)),
+    );
+    loop.push(must(next.find((dot) => dot !== here)));
+  }
+  const spot = (dot: number) => must(view.nodes[dot]);
+  const arrowTo = (from: number, to: number): string => {
+    const [a, b] = [spot(from), spot(to)];
+    return b.x > a.x ? 'ArrowRight' : b.x < a.x ? 'ArrowLeft' : b.y > a.y ? 'ArrowDown' : 'ArrowUp';
+  };
+  const [from, to] = [spot(0), spot(start)];
+  await page.locator('svg.lines').focus();
+  for (const _ of range(Math.round(to.x - from.x))) await page.keyboard.press('ArrowRight');
+  for (const _ of range(Math.round(to.y - from.y))) await page.keyboard.press('ArrowDown');
+  for (const [i, dot] of loop.slice(1).entries())
+    await page.keyboard.press(`Shift+${arrowTo(must(loop[i]), dot)}`);
+  await expect(message(page)).toHaveText(/^Solved!/);
 });
 
 test.describe('on a phone', () => {
