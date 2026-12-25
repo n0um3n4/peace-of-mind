@@ -15,10 +15,14 @@ export interface LinesDrawing {
   readonly draw: (sheet: Sheet<LineBanks>, marks: LineMarks, cursor: Dot) => void;
 }
 
+const TONES = 10;
 /** These are part of the floor. Everything else is drawn on top of the lines. */
 const UNDERNEATH: readonly string[] = ['white', 'black'];
 
-export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net): LinesDrawing {
+export function createLinesDrawing(
+  { view }: LinesContent,
+  { links, dots, linksAt, otherEnd }: Net,
+): LinesDrawing {
   const { nodes, look } = view;
   const inSquares = view.squares === true;
   const edge = inSquares ? 0.56 : 0.34;
@@ -32,6 +36,8 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
     const [a, b] = at(view.links, link);
     return [at(nodes, a), at(nodes, b)] as const;
   };
+  const labels = [...new Set(nodes.flatMap((node) => (node.look === 'end' ? [node.text] : [])))];
+  const toneOf = (label: string): number => labels.indexOf(label) % TONES;
 
   function drawDot(dot: Dot): Child {
     const node = at(nodes, dot);
@@ -42,6 +48,11 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
       case 'white':
       case 'black':
         return svgEl('circle', { class: `pearl ${node.look}`, cx: x, cy: y, r: 0.33 });
+      case 'end':
+        return [
+          svgEl('circle', { class: `end tone-${toneOf(node.text)}`, cx: x, cy: y, r: 0.36 }),
+          text(node, node.text, 'on-tone'),
+        ];
       case 'none':
         return null;
     }
@@ -60,6 +71,24 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
       });
     }
     return svgEl('path', { class: `link ${extra}`, d: `M${a.x} ${a.y}L${b.x} ${b.y}` });
+  }
+
+  /** For number link: every line takes the color of the end it is attached to. */
+  function lineTones(sheet: Sheet<LineBanks>): ReadonlyMap<Link, number> {
+    const tones = new Map<Link, number>();
+    for (const start of dots) {
+      const node = at(nodes, start);
+      if (node.look !== 'end') continue;
+      const reached = new Set([start]); // a set can grow while it is being walked through
+      for (const dot of reached) {
+        for (const link of at(linksAt, dot)) {
+          if (at(sheet.link, link) < 1) continue;
+          if (!tones.has(link)) tones.set(link, toneOf(node.text));
+          reached.add(otherEnd(link, dot));
+        }
+      }
+    }
+    return tones;
   }
 
   const layer = (name: string): SVGGElement => svgEl('g', { class: name });
@@ -106,10 +135,16 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
         dots.filter(isUnder).map((dot) => drawDot(dot)),
       );
 
+      const tones = lineTones(sheet);
       fill(
         lines,
         links.map((link) => {
-          const extra = [wrongLinks.has(link) && 'wrong', link === hinted && 'hinted'];
+          const tone = tones.get(link);
+          const extra = [
+            tone !== undefined && `tone-${tone}`,
+            wrongLinks.has(link) && 'wrong',
+            link === hinted && 'hinted',
+          ];
           return drawLink(sheet, link, extra.filter(Boolean).join(' '));
         }),
       );

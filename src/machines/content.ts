@@ -78,9 +78,8 @@ export interface AreasContent {
 // ---- Lines between dots ----
 
 export type LineCount = 0 | 1 | 2;
-export interface DotLook {
-  readonly look: 'dot' | 'white' | 'black' | 'none';
-}
+export type DotLook =
+  { readonly look: 'dot' | 'white' | 'black' | 'none' } | { readonly look: 'end'; readonly text: string };
 export interface LineStep {
   readonly bank: 'link';
   readonly at: Link;

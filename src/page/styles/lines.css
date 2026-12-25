@@ -18,6 +18,9 @@
   fill: var(--soft);
   font-weight: 400;
 }
+.lines text.on-tone {
+  fill: var(--on-tone);
+}
 .lines .floor {
   fill: var(--clear);
 }
@@ -41,6 +44,9 @@
 }
 .lines .pearl.black {
   fill: #15181d;
+}
+.lines .end {
+  fill: var(--tone);
 }
 .lines .link {
   stroke: var(--tone, var(--accent));

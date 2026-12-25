@@ -121,8 +121,9 @@ export default defineBoard(linesMachine, (root, content, desk) => {
       if (value === 0) return '';
       return `${value === CROSSED ? 'cross' : 'line'} ${way}`;
     });
+    const words = 'text' in node ? node.text : '';
     const place = `Row ${Math.ceil(node.y) + 1}, column ${Math.ceil(node.x) + 1}`;
-    return [place, ...sides].filter(Boolean).join(', ');
+    return [place, words, ...sides].filter(Boolean).join(', ');
   }
   function moveCursor([dx, dy]: Direction, isDrawing: boolean): void {
     const { x, y } = at(nodes, cursor);
