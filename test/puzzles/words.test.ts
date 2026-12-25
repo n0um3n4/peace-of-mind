@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CATEGORIES, type Category } from '../../src/data/categories.ts';
 import { isWord, wordsOfLength } from '../../src/data/dictionary.ts';
 import { PHRASES } from '../../src/data/phrases.ts';
 import { LADDER_WORDS, THEMES, WHEEL_WORDS } from '../../src/data/themes.ts';
@@ -79,6 +80,33 @@ checkFamily('words', {
 });
 
 // ---- The lists that the puzzles draw from ----
+
+test('no word fits into two groups', () => {
+  const words = CATEGORIES.flatMap((category) =>
+    category.words.map((word) => ({ word: word.toLowerCase(), category })),
+  );
+  assert.ok(isDifferent(words.map(({ word }) => word)));
+  const strangers = (category: Category): string[] =>
+    words.filter((entry) => entry.category !== category).map(({ word }) => word);
+  for (const category of CATEGORIES) {
+    assert.ok(category.words.length >= 4);
+    if (!category.joins) continue;
+    const [before, after] = category.joins;
+    const intruders = strangers(category).filter((word) => isWord(before + word + after));
+    assert.deepEqual(intruders, [], `these would also fit “${category.name}”`);
+  }
+  const holdsOnly = (name: string, isMember: (word: string) => boolean): void => {
+    const category = must(CATEGORIES.find((other) => other.name === name));
+    assert.ok(
+      category.words.every((word) => isMember(word.toLowerCase())),
+      `every word fits “${name}”`,
+    );
+    assert.deepEqual(strangers(category).filter(isMember), [], `no other word fits “${name}”`);
+  };
+  holdsOnly('Same backwards', (word) => word === [...word].toReversed().join(''));
+  holdsOnly('Hides a number', (word) => /one|two|three|four|five|six|seven|eight|nine|ten/.test(word));
+  holdsOnly('Starts with a silent letter', (word) => /^(gn|kn|wr|ps|hour|honest|honor|heir)/.test(word));
+});
 
 test('the word lists are clean', () => {
   for (const { name, words } of THEMES) {
