@@ -2,8 +2,20 @@ import assert from 'node:assert/strict';
 import type { ChoiceContent } from '../../src/machines/content.ts';
 import { must, range } from '../support/basics.ts';
 import {
+  EVERY_TURN,
+  type Matrix,
+  NO_TURN,
+  type Vector,
+  apply,
+  combine,
+  isSame,
+  opposite,
+  turnBack,
+} from '../support/cubes.ts';
+import {
   type Mark,
   type Marks,
+  type Path,
   type Point,
   type Reading,
   SIDE_COUNT,
@@ -17,6 +29,7 @@ import {
   isPath,
   looksAlike,
   looksAlikeAnywhere,
+  middleOf,
   moveMarks,
   readFigure,
 } from '../support/drawings.ts';
@@ -143,6 +156,57 @@ const isPlainInk = ({ look, fill }: Mark): boolean => look === '' && fill !== 'p
 // ---- Cubes ----
 
 const pointsOf = (mark: Mark): readonly Point[] => edgesOf([mark]).map(({ from }) => from);
+const isOutline = ({ isClosed, fill, points }: Path): boolean =>
+  isClosed && fill === 'none' && points.length === 4;
+
+interface NetSquare {
+  readonly middle: Point;
+  readonly isMarked: boolean;
+  /** What is drawn on it, from -1 to 1 each way. */
+  readonly symbol: Marks;
+}
+const NET_SQUARE = 30;
+function readNet(marks: Marks): NetSquare[] {
+  const squares = marks.filter(isPath).filter((mark) => {
+    const [a, b] = mark.points;
+    return isOutline(mark) && Math.abs(distance(must(a), must(b)) - NET_SQUARE) < 0.01;
+  });
+  return squares.map((square) => {
+    const middle = middleOf(square.points);
+    const isOnIt = ([x, y]: Point): boolean =>
+      Math.abs(x - middle[0]) < NET_SQUARE / 2 - 0.1 && Math.abs(y - middle[1]) < NET_SQUARE / 2 - 0.1;
+    const inside = marks.filter((mark) => mark !== square && pointsOf(mark).every(isOnIt));
+    const toUnit = ([x, y]: Point): Point => [
+      (x - middle[0]) / (NET_SQUARE / 2),
+      (y - middle[1]) / (NET_SQUARE / 2),
+    ];
+    return { middle, isMarked: square.look.includes('marked'), symbol: moveMarks(inside, toUnit) };
+  });
+}
+/** Rolling a cube one square to the right brings its right-hand face to the top, and so on. */
+// prettier-ignore
+const ROLLS: readonly { readonly by: Point; readonly turn: Matrix }[] = [
+  { by: [1, 0], turn: [[0, 0, -1], [0, 1, 0], [1, 0, 0]] },
+  { by: [-1, 0], turn: [[0, 0, 1], [0, 1, 0], [-1, 0, 0]] },
+  { by: [0, -1], turn: [[1, 0, 0], [0, 0, -1], [0, 1, 0]] },
+  { by: [0, 1], turn: [[1, 0, 0], [0, 0, 1], [0, -1, 0]] },
+];
+/**
+ * Rolls a cube along the back of the net, so that the drawings end up on its outside. Hands back how the cube is held
+ * when it lies on each square.
+ */
+function rollAlong(net: readonly NetSquare[]): ReadonlyMap<NetSquare, Matrix> {
+  const held = new Map([[must(net[0]), NO_TURN]]);
+  // A map can grow while we walk through it.
+  for (const [square, cube] of held) {
+    for (const { by, turn } of ROLLS) {
+      const [x, y] = [square.middle[0] + by[0] * NET_SQUARE, square.middle[1] + by[1] * NET_SQUARE];
+      const next = net.find(({ middle }) => distance(middle, [x, y]) < 0.1);
+      if (next && !held.has(next)) held.set(next, combine(turn, cube));
+    }
+  }
+  return held;
+}
 
 checkFamily('figures', {
   'figure-series': on('choice', (content) => {
@@ -241,6 +305,48 @@ checkFamily('figures', {
       const drawn = option.filter(isDisc);
       const isThere = (hole: Point): boolean => drawn.some(({ x, y }) => distance([x, y], hole) < 0.2);
       return drawn.length === holes.length && holes.every(isThere);
+    });
+  }),
+
+  'cube-nets': on('choice', (content) => {
+    assert.equal(EVERY_TURN.length, 24);
+    const net = readNet(firstDrawing(content.view.stage));
+    const cube = rollAlong(net);
+    /** Which way a square of the net faces, once the net is folded. */
+    const faceOf = (square: NetSquare): Vector => apply(turnBack(must(cube.get(square))), [0, 0, 1]);
+    assert.equal(cube.size, 6);
+    assert.equal(new Set(net.map((square) => faceOf(square).join())).size, 6, 'the net folds into a cube');
+
+    const asked = net.find(({ isMarked }) => isMarked);
+    if (asked) {
+      const { symbol } = must(net.find((square) => isSame(faceOf(square), opposite(faceOf(asked)))));
+      onlyAnswerFits(drawnOptions(content), content, (option) =>
+        looksAlike(
+          moveMarks(option, ([x, y]) => [(x - 50) / 50, (y - 50) / 50]),
+          symbol,
+          0.03,
+        ),
+      );
+      return;
+    }
+    /** What this cube looks like from the corner where top, left and right meet. */
+    const views = EVERY_TURN.map((turn) =>
+      net.flatMap((square) => {
+        const place = (v: Vector): Vector => apply(turn, apply(turnBack(must(cube.get(square))), v));
+        if (!place([0, 0, 1]).some((n) => n > 0.5)) return [];
+        return moveMarks(square.symbol, ([u, v]) => {
+          const [x, y, z] = place([u, -v, 1]);
+          return [50 + (x - z) * 0.866 * 23, 50 + ((x + z) / 2 - y) * 23];
+        });
+      }),
+    );
+    const isFace = (mark: Mark): boolean =>
+      isPath(mark) &&
+      isOutline(mark) &&
+      Math.max(...mark.points.map((point) => distance(point, [50, 50]))) > 45;
+    onlyAnswerFits(drawnOptions(content), content, (option) => {
+      const symbols = option.filter((mark) => !isFace(mark));
+      return views.some((view) => looksAlike(view, symbols, 0.4));
     });
   }),
 });

@@ -118,6 +118,11 @@ export function looksAlikeAnywhere(a: Marks, b: Marks): boolean {
   return looksAlike(toCorner(a), toCorner(b));
 }
 
+export const middleOf = (points: readonly Point[]): Point => [
+  points.reduce((total, [x]) => total + x, 0) / points.length,
+  points.reduce((total, [, y]) => total + y, 0) / points.length,
+];
+
 // ---- Reading one figure: which outline, how large, turned how far? ----
 
 export interface Reading {

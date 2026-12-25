@@ -1,5 +1,5 @@
 import { type Table, at } from '../../core/address.ts';
-import type { Rng } from '../../core/random.ts';
+import { type Rng, retry } from '../../core/random.ts';
 import {
   type Cube,
   FACES,
@@ -11,7 +11,7 @@ import {
   lookAt,
   oppositeOf,
   oppositePairs,
-  type randomNet,
+  randomNet,
   showOpposite,
   swapFaces,
   turnFace,
@@ -31,6 +31,7 @@ import {
 import { boundsOf } from '../../drawing/polygon.ts';
 import type { ChoiceContent } from '../../machines/content.ts';
 import { type Fair, pictureOption, question } from '../fair.ts';
+import { definePuzzle } from '../recipe.ts';
 
 interface Emblem {
   readonly name: string;
@@ -68,7 +69,7 @@ const EVEN: readonly Emblem[] = [
   shape('plus sign', 'cross', 'solid'),
 ];
 /** Symbols with a clear top, so that the way they are turned matters too. */
-export const TURNED: readonly Emblem[] = [
+const TURNED: readonly Emblem[] = [
   ...['4', '7', 'F', 'G', 'J', 'K', 'L', 'P', 'R'].map(letter),
   shape('arrow', 'arrow', 'solid', 32),
   shape('triangle', 'triangle', 'none', 32),
@@ -107,7 +108,7 @@ const pairsInWords = (cube: Cube, symbols: Table<FaceId, Emblem>): string =>
 
 type Folded = NonNullable<ReturnType<typeof randomNet>>;
 
-export function askOpposite(rng: Rng, { net, cube }: Folded): Fair<ChoiceContent> | null {
+function askOpposite(rng: Rng, { net, cube }: Folded): Fair<ChoiceContent> | null {
   const symbols = rng.sample(EVEN, FACES.length);
   const asked = rng.pick(FACES);
   const answer = oppositeOf(cube, asked);
@@ -128,7 +129,7 @@ export function askOpposite(rng: Rng, { net, cube }: Folded): Fair<ChoiceContent
   });
 }
 
-export function askCube(
+function askCube(
   rng: Rng,
   { net, cube }: Folded,
   { from, turned }: { readonly from: readonly Emblem[]; readonly turned: boolean },
@@ -179,3 +180,23 @@ export function askCube(
     ],
   });
 }
+
+export default definePuzzle({
+  board: 'choice',
+  levels: {
+    easy: { ask: askOpposite },
+    medium: { ask: (rng: Rng, folded: Folded) => askCube(rng, folded, { from: EVEN, turned: false }) },
+    hard: { ask: (rng: Rng, folded: Folded) => askCube(rng, folded, { from: TURNED, turned: true }) },
+  },
+  rules: [
+    'Fold the net into a cube with the symbols on the outside.',
+    'First find the faces that end up opposite each other. They can never be seen at the same time.',
+  ],
+  made: 'Six squares are joined at random until they fold into a cube. The program folds the net in three dimensions, keeping track of which way up every symbol is, and compares each wrong cube with all 24 ways of holding the real one.',
+  generate(rng, { ask }) {
+    return retry(() => {
+      const folded = randomNet(rng);
+      return folded && ask(rng, folded);
+    });
+  },
+});
