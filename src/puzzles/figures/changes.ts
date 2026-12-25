@@ -2,7 +2,7 @@
 //
 // A rule controls one property of the figure. It also knows the slips a person might make at a given step, and those
 // become the wrong options.
-import { at } from '../../core/address.ts';
+import { at, range } from '../../core/address.ts';
 import type { Rng } from '../../core/random.ts';
 import { count } from '../../core/text.ts';
 import {
@@ -13,8 +13,12 @@ import {
   ROOMY,
   type Shading,
   type Shape,
+  inkOf,
+  looksSame,
+  plainFigure,
   sideCount,
 } from '../../drawing/figure.ts';
+import { type WrongOption, pictureOption } from '../fair.ts';
 
 /** New values for some properties of a figure. */
 type Change = Partial<Figure>;
@@ -255,4 +259,83 @@ export function pickRules(
     if (picked.length < wanted && !picked.some((other) => clash(kind, other))) picked.push(kind);
   }
   return picked.length === wanted ? picked.map((kind) => MAKERS[kind](rng, steps)) : null;
+}
+
+/** Everything the rules leave alone, chosen so that the rules are easy to see. */
+export function baseFigure(rng: Rng, rules: readonly ChangeRule[]): Figure {
+  const shapes = rules.find((rule) => rule.shapes)?.shapes ?? [...ROOMY, 'star', 'cross'];
+  const shape = rng.pick(shapes);
+  const hasRoom = ROOMY.includes(shape) && !rules.some(({ prop }) => prop === 'shape');
+  return {
+    ...plainFigure(shape),
+    fill: rng.pick(SHADINGS),
+    inner: hasRoom && rng.chance(0.4) ? rng.pick(INNER_SHAPES.filter((other) => other !== shape)) : null,
+  };
+}
+
+/** The figure after every rule has come to its own step. */
+export const figureAt = (
+  base: Figure,
+  rules: readonly ChangeRule[],
+  stepOf: (rule: ChangeRule, index: number) => number,
+): Figure => rules.reduce((figure, rule, index) => ({ ...figure, ...rule.at(stepOf(rule, index)) }), base);
+
+/** A rule nobody can see would make the question unfair, so check that every step of every rule shows. */
+export const allVisible = (base: Figure, rules: readonly ChangeRule[], steps: number): boolean =>
+  rules.every((rule) => {
+    const looks = range(steps).map((i) => inkOf(figureAt(base, rules, (other) => (other === rule ? i : 0))));
+    return looks.slice(1).every((look, i) => !looksSame(look, at(looks, i)));
+  });
+
+/** Changes to things that should have stayed the same: the most tempting mistakes of all. */
+function strayChanges(rng: Rng, figure: Figure, rules: readonly ChangeRule[]): Slip[] {
+  const isFree = (prop: keyof Figure): boolean => !rules.some((rule) => rule.prop === prop);
+  const slips: Slip[] = [];
+  if (isFree('fill')) {
+    const fill = rng.pick(SHADINGS.filter((other) => other !== figure.fill));
+    slips.push({
+      change: { fill },
+      why: `The shading never changes here, but this one is ${SHADING_WORDS[fill]}.`,
+    });
+  }
+  if (isFree('shape') && ROOMY.includes(figure.shape)) {
+    const shape = rng.pick(ROOMY.filter((other) => other !== figure.shape));
+    slips.push({ change: { shape }, why: `The outline should stay ${aShape(figure.shape)}.` });
+  }
+  if (isFree('inner') && figure.inner) {
+    const inner = rng.pick(INNER_SHAPES.filter((other) => other !== figure.inner));
+    slips.push({ change: { inner }, why: `The small shape inside should stay ${aShape(figure.inner)}.` });
+  }
+  if (isFree('size')) {
+    slips.push({
+      change: { size: figure.size - 2 },
+      why: 'The size never changes here, but this one is smaller.',
+    });
+  }
+  return rng.shuffle(slips);
+}
+
+/**
+ * Candidates for the wrong options, most useful first. One slip from every rule comes before a second slip from any of
+ * them, so that the options test different things. `special` is a mistake that only one kind of puzzle has.
+ */
+export function wrongFigures(
+  rng: Rng,
+  answer: Figure,
+  rules: readonly ChangeRule[],
+  step: number,
+  special?: WrongOption,
+): WrongOption[] {
+  const option = ({ change, why }: Slip): WrongOption => ({
+    ...pictureOption(inkOf({ ...answer, ...change })),
+    why,
+  });
+  const slips = rules.map((rule) => rule.slips(step).map(option));
+  const stray = strayChanges(rng, answer, rules).map(option);
+  return [
+    ...slips.flatMap((list) => list.slice(0, 1)),
+    ...(special ? [special] : stray.splice(0, 1)),
+    ...slips.flatMap((list) => list.slice(1)),
+    ...stray,
+  ];
 }
