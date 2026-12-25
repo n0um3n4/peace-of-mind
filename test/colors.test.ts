@@ -1,7 +1,7 @@
 // Can everything be read? Every ink has to stand out from every surface, in light and in dark.
 //
-// Tools that look for such problems in a finished page are not enough here. They skip single characters and
-// everything that lies under a drawing, and that is most of a puzzle.
+// axe, which looks for such problems in the finished page (e2e/accessibility.spec.ts), is not enough here. It skips
+// single characters and everything that lies under a drawing, and that is most of a puzzle.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
