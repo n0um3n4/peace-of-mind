@@ -94,6 +94,7 @@ export default defineBoard(numbersMachine, (root, content, desk) => {
     overlay: drawOverlay(view, grid),
     tags: view.tags,
     start: grid.cells.find(isOpen),
+    signal: desk.signal,
     look,
     press: () => undefined, // choosing a square is all that a press does
     key(key) {

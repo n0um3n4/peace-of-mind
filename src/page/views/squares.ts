@@ -1,7 +1,7 @@
 // A grid of squares with a cursor.
 //
-// This part draws the squares and moves the cursor. What a square looks like, and what a press or a key means, is up
-// to the board that uses it.
+// This part draws the squares, moves the cursor and follows the pointer. What a square looks like, and what a press
+// or a key means, is up to the board that uses it.
 import { type Cell, at } from '../../core/address.ts';
 import type { Grid } from '../../core/grid.ts';
 import type { Markup } from '../../machines/content.ts';
@@ -24,8 +24,12 @@ export interface SquareOptions {
   readonly tags?: Readonly<Record<number, string>> | undefined;
   /** Where the cursor is at first. */
   readonly start?: Cell | undefined;
+  readonly signal: AbortSignal;
   readonly look: (cell: Cell) => SquareLook;
+  /** A stroke goes from pressing down, over any number of squares, to letting go. It is one move, so one Undo. */
   readonly press: (cell: Cell, isSecondButton: boolean) => void;
+  readonly drag?: (cell: Cell) => void;
+  readonly release?: () => void;
   /** Says whether the key meant anything. */
   readonly key?: (key: string, cell: Cell) => boolean;
   readonly moved?: (cell: Cell) => void;
@@ -39,7 +43,7 @@ export interface Squares {
 }
 
 export function createSquares(options: SquareOptions): Squares {
-  const { grid, className = '', overlay, tags, look, press, key, moved } = options;
+  const { grid, className = '', overlay, tags, signal, look, press, drag, release, key, moved } = options;
   const buttons = grid.cells.map((cell) =>
     el('button', { type: 'button', class: 'cell', 'data-cell': cell, tabindex: -1 }),
   );
@@ -78,22 +82,42 @@ export function createSquares(options: SquareOptions): Squares {
   }
   const focus = (): void => at(buttons, cursor).focus({ preventScroll: true });
 
+  // On a touch screen all events of a stroke go to the square where it began, so look up what is under the finger.
   const cellUnder = ({ clientX, clientY }: PointerEvent): Cell | undefined => {
     const square = document.elementFromPoint(clientX, clientY)?.closest('.cell');
     return square ? cellOf.get(square) : undefined;
   };
+  /** The square that the pointer was on last; undefined while nothing is pressed. */
+  let last: Cell | undefined;
   element.addEventListener('pointerdown', (event) => {
     const cell = cellUnder(event);
     if (cell === undefined) return;
     event.preventDefault();
+    last = cell;
     select(cell);
     focus();
     press(cell, event.button === 2);
   });
+  element.addEventListener('pointermove', (event) => {
+    if (last === undefined) return;
+    const cell = cellUnder(event);
+    if (cell === undefined || cell === last) return;
+    last = cell;
+    drag?.(cell);
+  });
+  const letGo = (): void => {
+    if (last === undefined) return;
+    last = undefined;
+    release?.();
+  };
+  window.addEventListener('pointerup', letGo, { signal });
+  window.addEventListener('pointercancel', letGo, { signal });
   element.addEventListener('contextmenu', (event) => event.preventDefault());
   // Enter, the space bar and screen readers arrive as a click without a pointer behind it. Its `detail` is 0.
   element.addEventListener('click', (event) => {
-    if (event.detail === 0) press(cursor, false);
+    if (event.detail !== 0) return;
+    press(cursor, false);
+    release?.();
   });
   element.addEventListener('keydown', (event) => {
     if (isShortcut(event)) return;
