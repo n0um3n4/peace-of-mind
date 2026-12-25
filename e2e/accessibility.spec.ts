@@ -40,7 +40,10 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'Names and colors are
 test('everybody can use the shelf', async ({ page }) => {
   await page.goto('');
   await expect(page.locator('.today')).toBeVisible();
-  expect(await problemsOn(page)).toEqual([]);
+  // This page has no main heading, on purpose. axe recommends one, but the standard for accessible pages (WCAG) does
+  // not ask for it. The puzzles do have one, so for them the rule still holds.
+  const problems = await problemsOn(page);
+  expect(problems.filter((problem) => !problem.includes('page-has-heading-one'))).toEqual([]);
 });
 
 for (const id of PUZZLE_IDS) {

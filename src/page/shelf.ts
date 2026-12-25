@@ -44,7 +44,6 @@ export function showShelf(page: HTMLElement, memory: Memory): void {
       el(
         'div',
         {},
-        el('h1', { tabindex: -1 }, 'Everything falls into place.'),
         el(
           'p',
           {},

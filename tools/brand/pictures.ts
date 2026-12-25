@@ -90,5 +90,5 @@ export const POSTER = `
     p + p { color: ${colorOf('on-table-soft')}; font: 400 2.1vw/1.4 system-ui, sans-serif; letter-spacing: 0 }
     @media (max-height: 500px) { p + p { display: none } }
   </style>
-  <div>${LOGO}<p>Everything falls into place.</p><p>63 kinds of logic puzzle.<br>No account, no ads, no clock.</p></div>
+  <div>${LOGO}<p>63 kinds of logic puzzle.<br>No account, no ads, no clock.</p></div>
   ${BOARD_PICTURE}`;
