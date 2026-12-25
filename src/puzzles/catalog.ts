@@ -112,6 +112,11 @@ export const FAMILIES = [
     ],
   },
   {
+    id: 'figures',
+    title: 'Figures',
+    puzzles: [{ id: 'figure-series', title: 'Figure Series', blurb: 'What comes next?' }],
+  },
+  {
     id: 'tiles',
     title: 'Moving pieces',
     puzzles: [

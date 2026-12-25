@@ -81,6 +81,14 @@ const SHAPES: readonly Shape[] = [
   'flag',
   'L-shape',
 ];
+export const SIDE_COUNT: ReadonlyMap<Shape, number> = new Map([
+  ['triangle', 3],
+  ['square', 4],
+  ['pentagon', 5],
+  ['hexagon', 6],
+  ['heptagon', 7],
+  ['octagon', 8],
+]);
 const reach = (points: readonly Point[]): number =>
   Math.max(...points.map((point) => distance([0, 0], point)));
 /** Every shape in every position, to compare with. */

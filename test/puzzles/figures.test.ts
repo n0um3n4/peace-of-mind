@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import type { ChoiceContent } from '../../src/machines/content.ts';
+import { must } from '../support/basics.ts';
+import {
+  type Marks,
+  type Reading,
+  SIDE_COUNT,
+  drawingsIn,
+  firstDrawing,
+  readFigure,
+} from '../support/drawings.ts';
+import { checkFamily, on } from '../support/family.ts';
+
+const drawnOptions = ({ view }: ChoiceContent): Marks[] => view.options.map(({ html }) => firstDrawing(html));
+/** The heart of every test here: judged by eye, exactly one option is right, and it is the stored answer. */
+function onlyAnswerFits<T>(
+  options: readonly T[],
+  { answer }: ChoiceContent,
+  fits: (option: T) => boolean,
+): void {
+  const fitting = options.flatMap((option, i) => (fits(option) ? [i] : []));
+  assert.deepEqual(fitting, [answer], 'only the answer fits');
+}
+const onlyFigureFits = (content: ChoiceContent, fits: (figure: Reading) => boolean): void =>
+  onlyAnswerFits(drawnOptions(content).map(readFigure), content, fits);
+
+// ---- Rules that change a figure step by step ----
+
+type Property = keyof Reading;
+type Value = Reading[Property];
+const PROPERTIES: readonly Property[] = ['shape', 'fill', 'size', 'turn', 'flip', 'inner', 'dots', 'spot'];
+const eighths = (n: number): number => ((n % 8) + 8) % 8;
+/** These go round and round: after 7 comes 0. */
+const isRound = (property: Property): boolean => property === 'turn' || property === 'spot';
+/** A triangle, a square, a pentagon... can be counted by their sides. */
+const numberFor = (value: Value): number | undefined =>
+  typeof value === 'number' ? value : [...SIDE_COUNT].find(([shape]) => shape === value)?.[1];
+const shapeWith = (sides: number): Value => must([...SIDE_COUNT].find(([, count]) => count === sides))[0];
+
+/** 3, 4, 5, 6 goes on with 7. Undefined if the steps are not all the same. */
+function countOn(numbers: readonly (number | undefined)[], property: Property): number | undefined {
+  const [a, b, c, d] = numbers;
+  if (a === undefined || b === undefined || c === undefined || d === undefined) return undefined;
+  const wrap = isRound(property) ? eighths : (n: number): number => n;
+  const step = wrap(b - a);
+  return step === wrap(c - b) && step === wrap(d - c) ? wrap(d + step) : undefined;
+}
+/** Continues a row of four the way a person would. */
+function continued(property: Property, [a, b, c, d]: readonly [Value, Value, Value, Value]): Value {
+  const row = [a, b, c, d];
+  if (row.every((value) => value === a)) return a;
+  const next = countOn(row.map(numberFor), property);
+  if (next !== undefined) return typeof a === 'number' ? next : shapeWith(next);
+  if (a === c && b === d) return a;
+  if (a === d) return b;
+  return assert.fail(`cannot continue ${property}: ${row.join(', ')}`);
+}
+const isLike = (figure: Reading, wanted: (property: Property) => Value): boolean =>
+  PROPERTIES.every((property) => figure[property] === wanted(property));
+
+checkFamily('figures', {
+  'figure-series': on('choice', (content) => {
+    const [a, b, c, d] = drawingsIn(content.view.stage).map(readFigure);
+    const next = (property: Property): Value =>
+      continued(property, [must(a)[property], must(b)[property], must(c)[property], must(d)[property]]);
+    onlyFigureFits(content, (figure) => isLike(figure, next));
+  }),
+});
