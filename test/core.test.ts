@@ -13,6 +13,7 @@ import {
   wholeNumber,
 } from '../src/core/parse.ts';
 import { createRng, retry } from '../src/core/random.ts';
+import { count, joined } from '../src/core/text.ts';
 import { ascending, range } from './support/basics.ts';
 
 describe('random numbers', () => {
@@ -95,4 +96,13 @@ describe('reading data that cannot be trusted', () => {
     assert.equal(shapeOf({ toString: textLike(/./) })({}), undefined);
     assert.deepEqual(readTotals(fromJson('{"__proto__": {"easy": 5}, "easy": 1}')), { easy: 1 });
   });
+});
+
+test('sentences count and list things the way people do', () => {
+  assert.deepEqual(
+    [count(1, 'move'), count(2, 'move'), count(0, 'try', 'tries')],
+    ['1 move', '2 moves', '0 tries'],
+  );
+  assert.equal(joined(['the goat']), 'the goat');
+  assert.equal(joined(['the goat', 'the hen', 'the corn']), 'the goat, the hen and the corn');
 });
