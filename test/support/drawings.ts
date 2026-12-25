@@ -23,7 +23,9 @@ export type Mark = Disc | Path;
 export type Marks = readonly Mark[];
 
 export const isDisc = (mark: Mark): mark is Disc => mark.kind === 'disc';
+export const isPath = (mark: Mark): mark is Path => mark.kind === 'path';
 export const isCrease = ({ look }: Mark): boolean => look.includes('crease');
+export const isAccent = ({ look }: Mark): boolean => look.includes('accent');
 
 const DRAWING = /<svg class="figure[^"]*"[^>]*>(.*?)<\/svg>/gs;
 const MARK = /<(?:circle|path) [^>]*\/>/g;

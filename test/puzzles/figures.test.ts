@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import type { ChoiceContent } from '../../src/machines/content.ts';
 import { must, range } from '../support/basics.ts';
 import {
+  type Mark,
   type Marks,
   type Point,
   type Reading,
   SIDE_COUNT,
+  distance,
   drawingsIn,
   firstDrawing,
+  isAccent,
   isCrease,
+  isPath,
   looksAlike,
   looksAlikeAnywhere,
   moveMarks,
@@ -108,6 +112,31 @@ const reflection = (flip: (point: Point) => Point) =>
       looksAlikeAnywhere(moveMarks(text, flip), option),
     );
   });
+
+interface Fold {
+  readonly moves: (point: Point) => boolean;
+  readonly flip: (point: Point) => Point;
+}
+/** The folds as they are drawn: a dashed crease, and an arrow that starts on the part that moves. */
+export const foldsIn = (stage: string): Fold[] =>
+  drawingsIn(stage).flatMap((marks): Fold[] => {
+    const crease = marks.filter(isPath).find(isCrease);
+    if (!crease) return [];
+    const [from, to] = [must(crease.points[0]), must(crease.points[1])];
+    const length = distance(from, to);
+    const [ux, uy] = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
+    /** How far a point is from the crease. Negative on the other side. */
+    const beside = ([x, y]: Point): number => (x - from[0]) * uy - (y - from[1]) * ux;
+    const arrow = must(marks.filter(isPath).find(isAccent));
+    const moving = Math.sign(beside(must(arrow.points[0])));
+    return [
+      {
+        moves: (point) => beside(point) * moving > 0,
+        flip: ([x, y]) => [x - 2 * beside([x, y]) * uy, y + 2 * beside([x, y]) * ux],
+      },
+    ];
+  });
+export const isPlainInk = ({ look, fill }: Mark): boolean => look === '' && fill !== 'paper';
 
 checkFamily('figures', {
   'figure-series': on('choice', (content) => {
