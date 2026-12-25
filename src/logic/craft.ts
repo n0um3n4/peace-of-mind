@@ -1,8 +1,9 @@
-// How to turn an answer into a good puzzle.
+// Two ways to turn an answer into a good puzzle.
 //
 //   strip    has too many clues: take some away while the puzzle can still be proven
+//   reveal   has too few: add clues until it can be proven
 //
-// It hands back the proof together with the puzzle it is about. That matters: it would be easy to
+// Both of them hand back the proof together with the puzzle it is about. That matters: it would be easy to
 // prove one set of clues and publish another, and nobody would notice until a player got stuck.
 import type { Address } from '../core/address.ts';
 import type { Rng } from '../core/random.ts';
@@ -38,4 +39,20 @@ export function strip<Clue, A extends Address>(
     if (proof.status === 'solved') best = { clues: fewer, proof };
   }
   return best;
+}
+
+/** Give away one more unclear place at a time until the rest can be proven. */
+export function reveal<A extends Address>(
+  shown: Iterable<A>,
+  rng: Rng,
+  prove: (shown: ReadonlySet<A>) => Verdict<A>,
+): Proven<A, A> {
+  const clues = new Set(shown);
+  for (;;) {
+    const verdict = prove(clues);
+    if (verdict.status === 'solved') return { clues, proof: verdict };
+    // The clues all come from one true answer, so they cannot contradict each other.
+    if (verdict.status === 'impossible') throw new Error('The clues contradict each other');
+    clues.add(rng.pick(verdict.unclear));
+  }
 }
