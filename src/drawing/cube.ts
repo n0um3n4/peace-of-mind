@@ -5,6 +5,7 @@
 import { type Address, type Table, at, createAddresses } from '../core/address.ts';
 import { SIDES } from '../core/grid.ts';
 import type { Rng } from '../core/random.ts';
+import { type Drawing, type Ink, project } from './figure.ts';
 import type { Point } from './polygon.ts';
 
 export type Vector = readonly [x: number, y: number, z: number];
@@ -110,3 +111,69 @@ export const oppositeOf = (cube: Cube, id: FaceId): FaceId => faceTowards(cube, 
 /** The three pairs of opposite faces. */
 export const oppositePairs = (cube: Cube): (readonly [FaceId, FaceId])[] =>
   FACES.map((id) => [id, oppositeOf(cube, id)] as const).filter(([a, b]) => a < b);
+
+/** One face as it appears in a picture. */
+export interface Seen {
+  readonly face: FaceId;
+  readonly right: Vector;
+  readonly down: Vector;
+}
+/** What you see from one corner: the top, left and right faces, in that order. */
+export type View = readonly Seen[];
+const VISIBLE: readonly Vector[] = [
+  [0, 1, 0],
+  [0, 0, 1],
+  [1, 0, 0],
+];
+
+export function lookAt(cube: Cube, turn: Turn): View {
+  const turned = cube.map(({ out, right, down }) => ({
+    out: turn(out),
+    right: turn(right),
+    down: turn(down),
+  }));
+  return VISIBLE.map((side) => {
+    const face = faceTowards(turned, side);
+    const { right, down } = at(turned, face);
+    return { face, right, down };
+  });
+}
+
+const SCALE = 23;
+const onScreen = ([x, y, z]: Vector): Point => [
+  50 + (x - z) * 0.866 * SCALE,
+  50 + ((x + z) * 0.5 - y) * SCALE,
+];
+/** Draws a view, with a 100 x 100 drawing on every face. */
+export const drawCube = (view: View, symbols: Table<FaceId, Drawing>): Ink[] =>
+  view.flatMap(({ face, right, down }, place): Ink[] => {
+    const [x, y, z] = at(VISIBLE, place);
+    /** A point of the paper, from -1 to 1 each way. */
+    const spot = (u: number, v: number): Point =>
+      onScreen([
+        x + u * right[0] + v * down[0],
+        y + u * right[1] + v * down[1],
+        z + u * right[2] + v * down[2],
+      ]);
+    const corners = [spot(-1, -1), spot(1, -1), spot(1, 1), spot(-1, 1)];
+    const symbol = project(at(symbols, face), ([px, py]) => spot((px - 50) / 50, (py - 50) / 50));
+    return [{ kind: 'polygon', points: corners, fill: 'none' }, ...symbol];
+  });
+
+// ---- Views that are wrong on purpose ----
+// `a` and `b` are places in the view: 0 for the top face, 1 for the left one, 2 for the right one.
+
+/** Two faces change places. */
+export const swapFaces = (view: View, a: number, b: number): View => {
+  const [first, second] = [at(view, a), at(view, b)];
+  return view.with(a, { ...first, face: second.face }).with(b, { ...second, face: first.face });
+};
+/** The opposite of the face at `a` appears at `b`, although nobody can ever see both at once. */
+export const showOpposite = (cube: Cube, view: View, a: number, b: number): View =>
+  view.with(b, { ...at(view, b), face: oppositeOf(cube, at(view, a).face) });
+/** One face has its paper turned, a quarter turn at a time. */
+export function turnFace(view: View, a: number, quarters: number): View {
+  let seen = at(view, a);
+  for (let i = 0; i < quarters; i++) seen = { ...seen, right: seen.down, down: minus(seen.right) };
+  return view.with(a, seen);
+}
