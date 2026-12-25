@@ -3,6 +3,21 @@
 Links to puzzles are meant to last. Whenever a change makes them lead to a different puzzle, it says so here, under
 “Links”.
 
+## Unreleased
+
+The project has a face: a puzzle piece in the shape of a P, whose eye closes once everything has fallen into place.
+[docs/brand.md](docs/brand.md) tells the whole story.
+
+- A logo, new icons, a new front page, a sign for every family of puzzles, and new colors throughout.
+- What you write is blue now. Before, it was hard to tell from the red of a mistake if you have trouble with red and
+  green.
+- The front page shows which of today’s three you have solved.
+- Shaded squares can be seen with the high contrast colors of the system. Before, they looked like clear ones.
+
+### Links
+
+Nothing changed. Every link and every saved game leads to the same puzzle as before.
+
 ## 2.0.0
 
 The first public version. Version 1 was written in plain JavaScript and never published.
