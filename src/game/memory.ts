@@ -7,10 +7,20 @@
 // writing right now, it can be damaged, full, or switched off. So everything is read through a `Reader`: what comes
 // out is either a proper value or, if it is not, the value to start with.
 import { type Level, LEVELS } from '../core/level.ts';
-import { type Reader, fromJson, oneOf, recordOf, wholeNumber } from '../core/parse.ts';
+import {
+  type Reader,
+  fromJson,
+  listOf,
+  nullOr,
+  oneOf,
+  recordOf,
+  shapeOf,
+  trueOrFalse,
+  wholeNumber,
+} from '../core/parse.ts';
 import { type PuzzleId, readPuzzleId } from '../puzzles/catalog.ts';
-import { type PuzzleCode, readLevel } from '../puzzles/code.ts';
-import type { Solved } from './session.ts';
+import { type PuzzleCode, isSameCode, readCode, readLevel, writeCode } from '../puzzles/code.ts';
+import type { Game, SavedGame, Solved } from './session.ts';
 
 /** The part of the browser's `Storage` that is used here. Tests bring their own. */
 export interface Cupboard {
@@ -40,6 +50,9 @@ interface Drawer<T> {
   /** What to assume when nothing is there, or nothing that makes sense. */
   readonly otherwise: T;
 }
+interface Recent extends PuzzleCode {
+  readonly isOpen: boolean;
+}
 type Totals = Readonly<Partial<Record<PuzzleId, Readonly<Partial<Record<Level, number>>>>>>;
 
 const count = wholeNumber(0, Number.MAX_SAFE_INTEGER);
@@ -54,6 +67,22 @@ const TOTALS: Drawer<Totals> = {
   parse: recordOf(readPuzzleId, recordOf(readLevel, count)),
   otherwise: {},
 };
+const readRecent: Reader<Recent> = (data) => {
+  const code = readCode(data);
+  const status = shapeOf({ isOpen: trueOrFalse })(data);
+  return code && status && { ...code, ...status };
+};
+/** The latest game first. */
+const RECENT: Drawer<readonly Recent[]> = { name: 'recent', parse: listOf(readRecent), otherwise: [] };
+const gameDrawer = (code: PuzzleCode): Drawer<SavedGame | null> => ({
+  name: `game/${writeCode(code)}`,
+  // The program stays unread here. Only the puzzle's own machine can tell whether it makes sense.
+  parse: nullOr(
+    shapeOf<SavedGame>({ program: (data) => data, hints: count, isOld: trueOrFalse, isShown: trueOrFalse }),
+  ),
+  otherwise: null,
+});
+
 export interface Memory {
   readonly theme: () => Theme;
   readonly setTheme: (theme: Theme) => void;
@@ -63,6 +92,10 @@ export interface Memory {
   readonly timesSolved: (id: PuzzleId) => number;
   /** Asks for a game that is `Solved`, so nothing else can be counted. */
   readonly addSolved: (code: PuzzleCode, game: Solved<unknown>) => void;
+  readonly loadGame: (code: PuzzleCode) => SavedGame | null;
+  readonly saveGame: (code: PuzzleCode, saved: SavedGame, status: Game<unknown>['status']) => void;
+  /** Games that were started but not finished, the latest first. */
+  readonly unfinished: () => readonly PuzzleCode[];
 }
 
 export function openMemory(cupboard: Cupboard): Memory {
@@ -90,5 +123,12 @@ export function openMemory(cupboard: Cupboard): Memory {
       const totals = read(TOTALS);
       write(TOTALS, { ...totals, [id]: { ...totals[id], [level]: (totals[id]?.[level] ?? 0) + 1 } });
     },
+    loadGame: (code) => read(gameDrawer(code)),
+    saveGame(code, saved, status) {
+      const others = read(RECENT).filter((other) => !isSameCode(other, code));
+      write(RECENT, [{ ...code, isOpen: status === 'playing' }, ...others]);
+      write(gameDrawer(code), saved);
+    },
+    unfinished: () => read(RECENT).filter(({ isOpen }) => isOpen),
   };
 }

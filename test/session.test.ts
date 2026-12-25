@@ -2,6 +2,7 @@
 // three moves.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { createTemporaryCupboard, openMemory } from '../src/game/memory.ts';
 import {
   type Game,
   type Played,
@@ -11,6 +12,7 @@ import {
   restart,
   resume,
   reveal,
+  save,
   takeHint,
   undo,
 } from '../src/game/session.ts';
@@ -112,6 +114,29 @@ test('a solution that was shown is not a solved game', () => {
 });
 
 describe('saving', () => {
+  /** Into storage and out again, the way the page does it. */
+  function reopened(game: Game<State>): Game<State> {
+    const memory = openMemory(createTemporaryCupboard());
+    const code = { id: 'tower-of-hanoi', level: 'easy', seed: 'saved' } as const;
+    memory.saveGame(code, save(machine, game), game.status);
+    return must(resume(machine, must(memory.loadGame(code))));
+  }
+
+  test('a game comes back as it was, except that its past is forgotten', () => {
+    const facts = ({ status, state, hints, isOld }: Game<State>) => ({ status, state, hints, isOld });
+    const games = [
+      begin(machine),
+      playOn(begin(machine), 2),
+      playOn(begin(machine), 3),
+      reveal(machine, begin(machine)),
+      must(takeHint(machine, begin(machine))).game,
+    ];
+    for (const game of games) {
+      assert.deepEqual(facts(reopened(game)), facts(game));
+      assert.equal(undo(reopened(game)), null);
+    }
+  });
+
   test('a save cannot claim that a puzzle is solved', () => {
     const almost = { program: SOLUTION.slice(1), hints: 0, isOld: false, isShown: true };
     assert.equal(resume(machine, { ...almost, program: SOLUTION.slice(0, 2) })?.status, 'playing');

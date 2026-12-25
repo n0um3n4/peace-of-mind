@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type Cupboard, createTemporaryCupboard, openMemory } from '../src/game/memory.ts';
-import { type Solved, begin, play } from '../src/game/session.ts';
+import { type SavedGame, type Solved, begin, play } from '../src/game/session.ts';
 import { hanoiMachine } from '../src/machines/hanoi.ts';
-import type { PuzzleCode } from '../src/puzzles/code.ts';
+import { type PuzzleCode, writeCode } from '../src/puzzles/code.ts';
 
 const code = (n: number): PuzzleCode => ({ id: 'sudoku', level: 'easy', seed: `s${n}` });
+const saved = (n: number): SavedGame => ({ program: [n], hints: 0, isOld: false, isShown: false });
 
 /** `addSolved` only takes a game that has really been solved, so here is one. */
 function solvedGame(): Solved<unknown> {
@@ -37,6 +38,8 @@ test('a new visitor starts with sensible values', () => {
     [memory.theme(), memory.lastLevel('sudoku'), memory.timesSolved('sudoku')],
     ['auto', 'easy', 0],
   );
+  assert.equal(memory.loadGame(code(1)), null);
+  assert.deepEqual(memory.unfinished(), []);
 });
 
 test('everything is still there on the next visit', () => {
@@ -46,22 +49,46 @@ test('everything is still there on the next visit', () => {
   first.setLastLevel('tower-of-hanoi', 'hard');
   first.addSolved(code(1), solvedGame());
   first.addSolved({ ...code(2), level: 'hard' }, solvedGame());
+  first.saveGame(code(1), saved(1), 'playing');
 
   const second = openMemory(cupboard);
   assert.equal(second.theme(), 'dark');
   assert.deepEqual([second.lastLevel('tower-of-hanoi'), second.lastLevel('sudoku')], ['hard', 'easy']);
   assert.equal(second.timesSolved('sudoku'), 2, 'on all levels together');
+  assert.deepEqual(second.loadGame(code(1)), saved(1));
+});
+
+test('the shelf offers games that are not finished, the latest first', () => {
+  const memory = openMemory(createTemporaryCupboard());
+  memory.saveGame(code(1), saved(1), 'playing');
+  memory.saveGame(code(2), saved(2), 'playing');
+  memory.saveGame(code(3), saved(3), 'playing');
+  memory.saveGame(code(2), saved(2), 'solved');
+  memory.saveGame(code(1), saved(1), 'playing');
+  assert.deepEqual(memory.unfinished().map(writeCode), [code(1), code(3)].map(writeCode));
 });
 
 test('without any room at all, the game goes on unsaved', () => {
   const memory = openMemory(createCupboard(0));
   memory.setTheme('dark');
+  memory.saveGame(code(1), saved(1), 'playing');
   memory.addSolved(code(1), solvedGame());
-  assert.deepEqual([memory.theme(), memory.timesSolved('sudoku')], ['auto', 0]);
+  assert.deepEqual([memory.theme(), memory.loadGame(code(1))], ['auto', null]);
 });
 
 describe('damaged storage', () => {
-  const NONSENSE = ['', '{', 'null', '5', '"text"', '[]', '{}', '[null]', '{"sudoku":"?"}'];
+  const NONSENSE = [
+    '',
+    '{',
+    'null',
+    '5',
+    '"text"',
+    '[]',
+    '{}',
+    '[null]',
+    '[{"id":"sudoku"}]',
+    '{"sudoku":"?"}',
+  ];
 
   test('every drawer falls back to its first value, and none affects another', () => {
     const { contents, ...cupboard } = createCupboard();
@@ -70,10 +97,17 @@ describe('damaged storage', () => {
       memory.setTheme('dark');
       memory.setLastLevel('sudoku', 'hard');
       memory.addSolved(code(1), solvedGame());
+      memory.saveGame(code(1), saved(1), 'playing');
     };
-    const look = () => [memory.theme(), memory.lastLevel('sudoku'), memory.timesSolved('sudoku')];
-    const FULL = ['dark', 'hard', 1];
-    const EMPTY = ['auto', 'easy', 0];
+    const look = () => [
+      memory.theme(),
+      memory.lastLevel('sudoku'),
+      memory.timesSolved('sudoku'),
+      memory.unfinished().length,
+      memory.loadGame(code(1)) !== null,
+    ];
+    const FULL = ['dark', 'hard', 1, 1, true];
+    const EMPTY = ['auto', 'easy', 0, 0, false];
     fill();
     assert.deepEqual(look(), FULL);
     const drawers = [...contents.keys()];
