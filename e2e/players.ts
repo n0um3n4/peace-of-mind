@@ -208,6 +208,10 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     }
   },
 
+  async table(page, { answer }) {
+    for (const [slot, choice] of answer.entries())
+      await page.locator(`.chip[data-cell="${slot}"][data-choice="${choice}"]`).click();
+  },
   async choice(page, { answer }) {
     // A wrong pick does not end the game. It explains itself, and you go on.
     const wrong = page.locator(`[data-option="${answer === 0 ? 1 : 0}"]`);

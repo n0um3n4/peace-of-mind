@@ -245,6 +245,7 @@ export interface Contents {
   readonly spelling: SpellingContent;
   readonly ladder: LadderContent;
   readonly groups: GroupsContent;
+  readonly table: TableContent;
   readonly choice: ChoiceContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;

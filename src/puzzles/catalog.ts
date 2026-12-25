@@ -96,6 +96,11 @@ export const FAMILIES = [
     id: 'reasoning',
     title: 'Reasoning',
     puzzles: [
+      {
+        id: 'knights-and-knaves',
+        title: 'Knights and Knaves',
+        blurb: 'Some always tell the truth, the others always lie.',
+      },
       { id: 'number-series', title: 'Number Series', blurb: 'Find the rule and the next number.' },
       { id: 'wrong-number', title: 'Wrong Number', blurb: 'One number breaks the rule. Which?' },
       { id: 'letter-series', title: 'Letter Series', blurb: 'Find the rule in a row of letters.' },

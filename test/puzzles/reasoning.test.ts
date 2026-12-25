@@ -3,6 +3,24 @@ import { groupsIn, must, range, sum, upTo } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
 
+const mentions = (text: string, word: string): boolean => new RegExp(`\\b${word}\\b`).test(text);
+
+// ---- Knights and knaves ----
+
+const NUMBERS = ['None', 'Exactly one', 'Exactly two', 'Exactly three', 'Exactly four'];
+/** Is this sentence true, if these are the knights? */
+function isTrue(sentence: string, names: readonly string[], isKnight: readonly boolean[]): boolean {
+  const said = names.flatMap((name, i) => (mentions(sentence, name) ? [must(isKnight[i])] : []));
+  if (sentence.endsWith('is a knave.”') && said.length === 1) return !said[0];
+  if (sentence.endsWith('is a knight.”') && said.length === 1) return must(said[0]);
+  if (/are the same kind/.test(sentence)) return said[0] === said[1];
+  if (/are different kinds/.test(sentence)) return said[0] !== said[1];
+  if (/At least one of .* is a knave/.test(sentence)) return !said[0] || !said[1];
+  const count = NUMBERS.findIndex((words) => sentence.startsWith(`“${words} of us`));
+  assert.ok(count >= 0, `understands ${sentence}`);
+  return isKnight.filter(Boolean).length === count;
+}
+
 // ---- Number and letter series: the explanation is read as a text and carried out again ----
 
 const termsIn = (stage: string): string[] =>
@@ -100,6 +118,21 @@ function plainlyNext(list: readonly number[]): number[] {
 }
 
 checkFamily('reasoning', {
+  'knights-and-knaves': on('table', ({ view, answer }) => {
+    const names = view.rows.map(({ label }) => label);
+    const worlds = range(2 ** names.length).map((n) => names.map((_, i) => ((n >> i) & 1) === 1));
+    // A knight only says what is true, a knave only what is false.
+    const possible = worlds.filter((isKnight) =>
+      view.clues.every(
+        ({ who, text }) => isTrue(text, names, isKnight) === isKnight[names.indexOf(must(who))],
+      ),
+    );
+    isOnlySolution(
+      possible.map((isKnight) => isKnight.map((is) => (is ? 0 : 1))),
+      answer,
+    );
+  }),
+
   'number-series': on('choice', ({ view, answer, explain }) => {
     const shown = termsIn(view.stage).map(Number);
     const right = Number(must(view.options[answer]).html);

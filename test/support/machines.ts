@@ -17,6 +17,7 @@ import { mazeMachine } from '../../src/machines/maze.ts';
 import { numbersMachine } from '../../src/machines/numbers.ts';
 import { searchMachine } from '../../src/machines/search.ts';
 import { spellingMachine } from '../../src/machines/spelling.ts';
+import { tableMachine } from '../../src/machines/table.ts';
 
 /** Something that can be done with every machine, whatever its states, instructions and places are. */
 export type WithMachine<Result> = <State, Instruction, Place>(
@@ -42,6 +43,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   spelling: opener(spellingMachine),
   ladder: opener(ladderMachine),
   groups: opener(groupsMachine),
+  table: opener(tableMachine),
   choice: opener(choiceMachine),
   loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
