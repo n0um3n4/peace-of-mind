@@ -26,6 +26,7 @@ import type { Game, SavedGame, Solved } from './session.ts';
 export interface Cupboard {
   readonly getItem: (key: string) => string | null;
   readonly setItem: (key: string, value: string) => void;
+  readonly removeItem: (key: string) => void;
 }
 /** Forgets everything when the page is closed. For browsers in which storage is switched off. */
 export function createTemporaryCupboard(): Cupboard {
@@ -33,6 +34,7 @@ export function createTemporaryCupboard(): Cupboard {
   return {
     getItem: (key) => contents.get(key) ?? null,
     setItem: (key, value) => void contents.set(key, value),
+    removeItem: (key) => void contents.delete(key),
   };
 }
 
@@ -43,6 +45,8 @@ export type Theme = (typeof THEMES)[number];
 
 /** The number goes up when the format changes, so that a new version never trips over old data. */
 const PREFIX = 'peace-of-mind:1:';
+/** How many games are kept. The oldest one makes room for a new one. */
+export const GAMES_KEPT = 100;
 
 interface Drawer<T> {
   readonly name: string;
@@ -102,13 +106,24 @@ export function openMemory(cupboard: Cupboard): Memory {
   const read = <T>({ name, parse, otherwise }: Drawer<T>): T =>
     parse(fromJson(cupboard.getItem(PREFIX + name) ?? '')) ?? otherwise;
 
-  const write = <T>({ name }: Drawer<T>, value: T): void => {
-    try {
-      cupboard.setItem(PREFIX + name, JSON.stringify(value));
-    } catch {
-      // Full, or switched off. Play on without it.
+  const forget = (code: PuzzleCode): void => cupboard.removeItem(PREFIX + gameDrawer(code).name);
+  function write<T>({ name }: Drawer<T>, value: T): void {
+    const text = JSON.stringify(value);
+    for (;;) {
+      try {
+        cupboard.setItem(PREFIX + name, text);
+        return;
+      } catch {
+        // Full. Let the oldest game go and try again. If there is none left, play on without saving.
+        const recent = read(RECENT);
+        const oldest = recent.at(-1);
+        if (!oldest) return;
+        forget(oldest);
+        cupboard.removeItem(PREFIX + RECENT.name);
+        cupboard.setItem(PREFIX + RECENT.name, JSON.stringify(recent.slice(0, -1)));
+      }
     }
-  };
+  }
 
   return {
     theme: () => read(THEME),
@@ -126,7 +141,9 @@ export function openMemory(cupboard: Cupboard): Memory {
     loadGame: (code) => read(gameDrawer(code)),
     saveGame(code, saved, status) {
       const others = read(RECENT).filter((other) => !isSameCode(other, code));
-      write(RECENT, [{ ...code, isOpen: status === 'playing' }, ...others]);
+      const recent = [{ ...code, isOpen: status === 'playing' }, ...others];
+      recent.slice(GAMES_KEPT).forEach(forget);
+      write(RECENT, recent.slice(0, GAMES_KEPT));
       write(gameDrawer(code), saved);
     },
     unfinished: () => read(RECENT).filter(({ isOpen }) => isOpen),
