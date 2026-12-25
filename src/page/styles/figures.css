@@ -7,6 +7,27 @@
 .stage {
   margin-bottom: 1.3rem;
 }
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.terms span {
+  min-width: 3.2rem;
+  padding: 0.5rem 0.8rem;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+.terms .gap {
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));

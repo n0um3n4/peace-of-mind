@@ -5,6 +5,7 @@
 // question is unfair, and it is thrown away.
 import { at, lastOf, range } from '../../core/address.ts';
 import type { Rng } from '../../core/random.ts';
+import type { Markup } from '../../machines/content.ts';
 
 type Numbers = readonly number[];
 /** A mistake, and the number it leads to. */
@@ -251,3 +252,6 @@ export const SEQUENCE_LEVELS = {
 export const predictions = (list: Numbers): number[] => [
   ...new Set(EVERY_RULE.map((rule) => rule.next(list)).filter((n) => n !== null)),
 ];
+
+export const showTerms = (terms: readonly (string | number)[]): Markup =>
+  `<div class="terms">${terms.map((term) => `<span${term === '?' ? ' class="gap"' : ''}>${term}</span>`).join('')}</div>`;
