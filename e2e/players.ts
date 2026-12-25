@@ -164,6 +164,11 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
 
   lines,
 
+  async search(page, { answer }) {
+    const squares = await squaresOf(page);
+    for (const { cells } of answer) await drag(page, [squares[must(cells[0])], squares[must(cells.at(-1))]]);
+  },
+
   async loopover(page, { view: { scramble } }) {
     for (const { line, index, by } of scramble.toReversed())
       await page.locator(`[data-move="${line} ${index} ${-by}"]`).click();

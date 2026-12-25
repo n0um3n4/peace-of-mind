@@ -78,6 +78,11 @@ export const FAMILIES = [
     ],
   },
   {
+    id: 'words',
+    title: 'Words',
+    puzzles: [{ id: 'word-search', title: 'Word Search', blurb: 'Find every word hidden in the letters.' }],
+  },
+  {
     id: 'tiles',
     title: 'Moving pieces',
     puzzles: [

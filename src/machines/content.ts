@@ -161,6 +161,7 @@ export interface Contents {
   readonly numbers: NumbersContent;
   readonly areas: AreasContent;
   readonly lines: LinesContent;
+  readonly search: SearchContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
 }

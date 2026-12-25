@@ -11,6 +11,9 @@ import { must } from '../test/support/basics.ts';
 import { SCREENS, expect, isReady, message, openPuzzle, test, tool } from './fixtures.ts';
 import { playOn } from './players.ts';
 
+/** Boards on which hints point the way but leave the last step to the player. */
+const HINTS_ONLY_HELP = ['search'];
+
 const wanted = process.env['LEVEL'];
 const levelsFor = (turn: number): readonly Level[] => {
   if (wanted === 'all') return LEVELS;
@@ -45,13 +48,15 @@ for (const [i, { id, level }] of games.entries()) {
 
     await tool(page, 'restart').click();
     await expect(tool(page, 'hint')).toBeEnabled();
-    // Pressed from inside the page, because some puzzles take hundreds of hints.
-    await tool(page, 'hint').evaluate((button) => {
-      for (let presses = 0; presses < 700 && !button.matches(':disabled'); presses++)
-        if (button instanceof HTMLElement) button.click();
-    });
-    await expect(message(page)).toHaveText(/Solved!.* You used \d+ hints?\.$/);
-    await tool(page, 'restart').click();
+    if (!HINTS_ONLY_HELP.includes(puzzle.board)) {
+      // Pressed from inside the page, because some puzzles take hundreds of hints.
+      await tool(page, 'hint').evaluate((button) => {
+        for (let presses = 0; presses < 700 && !button.matches(':disabled'); presses++)
+          if (button instanceof HTMLElement) button.click();
+      });
+      await expect(message(page)).toHaveText(/Solved!.* You used \d+ hints?\.$/);
+      await tool(page, 'restart').click();
+    }
 
     await tool(page, 'reveal').click();
     await expect(message(page)).toHaveText(/^This is the solution/);

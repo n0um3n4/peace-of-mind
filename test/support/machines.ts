@@ -10,6 +10,7 @@ import { loopoverMachine } from '../../src/machines/loopover.ts';
 import type { Machine } from '../../src/machines/machine.ts';
 import { marksMachine } from '../../src/machines/marks.ts';
 import { numbersMachine } from '../../src/machines/numbers.ts';
+import { searchMachine } from '../../src/machines/search.ts';
 
 /** Something that can be done with every machine, whatever its states, instructions and places are. */
 export type WithMachine<Result> = <State, Instruction, Place>(
@@ -29,6 +30,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   numbers: opener(numbersMachine),
   areas: opener(areasMachine),
   lines: opener(linesMachine),
+  search: opener(searchMachine),
   loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
 };
