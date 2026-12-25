@@ -38,6 +38,11 @@ export type Mark = 1 | 2;
 export interface MarksContent {
   readonly view: GridFrame & {
     readonly mark: 'shade' | 'mine';
+    /** Numbers beside the rows and above the columns. */
+    readonly outside?: {
+      readonly rows: readonly (readonly number[])[];
+      readonly columns: readonly (readonly number[])[];
+    };
     /** Free squares look like lids. */
     readonly covered?: true;
   };

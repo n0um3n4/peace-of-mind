@@ -1,6 +1,6 @@
 // Squares with two possible answers: shaded or not, a mine or not.
 import { type Cell, at } from '../../core/address.ts';
-import { createGrid } from '../../core/grid.ts';
+import { type Grid, createGrid } from '../../core/grid.ts';
 import { NO, YES } from '../../logic/options.ts';
 import {
   EMPTY,
@@ -14,7 +14,7 @@ import {
 import type { Put } from '../../machines/sheet.ts';
 import type { Mark, MarksContent } from '../../machines/content.ts';
 import { defineBoard, marksIn } from '../board.ts';
-import { el, fitCells } from '../dom.ts';
+import { type Child, el, fitCells } from '../dom.ts';
 import { drawOverlay } from './overlay.ts';
 import { type SquareLook, createSquares } from './squares.ts';
 
@@ -31,6 +31,52 @@ const HOW: Record<Kind, string> = {
   shade: 'Press once to shade, again to mark a square as clear. Drag to do several.',
   mine: 'Press once to flag a mine, again to mark a square as safe.',
 };
+
+/** Nonogram numbers beside the rows and above the columns. Those of finished lines are dimmed. */
+function createClues(
+  grid: Grid,
+  { rows, columns }: NonNullable<MarksContent['view']['outside']>,
+): {
+  readonly around: (cells: HTMLElement) => HTMLElement;
+  readonly draw: (isShaded: (cell: Cell) => boolean) => void;
+} {
+  const runsIn = (line: readonly Cell[], isShaded: (cell: Cell) => boolean): string =>
+    line
+      .map((cell) => (isShaded(cell) ? '#' : ' '))
+      .join('')
+      .split(' ')
+      .filter(Boolean)
+      .map((run) => run.length)
+      .join();
+  const create = (name: string, lines: readonly (readonly Cell[])[], clues: readonly (readonly number[])[]) =>
+    lines.map((line, i) => {
+      const clue = at(clues, i);
+      const numbers = clue.map((n) => el('span', {}, String(n)));
+      const element = el(
+        'div',
+        { class: 'clue', role: 'img', 'aria-label': `${name} ${i + 1}: ${clue.join(', ')}` },
+        numbers,
+      );
+      return { line, element, wanted: clue.filter((n) => n > 0).join() };
+    });
+  const beside = create('Row', grid.rows, rows);
+  const above = create('Column', grid.columns, columns);
+  const box = (className: string, clues: typeof beside): Child =>
+    el(
+      'div',
+      { class: `clues ${className}` },
+      clues.map(({ element }) => element),
+    );
+  return {
+    around: (cells) =>
+      el('div', { class: 'with-clues' }, el('span'), box('columns', above), box('rows', beside), cells),
+    draw(isShaded) {
+      for (const { line, element, wanted } of [...beside, ...above]) {
+        element.classList.toggle('done', runsIn(line, isShaded) === wanted);
+      }
+    },
+  };
+}
 
 export default defineBoard(marksMachine, (root, content, desk) => {
   const { view } = content;
@@ -102,13 +148,18 @@ export default defineBoard(marksMachine, (root, content, desk) => {
     },
   });
 
-  root.append(el('div', { class: 'grid-board' }, squares.element), el('p', { class: 'how' }, HOW[view.mark]));
-  fitCells(root, squares.element, { columns: view.width + 0.2, signal: desk.signal });
+  const clues = view.outside && createClues(grid, view.outside);
+  const frame = clues?.around(squares.element) ?? squares.element;
+  const widest = Math.max(0, ...(view.outside?.rows ?? []).map((clue) => clue.length));
+  root.append(el('div', { class: 'grid-board' }, frame), el('p', { class: 'how' }, HOW[view.mark]));
+  const columns = view.width + 0.2 + (clues ? widest * 0.62 + 0.3 : 0);
+  fitCells(root, frame, { columns, signal: desk.signal });
 
   return {
     show(state, places) {
       marks = state.mark;
       squares.draw(marksIn(places, 'mark'));
+      clues?.draw((cell) => marks[cell] === YES);
     },
     goTo: ({ at: cell }) => squares.select(cell),
   };
