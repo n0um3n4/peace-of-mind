@@ -1,4 +1,4 @@
-# Peace of Mind
+# ![Peace of Mind: everything falls into place](docs/brand/banner.png)
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 

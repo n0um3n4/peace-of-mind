@@ -18,6 +18,7 @@ const PICTURES = [
   { name: 'public/icon-maskable-512.png', width: 512, height: 512, content: FULL_ICON },
   { name: 'public/apple-touch-icon.png', width: 180, height: 180, content: FULL_ICON },
   { name: 'public/social.png', width: 1280, height: 640, content: POSTER },
+  { name: 'docs/brand/banner.png', width: 1280, height: 400, content: POSTER },
 ];
 const browser = await chromium.launch();
 for (const { name, width, height, content } of PICTURES) {

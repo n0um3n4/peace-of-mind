@@ -79,7 +79,7 @@ export const DRAWINGS: ReadonlyMap<string, string> = new Map([
   ['docs/brand/steps.svg', drawSteps()],
 ]);
 
-/** The table with everything on it, as a web page, for places that only take a picture. */
+/** The table with everything on it, as a web page, for places that only take a picture. A flat one has no small print. */
 export const POSTER = `
   <style>
     body { margin: 0; height: 100vh; box-sizing: border-box; padding: 0 6vw; display: grid; align-items: center;
@@ -88,6 +88,7 @@ export const POSTER = `
     svg { display: block; width: 100% }
     p { margin: 0.9em 0 0 }
     p + p { color: ${colorOf('on-table-soft')}; font: 400 2.1vw/1.4 system-ui, sans-serif; letter-spacing: 0 }
+    @media (max-height: 500px) { p + p { display: none } }
   </style>
   <div>${LOGO}<p>Everything falls into place.</p><p>63 kinds of logic puzzle.<br>No account, no ads, no clock.</p></div>
   ${BOARD_PICTURE}`;
