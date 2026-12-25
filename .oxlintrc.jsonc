@@ -115,6 +115,8 @@
           "error",
           { "property": "fetch", "message": "Nothing leaves this computer." },
           { "property": "sendBeacon", "message": "Nothing leaves this computer." },
+          { "property": "innerHTML", "message": "Use fromMarkup from page/dom.ts." },
+          { "property": "insertAdjacentHTML", "message": "Use fromMarkup from page/dom.ts." },
         ],
       },
     },

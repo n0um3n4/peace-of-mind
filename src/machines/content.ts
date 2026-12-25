@@ -28,6 +28,11 @@ export interface NumbersContent {
   readonly steps: readonly Step<Cell>[];
 }
 
+// ---- Reasoning ----
+
+/** Text or an SVG drawing that our own code made. Never put anything else in one of these. */
+export type Markup = string;
+
 // ---- Moving pieces ----
 
 export type Peg = 0 | 1 | 2;

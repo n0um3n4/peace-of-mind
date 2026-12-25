@@ -1,4 +1,5 @@
 // Small helpers for building pages without a framework.
+import type { Markup } from '../machines/content.ts';
 
 type Attributes = Readonly<Record<string, string | number | boolean | null | undefined>>;
 /** Lists can be nested and "nothing" is skipped, so that a part of the page can depend on a condition. */
@@ -37,6 +38,14 @@ export function byId(id: string): HTMLElement {
   const element = document.getElementById(id);
   if (!element) throw new Error(`index.html has no #${id}`);
   return element;
+}
+
+/** The one place where text is read as HTML. */
+export function fromMarkup(markup: Markup): DocumentFragment {
+  const template = document.createElement('template');
+  // oxlint-disable-next-line eslint/no-restricted-properties -- only gets drawings and texts from our own generators
+  template.innerHTML = markup;
+  return template.content;
 }
 
 /** Ctrl+R and the like belong to the browser. */
