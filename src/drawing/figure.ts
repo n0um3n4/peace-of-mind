@@ -162,6 +162,16 @@ const moveInk = (ink: Ink, move: Move): Ink => {
 };
 const moveAll = (drawing: Drawing, move: Move): Ink[] => drawing.map((ink) => moveInk(ink, move));
 
+/** Draw on any surface. The move may slant or stretch, so discs become many-sided shapes first. */
+export const project = (drawing: Drawing, move: Move): Ink[] =>
+  moveAll(
+    drawing.map((ink) =>
+      ink.kind === 'disc'
+        ? { kind: 'polygon', points: arc(0, 345, 23, ink.radius, ink.x, ink.y), fill: ink.fill }
+        : ink,
+    ),
+    move,
+  );
 /** Left and right change places, as in a mirror standing beside the figure. */
 export const mirror = (drawing: Drawing, width = 100): Ink[] => moveAll(drawing, ([x, y]) => [width - x, y]);
 /** Top and bottom change places, as in a reflection in water. */
