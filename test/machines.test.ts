@@ -9,7 +9,7 @@ import { NO, YES } from '../src/logic/options.ts';
 import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/areas.ts';
 import { type OptionId, choiceMachine, pick } from '../src/machines/choice.ts';
 import { cipherMachine } from '../src/machines/cipher.ts';
-import type { CodeSymbol, LinesContent } from '../src/machines/content.ts';
+import type { CodeSymbol, LinesContent, Slot } from '../src/machines/content.ts';
 import { groupsMachine } from '../src/machines/groups.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { type Rung, ladderMachine, problemWith } from '../src/machines/ladder.ts';
@@ -28,6 +28,7 @@ import { dragPath, mazeMachine, pressPath, writePath } from '../src/machines/maz
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
 import { cellsOnLine, searchMachine } from '../src/machines/search.ts';
 import { lettersOf, usedTiles } from '../src/machines/spelling.ts';
+import { chipLook, pressChip, ruleOut, tableMachine } from '../src/machines/table.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must, range } from './support/basics.ts';
@@ -340,6 +341,46 @@ describe('groups', () => {
     assert.equal(first.text, 'One of the groups is “Pets”.');
     const second = must(machine.hint(after(machine, first.program)));
     assert.deepEqual(second.place, ['CAT', 'DOG']);
+  });
+});
+
+describe('tables', () => {
+  // Two houses and one category. Every value is used once.
+  const content = {
+    view: {
+      clues: [{ text: 'The first house is red.' }],
+      columns: ['1', '2'],
+      rows: [{ label: 'Color', choices: ['red', 'blue'] }],
+      once: true,
+    },
+    answer: [0, 1],
+    steps: [],
+  } as const;
+  const machine = tableMachine(content);
+  const [first, second] = [place<Slot>(0), place<Slot>(1)];
+
+  test('presses choose, rule out and clear', () => {
+    let state = machine.start;
+    const looks = range(3).map(() => {
+      state = after(machine, pressChip(state, first, 0), state);
+      return chipLook(content, state, first, 0);
+    });
+    assert.deepEqual(looks, ['chosen', 'out', 'possible']);
+  });
+
+  test('what is chosen in one house is out everywhere else', () => {
+    const state = after(machine, pressChip(machine.start, first, 0));
+    assert.deepEqual(
+      [chipLook(content, state, first, 1), chipLook(content, state, second, 0)],
+      ['out', 'out'],
+    );
+    assert.equal(chipLook(content, state, second, 1), 'possible');
+  });
+
+  test('nothing is chosen and ruled out at the same time', () => {
+    const out = after(machine, ruleOut(machine.start, first, 0));
+    assert.match(refusal(machine, [{ bank: 'choice', at: first, value: 0 }], out), /does not fit/);
+    assert.equal(machine.mistakes?.(out).length, 1, 'red is what belongs there');
   });
 });
 

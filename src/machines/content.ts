@@ -177,6 +177,21 @@ export interface GroupsContent {
 
 // ---- Reasoning ----
 
+/** A field of a table: row times width plus column. */
+export type Slot = Address<'slot'>;
+export interface TableContent {
+  readonly view: {
+    readonly clues: readonly { readonly who?: string; readonly text: string }[];
+    readonly columns: readonly string[];
+    readonly rows: readonly { readonly label: string; readonly choices: readonly string[] }[];
+    /** Every choice is used once per row. */
+    readonly once?: true;
+  };
+  /** The number of the right choice for every field. */
+  readonly answer: Table<Slot, number>;
+  readonly steps: readonly Step<Slot>[];
+}
+
 /** Text or an SVG drawing that our own code made. Never put anything else in one of these. */
 export type Markup = string;
 export type ChoiceLayout = 'text' | 'figures';
