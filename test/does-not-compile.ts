@@ -7,6 +7,10 @@
 // Next to each mistake stands the same thing done right. Otherwise a slip in this file, such as a name that does not
 // exist, would look like a success.
 import { type Cell, type Link, type Table, at } from '../src/core/address.ts';
+import { type Playing, type Solved, play } from '../src/game/session.ts';
+import type { Carry, Discs } from '../src/machines/hanoi.ts';
+import type { Journey } from '../src/machines/journey.ts';
+import type { Machine } from '../src/machines/machine.ts';
 
 export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>): void {
   at(perCell, cell);
@@ -14,4 +18,18 @@ export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>):
   at(perCell, link);
   // @ts-expect-error -- and a number that happens to be around is not one either
   at(perCell, 7);
+}
+
+// ---- Typestate: from the first move to the end ----
+
+type Tower = Journey<Discs, Carry>;
+interface Games {
+  readonly playing: Playing<Tower>;
+  readonly solved: Solved<Tower>;
+}
+
+export function games(machine: Machine<Tower, Carry, never>, { playing, solved }: Games): void {
+  play(machine, playing, []);
+  // @ts-expect-error -- nobody goes on playing a puzzle that is solved
+  play(machine, solved, []);
 }
