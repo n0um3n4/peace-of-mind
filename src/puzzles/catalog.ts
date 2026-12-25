@@ -92,6 +92,11 @@ export const FAMILIES = [
     ],
   },
   {
+    id: 'reasoning',
+    title: 'Reasoning',
+    puzzles: [{ id: 'magic-square', title: 'Magic Square', blurb: 'Every line adds up to the same total.' }],
+  },
+  {
     id: 'tiles',
     title: 'Moving pieces',
     puzzles: [
