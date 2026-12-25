@@ -2,9 +2,20 @@
 //
 // None of them knows what kind of places it is about: `countRule` counts shaded squares, bulbs, stars, sides of
 // a loop and mines alike. Which rule, over which places, with which numbers: three separate choices.
-import { type Address, at } from '../core/address.ts';
-import { type Options, NO, YES, bitOf, bitsAt, isSingle, lowestOf, upTo, valueOf } from './options.ts';
-import type { Cut, LocalRule } from './solver.ts';
+import { type Address, type Table, at } from '../core/address.ts';
+import {
+  type Bits,
+  type Options,
+  NO,
+  YES,
+  bitOf,
+  bitsAt,
+  isSingle,
+  lowestOf,
+  upTo,
+  valueOf,
+} from './options.ts';
+import type { BoardRule, Cut, LocalRule } from './solver.ts';
 
 /** Each of the values 1..n appears exactly once in these n places (a sudoku row, say). */
 export function eachOnce<A extends Address>(places: readonly A[], label: string): LocalRule<A> {
@@ -159,3 +170,36 @@ export const lessThan = <A extends Address>(small: A, large: A, text: string): L
     if (lowest !== 0) cut(large, ~(lowest | (lowest - 1)));
   },
 });
+
+/** Every place decided as `answer` stays joined through places that could still be `answer`. */
+export function allJoined<A extends Address>(
+  neighbors: Table<A, readonly A[]>,
+  places: readonly A[],
+  answer: Bits,
+  text: string,
+): BoardRule<A> {
+  const visited: Options<A> = new Int32Array(places.length);
+  let visit = 0;
+  return {
+    whole: true,
+    text,
+    broken(options) {
+      const wanted = places.filter((place) => bitsAt(options, place) === answer);
+      const start = wanted.at(-1);
+      if (start === undefined) return false;
+      visit++;
+      visited[start] = visit;
+      const stack = [start];
+      let found = 1;
+      for (let place = stack.pop(); place !== undefined; place = stack.pop()) {
+        for (const next of at(neighbors, place)) {
+          if (visited[next] === visit || (bitsAt(options, next) & answer) === 0) continue;
+          visited[next] = visit;
+          if (options[next] === answer) found++;
+          stack.push(next);
+        }
+      }
+      return found < wanted.length;
+    },
+  };
+}

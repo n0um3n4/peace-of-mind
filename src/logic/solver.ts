@@ -22,6 +22,7 @@ export type Cut<A extends Address> = (place: A, keep: Bits, why?: Reason) => voi
 
 /** A rule about a few places. */
 export interface LocalRule<A extends Address> {
+  readonly whole?: undefined;
   readonly places: readonly A[];
   readonly text: string;
   readonly prune: (options: Options<A>, cut: Cut<A>) => void;
@@ -35,7 +36,7 @@ export interface BoardRule<A extends Address> {
   readonly broken: (options: Options<A>) => boolean | string;
 }
 
-export type Rule<A extends Address> = LocalRule<A>;
+export type Rule<A extends Address> = LocalRule<A> | BoardRule<A>;
 
 /** Some places are still open: there may be several answers, or the arguments got too long. */
 export interface Stuck<A extends Address> {
@@ -88,12 +89,14 @@ type OnCut<A extends Address> = (place: A, why: Reason) => void;
 const inWords = (why: Reason): string => (typeof why === 'function' ? why() : why);
 
 export function createSolver<A extends Address>(places: readonly A[], rules: readonly Rule<A>[]): Solver<A> {
+  const local = rules.filter((rule) => rule.whole !== true);
+  const whole = rules.filter((rule) => rule.whole === true);
   const rulesAt: Table<A, number[]> = places.map(() => []);
-  rules.forEach((rule, id) => {
+  local.forEach((rule, id) => {
     for (const place of rule.places) at(rulesAt, place).push(id);
   });
-  const everyRule = rules.map((_, id) => id);
-  const waiting = new Uint8Array(rules.length);
+  const everyRule = local.map((_, id) => id);
+  const waiting = new Uint8Array(local.length);
 
   /** Apply forced moves until nothing changes. Returns null if all is well, or what went wrong. */
   function settle(
@@ -128,12 +131,16 @@ export function createSolver<A extends Address>(places: readonly A[], rules: rea
     // First in, first out, so contradictions are found by the shortest route. The queue grows as we go.
     for (const id of queue) {
       waiting[id] = 0;
-      const rule = at(rules, id);
+      const rule = at(local, id);
       text = rule.text;
       rule.prune(options, cut);
       // oxlint-disable-next-line typescript/no-unnecessary-condition -- `cut` may just have set it
       if (failed) return { why: rule.text, decided };
       if (decided > limit) return TOO_LONG;
+    }
+    for (const rule of whole) {
+      const problem = rule.broken(options);
+      if (problem !== false) return { why: problem === true ? rule.text : problem, decided };
     }
     return null;
   }
