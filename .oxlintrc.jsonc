@@ -1,0 +1,93 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise"],
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "categories": { "correctness": "error", "suspicious": "error" },
+  "rules": {
+    // ---- The types tell the truth ----
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    // Overruling the compiler is allowed, but every such place has to say why.
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/explicit-module-boundary-types": "error",
+    "typescript/method-signature-style": "error",
+    "typescript/no-deprecated": "error",
+
+    // ---- Nothing gets lost ----
+    "typescript/no-floating-promises": [
+      "error",
+      // The test runner looks after these itself.
+      {
+        "allowForKnownSafeCalls": [
+          { "from": "package", "package": "node:test", "name": ["describe", "test"] },
+        ],
+      },
+    ],
+    "typescript/no-misused-promises": "error",
+    "typescript/only-throw-error": "error",
+
+    // ---- Values do not change ----
+    "eslint/no-param-reassign": "error",
+    "eslint/no-var": "error",
+    "eslint/prefer-const": "error",
+    "unicorn/no-array-reverse": "error",
+    "unicorn/no-array-sort": "error",
+
+    // ---- Structure ----
+    "eslint/eqeqeq": "error",
+    "import/no-cycle": "error",
+    "import/no-default-export": "error",
+    "typescript/consistent-type-imports": "error",
+    // Otherwise an import that only needs types would still load the module.
+    "typescript/no-import-type-side-effects": "error",
+    "unicorn/prefer-string-replace-all": "error",
+
+    // All words in this program are plain letters from A to Z.
+    "typescript/no-misused-spread": ["error", { "allow": ["string"] }],
+    // Small functions stay next to where they are used, even if they would work somewhere else as well.
+    "unicorn/consistent-function-scoping": "off",
+    // The compiler checks this better: it knows when a `switch` covers everything (`noImplicitReturns`).
+    "typescript/consistent-return": "off",
+  },
+  "overrides": [
+    {
+      // These folders make puzzles. The same code has to give the same puzzle on every machine, on every day.
+      "files": ["src/{core,logic,drawing,data,machines,puzzles,game}/**"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          { "name": "Date", "message": "A puzzle must not depend on when it is made." },
+          { "name": "Intl", "message": "A puzzle must not depend on the language of the computer." },
+          { "name": "crypto", "message": "Use the random numbers you are given (core/random.ts)." },
+        ],
+        "eslint/no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "Use the random numbers you are given (core/random.ts).",
+          },
+          {
+            "property": "localeCompare",
+            "message": "The order would depend on the language of the computer.",
+          },
+        ],
+      },
+    },
+    {
+      // Full of mistakes on purpose, to see that the compiler finds them.
+      "files": ["test/does-not-compile.ts"],
+      "rules": {
+        "typescript/no-misused-spread": "off",
+        "typescript/no-unsafe-class-instance-assignment": "off",
+      },
+    },
+  ],
+}
