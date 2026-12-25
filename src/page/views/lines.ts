@@ -10,10 +10,12 @@ import {
   CROSSED,
   type LineBanks,
   type LineValue,
+  canShade,
   createNet,
   crossOut,
   linesMachine,
   nextLine,
+  nextShade,
 } from '../../machines/lines.ts';
 import type { Place, Put } from '../../machines/sheet.ts';
 import { type Marks, NO_MARKS, defineBoard, marksIn } from '../board.ts';
@@ -25,6 +27,8 @@ const HOW = {
   line: 'Drag from point to point to draw a line, or press where a line could go. Press again for a cross (no line here).',
   squares:
     'Drag through the squares to draw a line. Drag back along it to erase. Press an edge between two squares for a cross.',
+  shadable:
+    'Drag through the squares to draw the loop. Press the middle of a square to shade it, again to mark it as not shaded.',
 };
 
 interface Drag {
@@ -49,14 +53,18 @@ export default defineBoard(linesMachine, (root, content, desk) => {
   let drag: Drag | null = null;
 
   function draw(): void {
-    const { wrong, hinted } = marksIn(marks, 'link');
-    drawing.draw(sheet, { wrongLinks: wrong, hinted }, cursor);
+    const [links, shades] = [marksIn(marks, 'link'), marksIn(marks, 'shade')];
+    drawing.draw(sheet, { wrongLinks: links.wrong, wrongDots: shades.wrong, hinted: links.hinted }, cursor);
   }
 
   // ---- What one press changes ----
   const pressLink = (link: Link, isSecondButton = false): Put<LineBanks> => {
     const now = at(sheet.link, link);
     return { bank: 'link', at: link, value: isSecondButton ? crossOut(now) : nextLine(now, view) };
+  };
+  const pressSquare = (dot: Dot, isSecondButton = false): Put<LineBanks> => {
+    const now = at(sheet.shade, dot);
+    return { bank: 'shade', at: dot, value: isSecondButton ? crossOut(now) : nextShade(now) };
   };
 
   // ---- Pointer: a short press changes one thing, a drag draws ----
@@ -104,8 +112,11 @@ export default defineBoard(linesMachine, (root, content, desk) => {
     }
     cursor = dot ?? cursor;
     const link = nearestTo(net.links, (other) => distanceToLink(other, from));
-    if (link !== undefined && distanceToLink(link, from) < 0.45) desk.play([pressLink(link, isSecondButton)]);
-    else draw();
+    if (dot !== undefined && canShade(content, dot) && distanceTo(dot, from) < 0.3) {
+      desk.play([pressSquare(dot, isSecondButton)]);
+    } else if (link !== undefined && distanceToLink(link, from) < 0.45) {
+      desk.play([pressLink(link, isSecondButton)]);
+    } else draw();
   };
   svg.addEventListener('pointerup', letGo);
   svg.addEventListener('pointercancel', letGo);
@@ -123,7 +134,8 @@ export default defineBoard(linesMachine, (root, content, desk) => {
     });
     const words = 'text' in node ? node.text : '';
     const place = `Row ${Math.ceil(node.y) + 1}, column ${Math.ceil(node.x) + 1}`;
-    return [place, words, ...sides].filter(Boolean).join(', ');
+    const shade = at(sheet.shade, cursor) === 1 ? 'shaded' : '';
+    return [place, words, shade, ...sides].filter(Boolean).join(', ');
   }
   function moveCursor([dx, dy]: Direction, isDrawing: boolean): void {
     const { x, y } = at(nodes, cursor);
@@ -145,13 +157,15 @@ export default defineBoard(linesMachine, (root, content, desk) => {
   svg.addEventListener('keydown', (event) => {
     if (isShortcut(event)) return;
     const arrow = arrowIn(event);
-    if (!arrow) return;
-    moveCursor(arrow, event.shiftKey);
+    if (arrow) moveCursor(arrow, event.shiftKey);
+    else if ((event.key === ' ' || event.key === 'Enter') && canShade(content, cursor)) {
+      desk.play([pressSquare(cursor)]);
+    } else return;
     event.preventDefault();
     spoken.textContent = describe();
   });
 
-  const how = view.squares ? 'squares' : 'line';
+  const how = view.shadable ? 'shadable' : view.squares ? 'squares' : 'line';
   root.append(
     svg,
     spoken,

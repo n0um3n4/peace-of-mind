@@ -79,13 +79,11 @@ export interface AreasContent {
 
 export type LineCount = 0 | 1 | 2;
 export type DotLook =
-  { readonly look: 'dot' | 'white' | 'black' | 'none' } | { readonly look: 'end'; readonly text: string };
-export interface LineStep {
-  readonly bank: 'link';
-  readonly at: Link;
-  readonly value: LineCount;
-  readonly text: string;
-}
+  | { readonly look: 'dot' | 'white' | 'black' | 'none' }
+  | { readonly look: 'end' | 'clue'; readonly text: string };
+export type LineStep =
+  | { readonly bank: 'link'; readonly at: Link; readonly value: LineCount; readonly text: string }
+  | { readonly bank: 'shade'; readonly at: Dot; readonly value: 0 | 1; readonly text: string };
 
 export interface LinesContent {
   readonly view: {
@@ -96,12 +94,14 @@ export interface LinesContent {
     readonly most: 1 | 2;
     /** The dots are the centers of squares. */
     readonly squares?: true;
+    /** Squares can be shaded as well. */
+    readonly shadable?: true;
     readonly links: Table<Link, readonly [Dot, Dot]>;
     readonly nodes: Table<Dot, { readonly x: number; readonly y: number } & DotLook>;
     /** Numbers between the dots. */
     readonly texts?: readonly { readonly x: number; readonly y: number; readonly text: string }[];
   };
-  readonly answer: { readonly links: Table<Link, LineCount> };
+  readonly answer: { readonly links: Table<Link, LineCount>; readonly shaded?: Table<Dot, 0 | 1> };
   readonly steps: readonly LineStep[];
 }
 

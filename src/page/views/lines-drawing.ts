@@ -8,6 +8,7 @@ import { type Child, svgEl } from '../dom.ts';
 
 export interface LineMarks {
   readonly wrongLinks: ReadonlySet<Link>;
+  readonly wrongDots: ReadonlySet<Dot>;
   readonly hinted: Link | null;
 }
 export interface LinesDrawing {
@@ -17,7 +18,7 @@ export interface LinesDrawing {
 
 const TONES = 10;
 /** These are part of the floor. Everything else is drawn on top of the lines. */
-const UNDERNEATH: readonly string[] = ['white', 'black'];
+const UNDERNEATH: readonly string[] = ['white', 'black', 'clue'];
 
 export function createLinesDrawing(
   { view }: LinesContent,
@@ -52,6 +53,11 @@ export function createLinesDrawing(
         return [
           svgEl('circle', { class: `end tone-${toneOf(node.text)}`, cx: x, cy: y, r: 0.36 }),
           text(node, node.text, 'on-tone'),
+        ];
+      case 'clue':
+        return [
+          svgEl('rect', { class: 'clue-box', x: x - 0.46, y: y - 0.46, width: 0.92, height: 0.92 }),
+          text(node, node.text, 'small'),
         ];
       case 'none':
         return null;
@@ -92,7 +98,7 @@ export function createLinesDrawing(
   }
 
   const layer = (name: string): SVGGElement => svgEl('g', { class: name });
-  const [under, lines] = [layer('under'), layer('lines')];
+  const [shades, under, lines] = [layer('shades'), layer('under'), layer('lines')];
   const [over, focus] = [layer('over'), layer('focus')];
   const floor = (): Child => {
     const [columns, rows] = [Math.round(width - 2 * edge) + 1, Math.round(height - 2 * edge) + 1];
@@ -104,6 +110,7 @@ export function createLinesDrawing(
     return [
       svgEl('rect', { class: 'floor', ...box }),
       svgEl('path', { class: 'raster', d: raster.join('') }),
+      shades,
       under,
       svgEl('rect', { class: 'rim', ...box }),
     ];
@@ -118,7 +125,7 @@ export function createLinesDrawing(
       role: 'application',
       'aria-label': 'Puzzle board. Arrow keys move. Hold Shift with an arrow key to draw a line.',
     },
-    inSquares ? floor() : under,
+    inSquares ? floor() : [shades, under],
     lines,
     over,
     focus,
@@ -128,7 +135,18 @@ export function createLinesDrawing(
 
   return {
     svg,
-    draw(sheet, { wrongLinks, hinted }, cursor) {
+    draw(sheet, { wrongLinks, wrongDots, hinted }, cursor) {
+      fill(
+        shades,
+        dots.map((dot) => {
+          const [{ x, y }, value] = [at(nodes, dot), at(sheet.shade, dot)];
+          const wrong = wrongDots.has(dot) ? ' wrong' : '';
+          if (value === 1) {
+            return svgEl('rect', { class: `shade${wrong}`, x: x - 0.5, y: y - 0.5, width: 1, height: 1 });
+          }
+          return value === CROSSED && svgEl('circle', { class: `clear${wrong}`, cx: x, cy: y, r: 0.07 });
+        }),
+      );
       const isUnder = (dot: Dot): boolean => UNDERNEATH.includes(at(nodes, dot).look);
       fill(
         under,

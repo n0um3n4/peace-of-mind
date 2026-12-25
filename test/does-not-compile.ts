@@ -6,7 +6,7 @@
 //
 // Next to each mistake stands the same thing done right. Otherwise a slip in this file, such as a name that does not
 // exist, would look like a success.
-import { type Cell, type Link, type Table, at } from '../src/core/address.ts';
+import { type Cell, type Dot, type Link, type Table, at } from '../src/core/address.ts';
 import type { Memory } from '../src/game/memory.ts';
 import {
   type Playing,
@@ -22,6 +22,7 @@ import type { SheetMachine } from '../src/machines/answer.ts';
 import type { HanoiContent, NumbersContent } from '../src/machines/content.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
+import type { LineBanks } from '../src/machines/lines.ts';
 import { type Machine, replay } from '../src/machines/machine.ts';
 import type { NumberBanks } from '../src/machines/numbers.ts';
 import { linkTo } from '../src/page/address.ts';
@@ -105,6 +106,12 @@ export function sudokus({ start, run }: SheetMachine<NumberBanks>, cell: Cell): 
   run(start, [{ bank: 'number', at: cell, value: 'G' }]);
   // @ts-expect-error -- a sudoku has no lines
   run(start, [{ bank: 'link', at: cell, value: 1 }]);
+}
+export function loops({ start, run }: SheetMachine<LineBanks>, link: Link, dot: Dot): void {
+  run(start, [{ bank: 'link', at: link, value: 1 }]);
+  run(start, [{ bank: 'shade', at: dot, value: 1 }]);
+  // @ts-expect-error -- lines are drawn between dots, not on them
+  run(start, [{ bank: 'link', at: dot, value: 1 }]);
 }
 
 // ---- Nothing from outside is trusted ----

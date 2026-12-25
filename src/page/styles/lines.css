@@ -14,6 +14,9 @@
   fill: var(--ink);
   pointer-events: none;
 }
+.lines text.small {
+  font-size: 0.42px;
+}
 .lines text.done {
   fill: var(--soft);
   font-weight: 400;
@@ -48,6 +51,15 @@
 .lines .end {
   fill: var(--tone);
 }
+.lines .clue-box {
+  fill: var(--clue);
+}
+.lines .shade {
+  fill: var(--block);
+}
+.lines .clear {
+  fill: var(--soft);
+}
 .lines .link {
   stroke: var(--tone, var(--accent));
   stroke-width: 0.13;
@@ -63,6 +75,10 @@
 }
 .lines .wrong {
   stroke: var(--bad);
+}
+.lines .shade.wrong,
+.lines .clear.wrong {
+  fill: var(--bad);
 }
 .lines .focus > * {
   fill: none;

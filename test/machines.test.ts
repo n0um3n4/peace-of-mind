@@ -186,6 +186,10 @@ describe('lines', () => {
     assert.ok(machine.isSolved(after(machine, [draw(1, CROSSED)], drawn)));
     assert.equal(machine.mistakes?.(after(machine, [draw(0, CROSSED)])).length, 1);
   });
+
+  test('squares can only be shaded where the puzzle has any to shade', () => {
+    assert.match(refusal(machine, [{ bank: 'shade', at: dot(0), value: 1 }]), /printed/);
+  });
 });
 
 test('tower of Hanoi: 2ⁿ - 1 moves, and never a large disc on a small one', () => {
