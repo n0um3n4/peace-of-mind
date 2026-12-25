@@ -135,6 +135,28 @@ export function outline<A extends Address>(lattice: Lattice<A>, blob: Blob): Loo
   });
 }
 
+/** Nudge the loop near one link by adding or removing a tile beside it. Returns a new blob, or null. */
+export function nudgeBlob<A extends Address>(
+  lattice: Lattice<A>,
+  blob: Blob,
+  link: Link,
+  rng: Rng,
+): Blob | null {
+  const { points, tiles, ends } = lattice;
+  const [a, b] = at(ends, link);
+  const [x, y] = [points.xOf(a), points.yOf(a)];
+  const beside = b === a + 1 ? ([x, y - 1] as const) : ([x - 1, y] as const);
+  const spots = [beside, [x, y] as const]
+    .filter(([tx, ty]) => tiles.inside(tx, ty))
+    .map(([tx, ty]) => tiles.cellAt(tx, ty))
+    .filter((tile) => safeSides(tiles, blob, tile) > 0);
+  if (spots.length === 0) return null;
+  const changed: Blob = blob.slice();
+  const tile = rng.pick(spots);
+  changed[tile] = at(changed, tile) === 1 ? 0 : 1;
+  return changed;
+}
+
 /** Union-find: the standard quick way to ask "are these two already joined?" */
 export interface Joiner<A extends Address> {
   readonly reset: () => void;
