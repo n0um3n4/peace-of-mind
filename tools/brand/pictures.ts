@@ -46,6 +46,29 @@ function drawLogoWithTile(mode: 'light' | 'dark'): string {
 const LOGO = drawLogo();
 const BOARD_PICTURE = svg('0 0 100 60', drawBoard(LAMP, ON_LAMP));
 
+/** From five squares to the logo: apart, joined, with an open eye and with a closed one. */
+function drawSteps(): string {
+  const plain = colorOf('on-table-soft');
+  const squares = [
+    [0, 0],
+    [10, 0],
+    [0, 10],
+    [10, 10],
+    [0, 20],
+  ].map(([x, y]) => `<rect x="${x}.5" y="${y}.5" width="9" height="9" rx="2" fill="${plain}"/>`);
+  const steps = [
+    squares.join(''),
+    `<path fill="${plain}" d="${PIECE}"/>`,
+    drawPiece('open', plain),
+    drawPiece('closed', LAMP),
+  ];
+  return svg(
+    '0 0 170 50',
+    `<rect width="170" height="50" rx="6" fill="${TABLE}"/>`,
+    ...steps.map((step, i) => move(15 + i * 40, 10, 1, step)),
+  );
+}
+
 /** Every drawing that is kept as a file, by its place in the project. test/brand.test.ts compares the two. */
 export const DRAWINGS: ReadonlyMap<string, string> = new Map([
   ['public/icon.svg', ICON],
@@ -53,6 +76,7 @@ export const DRAWINGS: ReadonlyMap<string, string> = new Map([
   ['public/board.svg', BOARD_PICTURE],
   ['docs/brand/logo-on-light.svg', drawLogoWithTile('light')],
   ['docs/brand/logo-on-dark.svg', drawLogoWithTile('dark')],
+  ['docs/brand/steps.svg', drawSteps()],
 ]);
 
 /** The table with everything on it, as a web page, for places that only take a picture. */
