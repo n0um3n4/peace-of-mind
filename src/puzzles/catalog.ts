@@ -62,6 +62,7 @@ export const FAMILIES = [
       { id: 'minesweeper', title: 'Minesweeper', blurb: 'Find every mine by logic alone, with no guessing.' },
       { id: 'binary', title: 'Binary Puzzle', blurb: 'Zeros and ones in balance, never three in a row.' },
       { id: 'shikaku', title: 'Shikaku', blurb: 'Cut the grid into rectangles of the right size.' },
+      { id: 'dominosa', title: 'Dominosa', blurb: 'Find the hidden set of dominoes.' },
     ],
   },
   {

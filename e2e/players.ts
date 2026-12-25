@@ -86,7 +86,7 @@ const lines: Player<'lines'> = async (page, content) => {
           page,
           must(view.links[link]).map((dot) => spots[dot]),
         );
-  } else if (view.squares) {
+  } else if (view.look === 'line' && view.squares) {
     for (const walk of walksOf(content))
       await drag(
         page,

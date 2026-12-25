@@ -285,4 +285,47 @@ checkFamily('shading', {
     };
     isOnlySolution(solutions.map(inOrder), inOrder(answer));
   }),
+
+  dominosa: on('lines', ({ view: { links, nodes }, answer }) => {
+    const digitAt = (node: number): number => {
+      const dot = must(nodes[node]);
+      return dot.look === 'number' ? Number(dot.text) : assert.fail('every dot is a number');
+    };
+    /** Every place where a domino could lie, by the two numbers on it. */
+    const places = new Map<string, number[]>();
+    links.forEach(([a, b], link) => {
+      const [low, high] = [Math.min(digitAt(a), digitAt(b)), Math.max(digitAt(a), digitAt(b))];
+      places.set(`${low}-${high}`, [...(places.get(`${low}-${high}`) ?? []), link]);
+    });
+    const digits = new Set(range(nodes.length).map(digitAt)).size;
+    assert.equal(places.size, (digits * (digits + 1)) / 2, 'every domino of the set can be placed');
+    assert.equal(nodes.length, digits * (digits + 1), 'the numbers fill the box exactly');
+
+    const solutions: number[][] = [];
+    const used = new Set<number>();
+    const chosen = new Set<number>();
+    // Always place the domino with the fewest places left. Every domino once and no square twice fills the box.
+    const place = (left: readonly string[]): void => {
+      if (solutions.length > 1) return;
+      const [best] = left
+        .map((domino) => ({
+          domino,
+          free: must(places.get(domino)).filter((link) => !must(links[link]).some((node) => used.has(node))),
+        }))
+        .toSorted((a, b) => a.free.length - b.free.length);
+      if (!best) {
+        solutions.push(links.map((_, link) => (chosen.has(link) ? 1 : 0)));
+        return;
+      }
+      for (const link of best.free) {
+        for (const node of must(links[link])) used.add(node);
+        chosen.add(link);
+        place(left.filter((domino) => domino !== best.domino));
+        chosen.delete(link);
+        for (const node of must(links[link])) used.delete(node);
+      }
+    };
+    place([...places.keys()]);
+    isOnlySolution(solutions, answer.links);
+  }),
 });

@@ -25,6 +25,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   minesweeper: () => import('./shading/minesweeper.ts'),
   binary: () => import('./shading/binary.ts'),
   shikaku: () => import('./shading/shikaku.ts'),
+  dominosa: () => import('./shading/dominosa.ts'),
 
   slitherlink: () => import('./loops/slitherlink.ts'),
   masyu: () => import('./loops/masyu.ts'),
