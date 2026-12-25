@@ -30,6 +30,11 @@ export const FAMILIES = [
         title: 'Calcudoku',
         blurb: 'A Latin square where every cage is a small calculation.',
       },
+      {
+        id: 'futoshiki',
+        title: 'Futoshiki',
+        blurb: 'A Latin square with “less than” signs between squares.',
+      },
     ],
   },
   {

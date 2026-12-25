@@ -55,20 +55,29 @@ const regionBorders = (grid: Grid, regions: NonNullable<GridFrame['regions']>): 
     .join('');
 
 export function drawOverlay(view: GridFrame, grid: Grid): SVGSVGElement {
-  const { width, height } = grid;
+  const { width, height, xOf, yOf } = grid;
+  const isPlain = !view.gaps;
   const rows = range(height - 1).map((i) => `M0 ${i + 1}H${width}`);
   const columns = range(width - 1).map((i) => `M${i + 1} 0V${height}`);
   const cages = (view.cages ?? []).map((cage) =>
     svgEl('path', { class: 'cage', d: outlineOf(grid, cage, 0.07) }),
   );
+  const signs = (view.signs ?? []).map(({ small, large }) => {
+    // An arrowhead that points at the smaller number, like < and >.
+    const [x, y] = [(xOf(small) + xOf(large) + 1) / 2, (yOf(small) + yOf(large) + 1) / 2];
+    const turn = (Math.atan2(yOf(small) - yOf(large), xOf(small) - xOf(large)) * 180) / Math.PI;
+    const place = `translate(${x} ${y}) rotate(${turn})`;
+    return svgEl('path', { class: 'sign', d: 'M-.055 -.11L.055 0L-.055 .11', transform: place });
+  });
   return svgEl(
     'svg',
     { class: 'overlay', viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' },
-    svgEl('path', { class: 'raster', d: [...rows, ...columns].join('') }),
+    isPlain && svgEl('path', { class: 'raster', d: [...rows, ...columns].join('') }),
     view.diagonals &&
       svgEl('path', { class: 'diagonals', d: `M0 0L${width} ${height}M${width} 0L0 ${height}` }),
     cages,
+    signs,
     view.regions && svgEl('path', { class: 'regions', d: regionBorders(grid, view.regions) }),
-    svgEl('rect', { class: 'regions', x: 0, y: 0, width, height }),
+    isPlain && svgEl('rect', { class: 'regions', x: 0, y: 0, width, height }),
   );
 }

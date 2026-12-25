@@ -80,6 +80,14 @@ export function createGrid<A extends Address = Cell>(width: number, height = wid
   };
 }
 
+/** Every pair of side-by-side squares, once each. */
+export const touchingPairs = <A extends Address>(grid: Grid<A>): (readonly [A, A])[] =>
+  grid.cells.flatMap((a) =>
+    at(grid.sides, a)
+      .filter((b) => b > a)
+      .map((b) => [a, b] as const),
+  );
+
 /** The connected groups formed by the squares that pass `test`. */
 export function groupsOf<A extends Address>(grid: Grid<A>, test: (cell: A) => boolean): A[][] {
   const seen = new Set<A>();

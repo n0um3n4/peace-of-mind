@@ -22,7 +22,10 @@ export interface GridFrame {
   readonly tags?: Readonly<Record<number, string>>;
   /** Groups of squares with a dashed outline. */
   readonly cages?: readonly (readonly Cell[])[];
+  readonly signs?: readonly { readonly small: Cell; readonly large: Cell }[];
   readonly diagonals?: true;
+  /** Leave room between the squares. */
+  readonly gaps?: true;
 }
 
 export interface NumbersContent {

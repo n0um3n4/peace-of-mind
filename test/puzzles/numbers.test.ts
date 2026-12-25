@@ -119,4 +119,13 @@ checkFamily('numbers', {
     };
     isOnlySolution(solutionsOf(domainsOf(view), { broken }), answer);
   }),
+
+  futoshiki: on('numbers', ({ view, answer }) => {
+    const ties = must(view.signs).map(({ small, large }) => ({
+      cells: [small, large],
+      allowed: combinations(upTo(view.max), 2, ([a = 0, b = Infinity]) => a < b),
+    }));
+    const lines = linesOf(squaresOf(view), view.width);
+    isOnlySolution(solutionsWithTies(domainsOf(view), lines, ties), answer);
+  }),
 });

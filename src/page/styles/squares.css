@@ -79,6 +79,43 @@
 .notes i {
   font-style: normal;
 }
+.gaps .cell.cursor {
+  box-shadow: none;
+}
+.gaps .cell::before {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border: 1.5px solid var(--strong);
+  border-radius: 4px;
+  z-index: 0;
+}
+.gaps .cell b {
+  position: relative;
+}
+.gaps .cell.same,
+.gaps .cell.hinted,
+.gaps .cell.wrong {
+  background: transparent;
+}
+.gaps .cell.same::before {
+  background: var(--accent-soft);
+}
+.gaps .cell.hinted::before {
+  background: var(--amber-soft);
+}
+.gaps .cell.wrong::before {
+  background: var(--bad-soft);
+}
+.gaps .cell.cursor::before {
+  border-color: var(--accent);
+  border-width: 3px;
+}
+.gaps .notes {
+  width: 62%;
+  height: 62%;
+  font-size: calc(var(--cell) * 0.19);
+}
 .overlay {
   position: absolute;
   inset: 0;
@@ -105,6 +142,11 @@
   stroke-width: 0.03;
   stroke-dasharray: 0.09 0.07;
   stroke-linecap: butt;
+}
+.overlay .sign {
+  stroke: var(--ink);
+  stroke-width: 0.05;
+  stroke-linejoin: round;
 }
 .overlay .diagonals {
   stroke: var(--accent);

@@ -70,6 +70,7 @@ export default defineBoard(numbersMachine, (root, content, desk) => {
 
   const squares = createSquares({
     grid,
+    ...(view.gaps && { className: 'gaps' }),
     overlay: drawOverlay(view, grid),
     tags: view.tags,
     start: grid.cells.find(isOpen),
