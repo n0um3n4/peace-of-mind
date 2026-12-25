@@ -18,6 +18,8 @@ export default defineConfig({
     baseURL: HOME,
     actionTimeout: 10_000,
     trace: 'retain-on-failure',
+    // Storing the whole app for offline use would only slow the tests down. offline.spec.ts switches it on.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },

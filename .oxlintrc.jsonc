@@ -102,6 +102,7 @@
     },
     {
       // The generators need no rule against sending something: they are compiled without the functions of a browser.
+      // Only worker/offline.ts uses the network, to store the files of the app.
       "files": ["src/page/**", "src/worker/generate.ts"],
       "rules": {
         "eslint/no-restricted-globals": [

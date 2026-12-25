@@ -45,3 +45,9 @@ window.addEventListener('hashchange', () => {
   page.querySelector('h1')?.focus({ preventScroll: true });
 });
 route();
+
+// From the second visit on, the app also starts without a connection. See worker/offline.ts.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // Some browsers refuse this in private windows. Everything else works all the same.
+  navigator.serviceWorker.register('sw.js').catch(() => undefined);
+}
