@@ -1,4 +1,4 @@
-// One puzzle on the page: the toolbar, messages, undo and the finish.
+// One puzzle on the page: the toolbar, messages, undo, saving and the finish.
 //
 // All of this is written once, for all boards. It never looks inside a state. It only carries states and programs
 // back and forth between three parts that do not know each other:
@@ -8,7 +8,19 @@
 //   view      what it looks like         page/views/
 import { LEVELS } from '../core/level.ts';
 import { count } from '../core/text.ts';
-import { type Game, type Solved, begin, play, restart, reveal, takeHint, undo } from '../game/session.ts';
+import type { Memory } from '../game/memory.ts';
+import {
+  type Game,
+  type Solved,
+  begin,
+  play,
+  restart,
+  resume,
+  reveal,
+  save,
+  takeHint,
+  undo,
+} from '../game/session.ts';
 import type { Machine } from '../machines/machine.ts';
 import { entryOf } from '../puzzles/catalog.ts';
 import type { PuzzleCode } from '../puzzles/code.ts';
@@ -20,6 +32,8 @@ import { button, el, fillWith, isTyping } from './dom.ts';
 import type { MakePuzzle } from './maker.ts';
 
 interface Room {
+  readonly code: PuzzleCode;
+  readonly memory: Memory;
   /** Goes off when the player leaves this puzzle. */
   readonly signal: AbortSignal;
   readonly board: HTMLElement;
@@ -30,9 +44,14 @@ interface Room {
 export async function showPuzzle(
   page: HTMLElement,
   code: PuzzleCode,
-  { make, signal }: { readonly make: MakePuzzle; readonly signal: AbortSignal },
+  {
+    memory,
+    make,
+    signal,
+  }: { readonly memory: Memory; readonly make: MakePuzzle; readonly signal: AbortSignal },
 ): Promise<void> {
   document.title = `${entryOf(code.id).title} (${code.level}) · Peace of Mind`;
+  memory.setLastLevel(code.id, code.level);
 
   const { element: message, say } = createMessage();
   const board = el(
@@ -51,7 +70,7 @@ export async function showPuzzle(
     await openBoard(puzzle, (machine, mount) => {
       if (signal.aborted) return;
       fillWith(side, notesOn(puzzle));
-      startGame(machine, mount, { signal, board, tools, say });
+      startGame(machine, mount, { code, memory, signal, board, tools, say });
     });
   } catch (error) {
     if (signal.aborted) return; // the player is already somewhere else
@@ -118,9 +137,10 @@ function createMessage(): { readonly element: HTMLElement; readonly say: Room['s
 function startGame<State, Instruction, Place>(
   machine: Machine<State, Instruction, Place>,
   mount: (root: HTMLElement, desk: Desk<State, Instruction>) => View<State, Place>,
-  { signal, board, tools, say }: Room,
+  { code, memory, signal, board, tools, say }: Room,
 ): void {
-  let game: Game<State> = begin(machine);
+  const saved = memory.loadGame(code);
+  let game: Game<State> = (saved && resume(machine, saved)) ?? begin(machine);
   let marks: Marks<Place> = NO_MARKS;
 
   const isOpen = (): boolean => game.status === 'playing';
@@ -149,9 +169,13 @@ function startGame<State, Instruction, Place>(
 
   /** Every change of the game goes through here. */
   function advance(next: Game<State>, nextMarks: Marks<Place> = NO_MARKS): void {
-    if (next.status === 'solved' && isOpen()) say(praise(next), 'good');
+    if (next.status === 'solved' && isOpen()) {
+      if (!game.isOld) memory.addSolved(code, next);
+      say(praise(next), 'good');
+    }
     game = next;
     marks = nextMarks;
+    memory.saveGame(code, save(machine, game), game.status);
     draw();
   }
   function praise({ state, hints }: Solved<State>): string {
@@ -227,6 +251,9 @@ function startGame<State, Instruction, Place>(
   fillWith(board);
   const view = mount(board, desk);
   draw();
+  if (game.status === 'solved') say('You have already solved this one.', 'good');
+  else if (game.status === 'shown') say(SHOWN);
+  else if (game.state !== machine.start) say('Carrying on where you left off.');
 }
 
 async function copyLink(say: Room['say']): Promise<void> {

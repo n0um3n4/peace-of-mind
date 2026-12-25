@@ -32,10 +32,10 @@ function route(): void {
     return;
   }
   const { id, level, seed } = address;
-  const code = { id, level: level ?? 'easy', seed: seed ?? newSeed() };
+  const code = { id, level: level ?? memory.lastLevel(id), seed: seed ?? newSeed() };
   // Put the full address into the bar, so that reloading or sharing the page keeps the same puzzle.
   if (location.hash !== linkTo(code)) history.replaceState(null, '', linkTo(code));
-  void showPuzzle(page, code, { make, signal: visit.signal });
+  void showPuzzle(page, code, { memory, make, signal: visit.signal });
 }
 
 connectTheme(byId('theme'), memory);

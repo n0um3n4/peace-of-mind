@@ -1,5 +1,5 @@
 // The parts of the page that belong to no puzzle in particular, and a few finer points of play.
-import { expect, isReady, test, tool } from './fixtures.ts';
+import { expect, isReady, openPuzzle, test, tool } from './fixtures.ts';
 
 test.describe('addresses', () => {
   test('every puzzle gets a full address, and “New puzzle” gives another one', async ({ page }) => {
@@ -10,6 +10,15 @@ test.describe('addresses', () => {
     await tool(page, 'new').click();
     await expect(page).not.toHaveURL((url) => url.hash === first || !url.hash.includes('seed='));
     await isReady(page, { id: 'sudoku', level: 'easy' });
+  });
+
+  test('the level that was played last is remembered', async ({ page }) => {
+    await page.goto('#/sudoku');
+    await page.locator('.levels').getByText('hard').click();
+    await isReady(page, { id: 'sudoku', level: 'hard' });
+    await page.goto('#/');
+    await page.goto('#/sudoku');
+    await isReady(page, { id: 'sudoku', level: 'hard' });
   });
 });
 
@@ -27,4 +36,17 @@ test('light and dark: chosen once, kept for the next visit', async ({ page }) =>
   await page.reload();
   await expect(theme).toHaveText('Colors: light');
   expect(await paper()).toBe(light);
+});
+
+test('everything works where storage is switched off', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      },
+    });
+  });
+  await openPuzzle(page, { id: 'tower-of-hanoi', level: 'easy', seed: 'private' });
+  await tool(page, 'hint').click();
+  await expect(tool(page, 'undo')).toBeEnabled();
 });

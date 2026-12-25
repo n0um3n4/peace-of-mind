@@ -8,7 +8,7 @@ import { PUZZLE_IDS } from '../src/puzzles/catalog.ts';
 import { readLevel } from '../src/puzzles/code.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must } from '../test/support/basics.ts';
-import { SCREENS, expect, message, openPuzzle, test, tool } from './fixtures.ts';
+import { SCREENS, expect, isReady, message, openPuzzle, test, tool } from './fixtures.ts';
 import { playOn } from './players.ts';
 
 const wanted = process.env['LEVEL'];
@@ -38,6 +38,10 @@ for (const [i, { id, level }] of games.entries()) {
 
     await playOn(page, puzzle);
     await expect(message(page)).toHaveText(/^Solved!/);
+
+    await page.reload();
+    await isReady(page, code);
+    await expect(message(page)).toHaveText('You have already solved this one.');
 
     await tool(page, 'restart').click();
     await expect(tool(page, 'hint')).toBeEnabled();
