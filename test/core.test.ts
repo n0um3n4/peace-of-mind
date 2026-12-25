@@ -4,6 +4,7 @@ import { describe, test } from 'node:test';
 import { at } from '../src/core/address.ts';
 import { createGrid, groupsOf, randomRegions } from '../src/core/grid.ts';
 import { randomLatin } from '../src/core/latin.ts';
+import { createLattice, outline, randomBlob } from '../src/core/lattice.ts';
 import {
   fromJson,
   listOf,
@@ -116,6 +117,36 @@ describe('grids', () => {
     const { rows, columns } = createGrid(7);
     for (const line of [...rows, ...columns]) {
       assert.deepEqual(line.map((cell) => at(values, cell)).toSorted(ascending), upTo(7));
+    }
+  });
+
+  test('the outline of a blob is one closed loop', () => {
+    const lattice = createLattice(createGrid(9));
+    for (const seed of upTo(50)) {
+      const blob = randomBlob(lattice, createRng(`blob ${seed}`), { fill: 0.6, branching: 0.3 });
+      const loop = outline(lattice, blob);
+      const drawn = lattice.links.filter((link) => at(loop, link) === 1);
+      const lengths = lattice.points.cells.map(
+        (point) => at(lattice.linksAt, point).filter((link) => at(loop, link) === 1).length,
+      );
+      assert.ok(
+        lengths.every((n) => n === 0 || n === 2),
+        'no loose ends and no branches',
+      );
+      // Walk along it from any point. If everything drawn is on the way, there is only one loop.
+      const [first] = drawn;
+      assert.ok(first !== undefined);
+      let [last, point] = [first, at(lattice.ends, first)[1]];
+      let steps = 1;
+      for (;;) {
+        const next = at(lattice.linksAt, point).find((link) => link !== last && at(loop, link) === 1);
+        assert.ok(next !== undefined);
+        if (next === first) break;
+        const [a, b] = at(lattice.ends, next);
+        [last, point] = [next, a === point ? b : a];
+        steps++;
+      }
+      assert.equal(steps, drawn.length);
     }
   });
 });
