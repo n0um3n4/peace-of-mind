@@ -242,6 +242,17 @@ const element = (viewBox: string, className: string, content: string): string =>
 export const svg = (drawing: Drawing, { width = 100, height = 100, className = '' }: Box = {}): string =>
   element(`0 0 ${width} ${height}`, className, drawing.map(drawInk).join(''));
 
+export interface Label {
+  readonly at: Point;
+  readonly text: string;
+}
+/** A drawing with letters written on it, and a margin all round so that they fit. */
+export const letteredSvg = (drawing: Drawing, labels: readonly Label[]): string => {
+  const letters = labels.map(
+    ({ at: [x, y], text }) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${text}</text>`,
+  );
+  return element('-6 -6 112 112', 'lettered', [...drawing.map(drawInk), ...letters].join(''));
+};
 export const draw = (figure: Figure): string => svg(inkOf(figure));
 
 /** Several pictures in a row or grid, with '?' standing for the missing one. */

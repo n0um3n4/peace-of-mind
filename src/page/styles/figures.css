@@ -21,6 +21,10 @@
 .stage > .figure.text {
   width: min(100%, 340px);
 }
+.stage > .figure.lettered {
+  width: min(100%, 370px);
+  stroke-width: 1.4;
+}
 .stage > .figure.rebus {
   width: min(100%, 360px);
 }
@@ -73,6 +77,16 @@
 .figure.die,
 .options .figure {
   stroke-width: 2;
+}
+.lettered text {
+  font-size: 5.2px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--accent);
+  stroke: var(--card);
+  stroke-width: 1.6;
+  paint-order: stroke;
 }
 .rebus text {
   fill: currentColor;
