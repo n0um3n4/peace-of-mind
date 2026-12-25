@@ -3,11 +3,13 @@
 // What all machines have in common is tested in support/laws.ts, with real puzzles.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import type { Cell } from '../src/core/address.ts';
+import type { Cell, Dot, Link } from '../src/core/address.ts';
 import { createGrid } from '../src/core/grid.ts';
 import { NO, YES } from '../src/logic/options.ts';
 import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/areas.ts';
+import type { LinesContent } from '../src/machines/content.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
+import { CROSSED, type LineValue, crossOut, linesMachine, nextLine } from '../src/machines/lines.ts';
 import { replay } from '../src/machines/machine.ts';
 import {
   EMPTY,
@@ -148,6 +150,41 @@ describe('areas', () => {
     const upsideDown = { bank: 'area', at: bottomRight, value: topLeft } as const;
     assert.match(refusal(machine, [everything, oneSquare]), /does not fit/);
     assert.match(refusal(machine, [upsideDown]), /does not fit/);
+  });
+});
+
+describe('lines', () => {
+  // Three dots in a row, and a line belongs between the first two.
+  const dot = place<Dot>;
+  const view: LinesContent['view'] = {
+    width: 3,
+    height: 1,
+    look: 'line',
+    most: 1,
+    links: [
+      [dot(0), dot(1)],
+      [dot(1), dot(2)],
+    ],
+    nodes: [0, 1, 2].map((x) => ({ x, y: 0, look: 'dot' }) as const),
+  };
+  const machine = linesMachine({ view, answer: { links: [1, 0] }, steps: [] });
+  const draw = (n: number, value: LineValue) => ({ bank: 'link', at: place<Link>(n), value }) as const;
+
+  test('presses draw, cross out and clear, and bridges are counted up', () => {
+    const presses = (look: 'line' | 'bridge', most: 1 | 2): LineValue[] => {
+      let value: LineValue = 0;
+      return range(3).map(() => (value = nextLine(value, { ...view, look, most })));
+    };
+    assert.deepEqual(presses('line', 1), [1, CROSSED, 0]);
+    assert.deepEqual(presses('bridge', 2), [1, 2, 0]);
+    assert.deepEqual([crossOut(1), crossOut(CROSSED)], [CROSSED, 0]);
+  });
+
+  test('a cross is right where no line belongs, and wrong where one does', () => {
+    const drawn = after(machine, [draw(0, 1)]);
+    assert.ok(machine.isSolved(drawn));
+    assert.ok(machine.isSolved(after(machine, [draw(1, CROSSED)], drawn)));
+    assert.equal(machine.mistakes?.(after(machine, [draw(0, CROSSED)])).length, 1);
   });
 });
 

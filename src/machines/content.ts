@@ -5,7 +5,7 @@
 //   view     everything the player may see
 //   answer   the solution, where there is one (with moving pieces any way to the goal will do, so those have none)
 //   steps    the hints, in the order in which the puzzle can be worked out
-import type { Cell, Table } from '../core/address.ts';
+import type { Cell, Dot, Link, Table } from '../core/address.ts';
 import type { Step } from '../logic/proof.ts';
 
 // ---- Grids ----
@@ -73,6 +73,35 @@ export interface AreasContent {
   /** The number of the rectangle that covers each square. */
   readonly answer: Table<Cell, number>;
   readonly steps: readonly Step<Cell>[];
+}
+
+// ---- Lines between dots ----
+
+export type LineCount = 0 | 1 | 2;
+export interface DotLook {
+  readonly look: 'dot';
+}
+export interface LineStep {
+  readonly bank: 'link';
+  readonly at: Link;
+  readonly value: LineCount;
+  readonly text: string;
+}
+
+export interface LinesContent {
+  readonly view: {
+    readonly width: number;
+    readonly height: number;
+    readonly look: 'line' | 'bridge';
+    /** How many lines fit between two dots. */
+    readonly most: 1 | 2;
+    readonly links: Table<Link, readonly [Dot, Dot]>;
+    readonly nodes: Table<Dot, { readonly x: number; readonly y: number } & DotLook>;
+    /** Numbers between the dots. */
+    readonly texts?: readonly { readonly x: number; readonly y: number; readonly text: string }[];
+  };
+  readonly answer: { readonly links: Table<Link, LineCount> };
+  readonly steps: readonly LineStep[];
 }
 
 // ---- Reasoning ----
