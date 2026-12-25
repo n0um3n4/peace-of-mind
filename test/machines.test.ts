@@ -8,6 +8,7 @@ import { createGrid } from '../src/core/grid.ts';
 import { NO, YES } from '../src/logic/options.ts';
 import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/areas.ts';
 import type { LinesContent } from '../src/machines/content.ts';
+import { groupsMachine } from '../src/machines/groups.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { type Rung, ladderMachine, problemWith } from '../src/machines/ladder.ts';
 import { CROSSED, type LineValue, crossOut, linesMachine, nextLine } from '../src/machines/lines.ts';
@@ -292,6 +293,39 @@ describe('word ladder', () => {
     const hint = must(machine.hint(after(machine, [write(1, 'BOLD')])));
     assert.ok(hint.isMistake);
     assert.equal(hint.text, 'There is no way from BOLD to WARM in 3 steps. Change BOLD first.');
+  });
+});
+
+describe('groups', () => {
+  const groups = {
+    Pets: ['CAT', 'DOG', 'HEN'],
+    Metals: ['TIN', 'ZINC', 'GOLD'],
+    Trees: ['OAK', 'ELM', 'FIR'],
+  };
+  const machine = groupsMachine({
+    view: { size: 3, words: Object.values(groups).flat() },
+    answer: Object.entries(groups).map(([name, words]) => ({ name, words })),
+  });
+
+  test('a near miss is still a miss, but the player hears about it', () => {
+    const near = machine.run(machine.start, [{ guess: ['CAT', 'DOG', 'TIN'] }]);
+    assert.ok(near.ok);
+    assert.match(must(near.remark), /^So close/);
+    assert.equal(near.state.position.misses, 1);
+    assert.equal(refusal(machine, [{ guess: ['CAT', 'CAT', 'DOG'] }]), 'Choose 3 words first.');
+  });
+
+  test('the last group is what is left over', () => {
+    const state = after(machine, [{ guess: groups.Trees }, { guess: groups.Pets }]);
+    assert.deepEqual(state.position.found, ['Trees', 'Pets', 'Metals']);
+    assert.ok(machine.isSolved(state));
+  });
+
+  test('the first hint tells the name of a group, the second one two of its words', () => {
+    const first = must(machine.hint(machine.start));
+    assert.equal(first.text, 'One of the groups is “Pets”.');
+    const second = must(machine.hint(after(machine, first.program)));
+    assert.deepEqual(second.place, ['CAT', 'DOG']);
   });
 });
 

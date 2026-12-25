@@ -139,6 +139,14 @@ export interface LadderContent {
   readonly view: { readonly rungs: readonly (string | null)[] };
   readonly answer: readonly string[];
 }
+export interface WordGroup {
+  readonly name: string;
+  readonly words: readonly string[];
+}
+export interface GroupsContent {
+  readonly view: { readonly words: readonly string[]; readonly size: number };
+  readonly answer: readonly WordGroup[];
+}
 
 // ---- Reasoning ----
 
