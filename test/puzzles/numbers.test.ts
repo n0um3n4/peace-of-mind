@@ -128,4 +128,17 @@ checkFamily('numbers', {
     const lines = linesOf(squaresOf(view), view.width);
     isOnlySolution(solutionsWithTies(domainsOf(view), lines, ties), answer);
   }),
+
+  suguru: on('numbers', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const regions = must(view.regions);
+    const mates = grid.list.map((i) => grid.list.filter((j) => regions[j] === regions[i]));
+    // A region of four squares holds the numbers 1 to 4.
+    const domains = domainsOf(view).map((domain, i) =>
+      domain.filter((value) => value <= must(mates[i]).length),
+    );
+    const broken = (values: Values, i: number): boolean =>
+      repeats(values, i, [...must(mates[i]), ...grid.around(i)]);
+    isOnlySolution(solutionsOf(domains, { broken }), answer);
+  }),
 });

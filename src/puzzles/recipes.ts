@@ -11,6 +11,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   'killer-sudoku': () => import('./numbers/killer-sudoku.ts'),
   calcudoku: () => import('./numbers/calcudoku.ts'),
   futoshiki: () => import('./numbers/futoshiki.ts'),
+  suguru: () => import('./numbers/suguru.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),
 };

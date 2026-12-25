@@ -37,6 +37,17 @@ export function eachOnce<A extends Address>(places: readonly A[], label: string)
   };
 }
 
+/** No value repeats in these places, but not every value has to appear. */
+export const noRepeat = <A extends Address>(
+  places: readonly A[],
+  text: string,
+  why: (used: number) => string = () => text,
+): LocalRule<A> => ({
+  places,
+  text,
+  prune: (options, cut) => crossOutUsed(places, options, cut, why),
+});
+
 /** A value that is settled in one place is out of the question for the others. */
 function crossOutUsed<A extends Address>(
   places: readonly A[],

@@ -51,9 +51,15 @@ export const IMPOSSIBLE: Impossible = { status: 'impossible' };
 
 export type Verdict<A extends Address> = Proof<A> | Stuck<A> | Impossible;
 
-export interface SolveSettings {
+export interface SolveSettings<A extends Address> {
   /** The longest what-if argument allowed; 0 means forced moves only. This is the difficulty dial. */
   readonly chain?: number;
+  /**
+   * The engine reports what it finds out, so a place with one option from the start is never mentioned.
+   * Usually that is right: it is a printed clue. But if the player has to fill it in, hints would run dry
+   * just before the end. For such a place this returns the reason, which then becomes one of the first steps.
+   */
+  readonly obvious?: (place: A) => string | null;
 }
 
 export interface BuildSettings {
@@ -61,7 +67,7 @@ export interface BuildSettings {
 }
 
 export interface Solver<A extends Address> {
-  readonly solve: (start: Table<A, Bits>, settings?: SolveSettings) => Verdict<A>;
+  readonly solve: (start: Table<A, Bits>, settings?: SolveSettings<A>) => Verdict<A>;
   /**
    * Run the engine as a builder: fill the board at random while obeying every rule. This is how answers are
    * made for puzzles whose rules random filling would almost never satisfy. Null when the budget runs out.
@@ -189,13 +195,16 @@ export function createSolver<A extends Address>(places: readonly A[], rules: rea
     return options;
   }
 
-  function solve(start: Table<A, Bits>, { chain = Infinity }: SolveSettings = {}): Verdict<A> {
+  function solve(start: Table<A, Bits>, { chain = Infinity, obvious }: SolveSettings<A> = {}): Verdict<A> {
     const options = deduce(start, chain > 0 ? [chain] : [], null);
     if (!options) return IMPOSSIBLE;
     const unclear = places.filter((place) => !isSingle(bitsAt(options, place)));
     if (unclear.length > 0) return { status: 'stuck', options, unclear };
     return prove<A>(Array.from(options, valueOf), () => {
-      const found: Finding<A>[] = [];
+      const found: Finding<A>[] = places.flatMap((place) => {
+        const why = isSingle(at(start, place)) ? obvious?.(place) : null;
+        return why ? [{ place, value: valueOf(at(start, place)), why }] : [];
+      });
       // Tell it with short arguments before long ones. The last resort is deliberately not capped at `chain`:
       // which arguments fit under a cap depends on the order they are tried in, so this telling could get
       // stuck on a puzzle that the first pass finished.

@@ -38,7 +38,11 @@ export default defineBoard(numbersMachine, (root, content, desk) => {
     // Light up every copy of the number under the cursor: the eye finds the gaps by itself.
     const cursor = squares.cursor();
     const isSame = value !== null && hasNotes && cell !== cursor && value === numberIn(cursor);
-    const classes = [isOpen(cell) ? 'free' : 'fixed', isSame && 'same'];
+    const classes = [
+      isOpen(cell) ? 'free' : 'fixed',
+      view.tint && `tint-${(view.regions?.[cell] ?? 0) % 6}`,
+      isSame && 'same',
+    ];
     const className = classes.filter(Boolean).join(' ');
     if (value !== null) {
       return { markup: `<b>${value}</b>`, className, label: `${value}${isOpen(cell) ? '' : ', given'}` };
