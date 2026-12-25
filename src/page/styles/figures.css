@@ -7,6 +7,27 @@
 .stage {
   margin-bottom: 1.3rem;
 }
+.stage > .figure {
+  display: block;
+  width: min(100%, 200px);
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+.solid {
+  fill: currentColor;
+}
 .terms {
   display: flex;
   flex-wrap: wrap;
