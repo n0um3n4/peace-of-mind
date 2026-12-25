@@ -6,6 +6,11 @@
 before you see it: it has exactly one solution, and you can find it without guessing. (Where many ways lead to the goal,
 as with sliding tiles, it is certain that there is one.)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/boards-dark.png">
+  <img src="docs/boards-light.png" alt="Eight of the puzzles, some solved and some half done: Killer Sudoku, Number Link, Nonogram, Tangram, Word Search, Bridges, Star Battle and Slitherlink">
+</picture>
+
 - **Nothing to sign in to, nothing sent.** There is no server behind the page, and it never connects to any other place.
   Your progress stays in your browser.
 - **Works offline** after the first visit, and can be installed like an app.
