@@ -6,6 +6,8 @@ the curious: what the parts are, and which ideas hold them together.
 - [The program in one picture](#the-program-in-one-picture)
 - [Idea 1: typestate](#idea-1-typestate)
 - [Idea 2: an orthogonal instruction set](#idea-2-an-orthogonal-instruction-set)
+- [From a code to a puzzle](#from-a-code-to-a-puzzle)
+- [Everything without a server](#everything-without-a-server)
 
 ## The program in one picture
 
@@ -191,3 +193,50 @@ every board draws itself in its own way, because that is where they really are d
 The way of thinking turns up in smaller places too. Memory has one way to read and one way to write, for every drawer
 (`src/game/memory.ts`). And in `src/page/styles/colors.css`, every ink can be read on every surface, so whoever styles a
 board can choose the two independently.
+
+## From a code to a puzzle
+
+**The same code gives the same puzzle, on every machine.** Links, saved games and repeatable tests all depend on that. It
+takes some care:
+
+- All randomness comes from one generator of random numbers that starts from the code (`src/core/random.ts`).
+- Browsers do not agree on the last digit of `Math.cos` and its relatives. That digit can tip a choice, so generators
+  use versions that round it away (`src/core/steady.ts`).
+- Nothing may depend on the clock, the language or the speed of the computer. A generator that gives up counts its
+  attempts, never the time.
+
+The compiler and the linter know these rules, so breaking one by accident is hard. `test/golden.json` keeps a
+fingerprint of one puzzle for every kind and level, and the browser tests compare what Node, Chromium, Firefox and
+WebKit make of the same code, byte by byte.
+
+**How the solver thinks** (`src/logic/solver.ts`). For every place it keeps the set of values that are still possible. A
+rule looks at a few places and crosses out what can no longer be true. When a place has one value left, that is a step,
+and the rule that did it is the explanation. If the rules alone get no further, the solver may ask “suppose this were
+true”, follow the consequences for a few steps, and cross the value out if they lead to a contradiction. How many steps it
+may follow is called `chain`, and that is the dial for the difficulty.
+
+If the solver reaches the end like this, two things are certain at once. Nobody has to guess, because every step had a
+reason. And there is only one solution, because everything else has been crossed out.
+
+**Three ways to a good puzzle** (`src/logic/craft.ts`). `strip` starts with too many clues and takes away what is not
+needed. `reveal` starts with too few and adds some. `repair` changes a small part of the answer where the solver got
+stuck. Each of them hands back the clues _together with_ the proof about them, so the two cannot get mixed up.
+
+## Everything without a server
+
+| What is needed                     | What the browser offers   | Why this one                                                                                                                      |
+| ---------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| building a puzzle without freezing | a worker                  | hard ones take up to a second. If you leave early, the worker is stopped                                                          |
+| one address for every puzzle       | the part after `#`        | a file server knows files, not puzzles. Browsers keep this part to themselves, so any server will do                              |
+| remembering your games             | `localStorage`            | it is little text, and it is needed at once. IndexedDB is made for much more, and would make every reader wait                    |
+| starting without a connection      | a service worker          | it stores every file of the app at the first visit. Each version gets a store of its own, so a page never mixes two of them       |
+| making sure that nothing is sent   | a content security policy | a list of what the page may load, enforced by the browser. If a mistake ever made the page connect elsewhere, it would be refused |
+
+The last row has a gap that is easy to miss. The policy is a line in the page, so it binds the page, but not the workers
+behind it. Those obey the headers that come with their own files, and GitHub Pages does not let us add any. So here the
+tools have to be strict instead. The generators are compiled without the functions of a browser, so for them there is no
+`fetch`. The linter forbids it in the page and in the worker that runs the generators. And a test makes sure that no file
+contains the address of another computer.
+
+Storage is outside our control. It can be full, damaged, switched off, or shared with other pages of the same address. So
+whatever comes out of it is read with care, and if nothing can be stored, the page works all the same and only forgets.
