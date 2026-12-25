@@ -14,7 +14,7 @@ const card = (link: string, title: string, about: string, note: Child = null): H
 const cards = (list: readonly HTMLElement[]): HTMLElement => el('div', { class: 'cards' }, list);
 
 export function showShelf(page: HTMLElement, memory: Memory): void {
-  document.title = `Peace of Mind · ${PUZZLE_IDS.length} kinds of logic puzzle`;
+  document.title = 'Peace of Mind';
 
   // Drawn from the date, one per level, so everybody gets the same three.
   const seed = seedOfTheDay(new Date());
