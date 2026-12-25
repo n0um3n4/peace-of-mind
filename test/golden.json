@@ -34,6 +34,7 @@
   "grouping": ["78e1b301d8ff", "453a9d8e83eb", "e790d3338a78"],
   "number-series": ["586403ba0232", "496cf5a9e8fb", "db22b0938b6c"],
   "wrong-number": ["0f69f0a002b8", "c3fe24bb5cdf", "2dbe7435ee30"],
+  "letter-series": ["ca0ca320a487", "86a5669b4233", "2eee3d34064f"],
   "magic-square": ["605ef27288a2", "bb83e2cc3836", "e93d4d9f0cf9"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

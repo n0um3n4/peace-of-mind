@@ -45,6 +45,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
 
   'number-series': () => import('./reasoning/number-series.ts'),
   'wrong-number': () => import('./reasoning/wrong-number.ts'),
+  'letter-series': () => import('./reasoning/letter-series.ts'),
   'magic-square': () => import('./reasoning/magic-square.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),

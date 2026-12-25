@@ -135,6 +135,30 @@ checkFamily('reasoning', {
     assert.ok(!isMendable, 'only one number can be to blame');
   }),
 
+  'letter-series': on('choice', ({ view, answer, explain }) => {
+    const shown = termsIn(view.stage);
+    const [rule = ''] = explain;
+    const steps = [...rule.matchAll(/(?:moves )?(\d+) (forward|back)|stays the same/g)].map(
+      ([, n = 0, way]) => Number(n) * (way === 'back' ? -1 : 1),
+    );
+    const [first = 0, second = 0] =
+      /^The jumps grow: (.*) and so on\.$/.exec(rule)?.[1]?.split(', ').map(Number) ?? [];
+    /** How far the letter at this place jumps in step `i`. */
+    const jump = (place: number, i: number): number => {
+      if (first !== 0) return first + (second - first) * i;
+      return must(steps[/take turns/.test(rule) ? i % 2 : place]);
+    };
+    const list = [must(shown[0])];
+    while (list.length <= shown.length) {
+      const move = (letter: string, place: number): string => {
+        const next = letter.charCodeAt(0) - 65 + jump(place, list.length - 1);
+        return String.fromCharCode(65 + ((next + 4 * 26) % 26));
+      };
+      list.push(Array.from(must(list.at(-1)), move).join(''));
+    }
+    assert.deepEqual(list, [...shown, must(view.options[answer]).html], rule);
+  }),
+
   'magic-square': on('numbers', ({ view, answer }) => {
     const n = view.width;
     const squares = range(n * n);
