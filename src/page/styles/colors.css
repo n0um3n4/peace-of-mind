@@ -10,6 +10,7 @@
 
   /* The table on which everything lies, and the lamp above it. They are the same by day and by night. */
   --table: light-dark(#0f4a3b, #0f4a3b);
+  --table-line: light-dark(#3a7462, #3a7462);
   --on-table: light-dark(#f7faf5, #f7faf5);
   --on-table-soft: light-dark(#bcd8cb, #bcd8cb);
   --lamp: light-dark(#ffc83d, #ffc83d);

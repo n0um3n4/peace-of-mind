@@ -62,29 +62,35 @@ button:disabled {
   outline-offset: 2px;
 }
 
+/* The table. It reaches across the whole window, and what lies on it is as wide as the rest of the page. */
 .top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0.8rem 1rem;
+  padding: 0.8rem max(1rem, calc((100% - 1200px) / 2 + 1rem));
+  background: var(--table);
+  color: var(--on-table);
+  /* With the high contrast colors of the system, the name would be white on white. This keeps the green. */
+  forced-color-adjust: none;
 }
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-weight: 700;
-  font-size: 1.1rem;
-  text-decoration: none;
+.top :focus-visible {
+  outline-color: var(--lamp);
 }
-.mark {
-  width: 1.3rem;
-  height: 1.3rem;
-  border-radius: 4px;
-  background: conic-gradient(var(--accent) 25%, var(--amber) 0 50%, var(--accent) 0 75%, transparent 0);
-  box-shadow: inset 0 0 0 2px var(--accent);
+.brand img {
+  display: block;
+  /* On the narrowest phones, it leaves the button beside it as much room as that needs. */
+  width: clamp(8rem, 100vw - 11.75rem, 193px);
+  height: auto;
+}
+#theme {
+  border-color: var(--table-line);
+  background: none;
+  color: var(--on-table-soft);
+  font-size: 0.85rem;
+}
+#theme:hover {
+  border-color: var(--on-table-soft);
 }
 /* The piece from the logo, on a table of its own. See src/page/piece.ts. */
 .logo-piece {
@@ -107,12 +113,11 @@ button:disabled {
 main {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0.4rem 1rem 4rem;
+  padding: 1.2rem 1rem 4rem;
 }
 .bottom {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1rem;
+  margin: 0 max(1rem, calc((100% - 1168px) / 2));
+  padding: 1rem 0;
   border-top: 1px solid var(--line);
   color: var(--soft);
   font-size: 0.85rem;

@@ -33,7 +33,7 @@ const SOLID: Readonly<Record<string, readonly string[]>> = {
   paper: ['strong'],
   ink: ['water'],
 };
-const WITHOUT_TEXT = ['line', 'raster', 'lit', 'river', 'silhouette'];
+const WITHOUT_TEXT = ['line', 'table-line', 'raster', 'lit', 'river', 'silhouette'];
 
 /** How much red, green and blue light a color is made of, from 0 to 1. */
 const lightOf = (color: string): number[] =>
