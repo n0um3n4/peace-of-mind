@@ -1,11 +1,45 @@
 // What is drawn on top of a grid, such as the thick borders of regions.
 // One unit is one square, so positions are simply column and row numbers.
-import { range } from '../../core/address.ts';
+import { type Cell, range } from '../../core/address.ts';
 import type { Grid } from '../../core/grid.ts';
 import type { GridFrame } from '../../machines/content.ts';
 import { svgEl } from '../dom.ts';
 
 const BORDER = 0.07;
+
+/**
+ * The outline of a group of squares, drawn a little inside its edge. Every side is a line of its own. At an inner
+ * corner, where both neighbors belong to the group but the diagonal one does not, lines have to reach a bit further
+ * to meet. That is what `diagonal` is for.
+ */
+function outlineOf(grid: Grid, group: readonly Cell[], inset: number): string {
+  const members = new Set(group);
+  const has = (x: number, y: number): boolean => grid.inside(x, y) && members.has(grid.cellAt(x, y));
+  const start = (near: boolean, diagonal: boolean, edge: number): number =>
+    near ? (diagonal ? edge - inset : edge) : edge + inset;
+  const end = (near: boolean, diagonal: boolean, edge: number): number =>
+    near ? (diagonal ? edge + inset : edge) : edge - inset;
+  return group
+    .flatMap((cell) => {
+      const [x, y] = [grid.xOf(cell), grid.yOf(cell)];
+      const across = ([-1, 1] as const)
+        .filter((side) => !has(x, y + side))
+        .map((side) => {
+          const from = start(has(x - 1, y), has(x - 1, y + side), x);
+          const to = end(has(x + 1, y), has(x + 1, y + side), x + 1);
+          return `M${from} ${side < 0 ? y + inset : y + 1 - inset}H${to}`;
+        });
+      const down = ([-1, 1] as const)
+        .filter((side) => !has(x + side, y))
+        .map((side) => {
+          const from = start(has(x, y - 1), has(x + side, y - 1), y);
+          const to = end(has(x, y + 1), has(x + side, y + 1), y + 1);
+          return `M${side < 0 ? x + inset : x + 1 - inset} ${from}V${to}`;
+        });
+      return [...across, ...down];
+    })
+    .join('');
+}
 
 const regionBorders = (grid: Grid, regions: NonNullable<GridFrame['regions']>): string =>
   grid.cells
@@ -24,12 +58,16 @@ export function drawOverlay(view: GridFrame, grid: Grid): SVGSVGElement {
   const { width, height } = grid;
   const rows = range(height - 1).map((i) => `M0 ${i + 1}H${width}`);
   const columns = range(width - 1).map((i) => `M${i + 1} 0V${height}`);
+  const cages = (view.cages ?? []).map((cage) =>
+    svgEl('path', { class: 'cage', d: outlineOf(grid, cage, 0.07) }),
+  );
   return svgEl(
     'svg',
     { class: 'overlay', viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' },
     svgEl('path', { class: 'raster', d: [...rows, ...columns].join('') }),
     view.diagonals &&
       svgEl('path', { class: 'diagonals', d: `M0 0L${width} ${height}M${width} 0L0 ${height}` }),
+    cages,
     view.regions && svgEl('path', { class: 'regions', d: regionBorders(grid, view.regions) }),
     svgEl('rect', { class: 'regions', x: 0, y: 0, width, height }),
   );

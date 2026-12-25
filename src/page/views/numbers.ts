@@ -71,6 +71,7 @@ export default defineBoard(numbersMachine, (root, content, desk) => {
   const squares = createSquares({
     grid,
     overlay: drawOverlay(view, grid),
+    tags: view.tags,
     start: grid.cells.find(isOpen),
     look,
     press: () => undefined, // choosing a square is all that a press does

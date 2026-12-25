@@ -18,6 +18,10 @@ export interface GridFrame {
   readonly given?: Table<Cell, string | null>;
   /** Which region each square belongs to; drawn as thick borders. */
   readonly regions?: Table<Cell, number>;
+  /** Small text in the corner of a square: what a cage adds up to. */
+  readonly tags?: Readonly<Record<number, string>>;
+  /** Groups of squares with a dashed outline. */
+  readonly cages?: readonly (readonly Cell[])[];
   readonly diagonals?: true;
 }
 

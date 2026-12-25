@@ -20,6 +20,8 @@ export interface SquareOptions {
   readonly className?: string;
   /** Lines and signs that go on top of the squares. */
   readonly overlay?: Node;
+  /** Small texts in the corners of some squares. */
+  readonly tags?: Readonly<Record<number, string>> | undefined;
   /** Where the cursor is at first. */
   readonly start?: Cell | undefined;
   readonly look: (cell: Cell) => SquareLook;
@@ -37,7 +39,7 @@ export interface Squares {
 }
 
 export function createSquares(options: SquareOptions): Squares {
-  const { grid, className = '', overlay, look, press, key, moved } = options;
+  const { grid, className = '', overlay, tags, look, press, key, moved } = options;
   const buttons = grid.cells.map((cell) =>
     el('button', { type: 'button', class: 'cell', 'data-cell': cell, tabindex: -1 }),
   );
@@ -57,12 +59,14 @@ export function createSquares(options: SquareOptions): Squares {
     marks = next;
     for (const cell of grid.cells) {
       const square = at(buttons, cell);
-      const { markup = '', className: own = '', label = '' } = look(cell);
+      const { markup: inside = '', className: own = '', label = '' } = look(cell);
+      const tag = tags?.[cell];
+      const markup = tag === undefined ? inside : `<small>${tag}</small>${inside}`;
       const classes = ['cell', own, cell === cursor && 'cursor', marks.wrong.has(cell) && 'wrong'];
       square.className = [...classes, cell === marks.hinted && 'hinted'].filter(Boolean).join(' ');
       if (drawn[cell] !== markup) square.replaceChildren(fromMarkup(markup));
       drawn[cell] = markup;
-      square.ariaLabel = `${placeName(grid, cell)}: ${label || 'empty'}`;
+      square.ariaLabel = `${placeName(grid, cell)}: ${label || 'empty'}${tag === undefined ? '' : `, marked ${tag}`}`;
       square.tabIndex = cell === cursor ? 0 : -1;
     }
   }
