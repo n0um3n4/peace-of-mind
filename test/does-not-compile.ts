@@ -16,10 +16,13 @@ import {
   reveal,
   takeHint,
 } from '../src/game/session.ts';
+import type { HanoiContent } from '../src/machines/content.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import { type Machine, replay } from '../src/machines/machine.ts';
 import { linkTo } from '../src/page/address.ts';
+import type { Fair } from '../src/puzzles/fair.ts';
+import { definePuzzle } from '../src/puzzles/recipe.ts';
 
 export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>): void {
   at(perCell, cell);
@@ -27,6 +30,15 @@ export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>):
   at(perCell, link);
   // @ts-expect-error -- and a number that happens to be around is not one either
   at(perCell, 7);
+}
+
+// ---- Typestate: from clues to a fair puzzle ----
+
+export function recipes(unchecked: HanoiContent, checked: Fair<HanoiContent>): void {
+  const about = { board: 'hanoi', levels: { easy: 1, medium: 2, hard: 3 }, rules: [], made: '' } as const;
+  definePuzzle({ ...about, generate: () => checked });
+  // @ts-expect-error -- so a generator that skips the check cannot be published
+  definePuzzle({ ...about, generate: () => unchecked });
 }
 
 // ---- Typestate: from the first move to the end ----

@@ -1,0 +1,31 @@
+// The gates, one so far.
+//
+// `Fair` is a mark that a puzzle gets for passing a check, and the functions in this file are the only ones
+// that give it out. A generator has to return something `Fair`, so there is no way to publish a puzzle that
+// nobody has checked: leave the check out and it does not compile.
+//
+//   playable     the program's own solution, played move by move on the real board, solves it
+import type { Machine } from '../machines/machine.ts';
+
+/**
+ * The mark itself. It exists only while compiling, because a puzzle has to stay plain data: it travels from the
+ * worker to the page. Its member is not public, so nobody can write a `Fair` puzzle down, and a changed copy
+ * (`{ ...puzzle, answer: 7 }`) is not `Fair` any more.
+ */
+declare class Checked {
+  protected readonly isChecked: true;
+}
+export type Fair<Content> = Content & Checked;
+
+/** Private on purpose: only the gates below may use it. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this is what declares a puzzle fair
+const stamp = <Content>(content: Content): Fair<Content> => content as Fair<Content>;
+
+/** For puzzles where any way to the goal will do. */
+export function playable<State, Instruction, Place, Content>(
+  machine: Machine<State, Instruction, Place>,
+  content: Content,
+): Fair<Content> | null {
+  const end = machine.run(machine.start, machine.finish(machine.start));
+  return end.ok && machine.isSolved(end.state) ? stamp(content) : null;
+}

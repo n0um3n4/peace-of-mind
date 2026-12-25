@@ -18,3 +18,9 @@ export interface HanoiContent {
     readonly best: number;
   };
 }
+
+/** Every board, and what it needs. */
+export interface Contents {
+  readonly hanoi: HanoiContent;
+}
+export type BoardName = keyof Contents;
