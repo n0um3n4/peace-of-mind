@@ -1,6 +1,88 @@
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+  margin-bottom: 0.8rem;
+}
+.levels {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.levels a {
+  padding: 0.35rem 0.8rem;
+  text-decoration: none;
+  background: var(--card);
+  text-transform: capitalize;
+}
+.levels a + a {
+  border-left: 1px solid var(--line);
+}
+.levels a[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tool {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  text-decoration: none;
+}
+.tool:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.tool:disabled {
+  opacity: 0.45;
+}
+.tool.main {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
 .message {
   min-height: 2.6rem;
   margin: 0.5rem 0;
   padding: 0.5rem 0;
   max-width: 60rem;
+}
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 2rem;
+  align-items: start;
+}
+aside details {
+  border-top: 1px solid var(--line);
+  padding: 0.7rem 0;
+}
+aside summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+aside ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+}
+aside li {
+  margin-bottom: 0.35rem;
+}
+aside p {
+  margin-top: 0.5rem;
+}
+.seed {
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+.board {
+  min-width: 0;
+}
+@media (max-width: 820px) {
+  .beside,
+  .beside.wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
 }
