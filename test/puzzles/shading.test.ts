@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import type { MarksContent } from '../../src/machines/content.ts';
-import { must, range } from '../support/basics.ts';
+import { must, range, sum } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
-import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
+import { type Values, isOnlySolution, solutionsOf, solutionsWithTies } from '../support/search.ts';
 import { squaresOf } from '../support/squares.ts';
 
 const CLEAR = 1;
@@ -37,7 +37,35 @@ function hasOnlyAnswer(
   );
 }
 
+/** Every way to put runs of these lengths into a row, with at least one clear square in between. */
+function runsIn(length: number, [run, ...rest]: readonly number[]): number[][] {
+  if (run === undefined || run === 0) return [range(length).map(() => CLEAR)];
+  const later = sum(rest) + rest.length;
+  return range(length - run - later + 1).flatMap((start) => {
+    const head = [
+      ...range(start).map(() => CLEAR),
+      ...range(run).map(() => FULL),
+      ...(rest.length > 0 ? [CLEAR] : []),
+    ];
+    return runsIn(length - head.length, rest).map((tail) => [...head, ...tail]);
+  });
+}
+
 checkFamily('shading', {
+  nonogram: on('marks', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const { rows, columns } = must(view.outside);
+    const ties = [
+      ...rows.map((runs, y) => ({
+        cells: grid.row(y * view.width),
+        allowed: runsIn(view.width, runs),
+      })),
+      ...columns.map((runs, x) => ({ cells: grid.column(x), allowed: runsIn(view.height, runs) })),
+    ];
+    const domains = grid.list.map(() => [CLEAR, FULL]);
+    isOnlySolution(solutionsWithTies(domains, [], ties), answer);
+  }),
+
   minesweeper: on('marks', ({ view, answer }) => {
     const grid = squaresOf(view);
     const given = must(view.given);
