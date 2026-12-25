@@ -1,3 +1,36 @@
+.word-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+  max-width: 38rem;
+}
+.word-tile {
+  min-height: 3.6rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-size: clamp(0.78rem, 2.6vw, 1rem);
+}
+.word-tile.picked {
+  background: var(--strong);
+  color: var(--paper);
+}
+.found-groups {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+  max-width: 38rem;
+}
+.found-group {
+  display: grid;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  background: var(--tone);
+  color: var(--on-tone);
+}
 .board > .row-of-tools {
   margin-top: 0.9rem;
 }
