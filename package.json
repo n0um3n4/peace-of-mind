@@ -1,6 +1,6 @@
 {
   "name": "peace-of-mind",
-  "version": "0.0.0",
+  "version": "2.0.0",
   "description": "63 kinds of logic puzzle, generated and proven fair in your browser. No server, no accounts, no tracking.",
   "private": true,
   "license": "Unlicense",

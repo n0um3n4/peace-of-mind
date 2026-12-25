@@ -1,7 +1,8 @@
 // The table of contents. Nothing here makes a puzzle, so the page can show the whole shelf without loading a
 // single generator.
 //
-// The ids are part of every link and every saved game.
+// The ids are part of every link and every saved game, and today's three puzzles are drawn from this list in this
+// order. So add to it, but do not rename or reorder.
 import { at } from '../core/address.ts';
 import { oneOf } from '../core/parse.ts';
 
