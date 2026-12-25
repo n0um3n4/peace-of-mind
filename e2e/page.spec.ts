@@ -22,6 +22,14 @@ test.describe('the shelf', () => {
     for (const address of today) expect('seed' in address && address.seed).toMatch(/^\d{4}-\d\d-\d\d$/);
   });
 
+  test('can be searched', async ({ page }) => {
+    await page.goto('');
+    await page.locator('#search').pressSequentially('hanoi');
+    await expect(page.locator('.family:not(.today) .card:visible b')).toHaveText(['Tower of Hanoi']);
+    await page.locator('#search').fill('no such thing');
+    await expect(page.getByText('No puzzle matches that.')).toBeVisible();
+  });
+
   test('is where broken links lead', async ({ page }) => {
     await page.goto('#/no-such-puzzle?level=easy');
     await expect(page.locator('.today')).toBeVisible();

@@ -35,3 +35,11 @@
 .today .card {
   border-left: 4px solid var(--amber);
 }
+#search {
+  width: min(100%, 22rem);
+  margin-bottom: 1.4rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
