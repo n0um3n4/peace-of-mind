@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type Address, createAddresses } from '../src/core/address.ts';
 import { createRng } from '../src/core/random.ts';
+import { strip } from '../src/logic/craft.ts';
 import { NO, UNSURE, YES, bitOf, upTo } from '../src/logic/options.ts';
 import { explain } from '../src/logic/proof.ts';
 import { eachOnce, exactly, lessThan } from '../src/logic/rules.ts';
@@ -86,5 +87,25 @@ describe('the solver', () => {
       }
     }
     assert.ok(proven > 10, `${proven} of them had one answer`);
+  });
+});
+
+describe('making a puzzle out of an answer', () => {
+  const places = spots(4);
+  const answer = [2, 4, 1, 3];
+  const { solve } = createSolver(places, [eachOnce(places, 'the row')]);
+  const prove = (shown: ReadonlySet<Spot>): Verdict<Spot> =>
+    solve(places.map((place) => (shown.has(place) ? bitOf(must(answer[place])) : upTo(4))));
+
+  test('strip leaves only clues that are needed', () => {
+    const made = must(strip(places, createRng('strip'), prove));
+    assert.equal(made.clues.size, 3, 'with three of four given, the last one follows');
+    assert.deepEqual(made.proof.answer, answer);
+    assert.equal(
+      must(strip(places, createRng('strip'), prove, 4)).clues.size,
+      4,
+      'but it can be told to stop',
+    );
+    assert.equal(strip([], createRng('strip'), prove), null, 'nothing can be proven without clues');
   });
 });
