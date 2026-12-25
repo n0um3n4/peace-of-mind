@@ -5,7 +5,7 @@ import { isWord, wordsOfLength } from '../../src/data/dictionary.ts';
 import { PHRASES } from '../../src/data/phrases.ts';
 import { LADDER_WORDS, THEMES, WHEEL_WORDS } from '../../src/data/themes.ts';
 import type { CipherContent } from '../../src/machines/content.ts';
-import { groupsIn, isDifferent, must } from '../support/basics.ts';
+import { ascending, groupsIn, isDifferent, must, range } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { isOnlySolution } from '../support/search.ts';
 import { ALL_WAYS, squaresOf } from '../support/squares.ts';
@@ -118,6 +118,34 @@ checkFamily('words', {
     assert.ok(sameLength.includes(word));
     const others = sameLength.filter((other) => other !== word && tracesOf(other).length > 0);
     assert.deepEqual(others, [], 'no other word of the theme can be traced');
+  }),
+
+  codeword: on('cipher', (content) => {
+    const { view, answer } = content;
+    assert.ok(view.layout === 'grid');
+    const grid = squaresOf(view);
+    const { cells, names } = view;
+    // Read the words off the grid the way a player would: every run of two or more filled squares.
+    const runs = grid.list
+      .flatMap((i) =>
+        [[1, 0] as const, [0, 1] as const].flatMap(([dx, dy]) => {
+          const before = grid.at((i % view.width) - dx, Math.floor(i / view.width) - dy);
+          const isStart = cells[i] !== null && (before === undefined || cells[before] === null);
+          if (!isStart) return [];
+          const line = [i, ...grid.look(i, dx, dy)].map((j) => cells[j] ?? null);
+          const end = line.indexOf(null);
+          return [line.slice(0, end < 0 ? line.length : end).map((symbol) => must(symbol))];
+        }),
+      )
+      .filter((run) => run.length > 1);
+    const spelled = runs.map((run) => run.map((symbol) => answer[symbol]).join(''));
+    assert.deepEqual(
+      spelled.filter((word) => !isWord(word.toLowerCase())),
+      [],
+      'every run spells a word',
+    );
+    assert.deepEqual([...new Set(runs.flat())].toSorted(ascending), range(names.length));
+    isOnlySolution(decode(content, runs), answer);
   }),
 
   cryptogram: on('cipher', (content) => {

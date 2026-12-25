@@ -82,6 +82,7 @@ export const FAMILIES = [
     title: 'Words',
     puzzles: [
       { id: 'word-search', title: 'Word Search', blurb: 'Find every word hidden in the letters.' },
+      { id: 'codeword', title: 'Codeword', blurb: 'A crossword with numbers instead of clues.' },
       { id: 'cryptogram', title: 'Cryptogram', blurb: 'Crack the secret alphabet of a saying.' },
       { id: 'word-ladder', title: 'Word Ladder', blurb: 'Change one letter at a time.' },
       { id: 'word-scramble', title: 'Word Scramble', blurb: 'Put the letters back in order.' },

@@ -20,7 +20,7 @@ async function problemsOn(page: Page): Promise<string[]> {
     await page.emulateMedia({ colorScheme });
     const found = await page.evaluate(async () => {
       const { violations, incomplete } = await window.axe.run(document, {
-        // In a square, the number 7 can stand below the total 16. “7, marked 16” is much better to listen to than “167”.
+        // In a square, the letter A stands above the small number 16. “16: A” is much better to listen to than “A16”.
         rules: { 'label-content-name-mismatch': { enabled: false } },
       });
       // Where axe is not sure, it counts as a problem too. Colors are the exception, because it cannot see what lies

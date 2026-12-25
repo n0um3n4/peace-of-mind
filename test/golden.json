@@ -25,6 +25,7 @@
   "hashi": ["577951a2fcf4", "0a7305e46fde", "ad6beb07f26e"],
   "loopover": ["412af476e4bc", "e3d4f92249e7", "f402726cd879"],
   "word-search": ["0006d9e5af8c", "c4b5fbf60ddf", "d3a777aaa4ff"],
+  "codeword": ["563a1f7d224e", "690b19ff5725", "f1b76b65e37f"],
   "cryptogram": ["97da31ae5c32", "9426aa1ed2f8", "78e2c3442f2d"],
   "word-ladder": ["0fd59fb83152", "25d5677f13e0", "dce72ef6a9f0"],
   "word-scramble": ["8e45e11a130e", "d1dceeeb6ee8", "d63bc67a0abd"],
