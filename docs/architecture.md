@@ -1,13 +1,15 @@
 # How Peace of Mind is built
 
 You do not need this page to play, or to correct a word. It is for everyone who wants to change more than that, and for
-the curious: what the parts are, and which ideas hold them together.
+the curious: what the parts are, which two ideas hold them together, and why things are the way they are.
 
 - [The program in one picture](#the-program-in-one-picture)
 - [Idea 1: typestate](#idea-1-typestate)
 - [Idea 2: an orthogonal instruction set](#idea-2-an-orthogonal-instruction-set)
 - [From a code to a puzzle](#from-a-code-to-a-puzzle)
 - [Everything without a server](#everything-without-a-server)
+- [How it is tested](#how-it-is-tested)
+- [Decisions, and what they cost](#decisions-and-what-they-cost)
 
 ## The program in one picture
 
@@ -240,3 +242,36 @@ contains the address of another computer.
 
 Storage is outside our control. It can be full, damaged, switched off, or shared with other pages of the same address. So
 whatever comes out of it is read with care, and if nothing can be stored, the page works all the same and only forgets.
+
+## How it is tested
+
+One principle comes before all others: **the tests never ask the program whether the program is right.**
+
+| Question                                       | How it is answered                                                                          | Where                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------- |
+| Does every puzzle have exactly one solution?   | separate, simpler solvers that share no code with `src/logic/` look at what the player sees | `test/puzzles/`, `test/support/` |
+| Would those solvers notice a mistake?          | every puzzle is spoiled on purpose, and then they have to complain                          | `test/support/spoil.ts`          |
+| Do undo, saving and hints work on every board? | a list of laws that every machine has to obey, such as “a saved game comes back as it was”  | `test/support/laws.ts`           |
+| Do the types still forbid what they should?    | mistakes that must not compile                                                              | `test/does-not-compile.ts`       |
+| Is the plan of the folders kept?               | every import is compared with it                                                            | `test/architecture.test.ts`      |
+| Do old links still work?                       | fingerprints                                                                                | `test/golden.json`               |
+| Can it be played?                              | in three browsers, every puzzle is opened and solved by hand: clicked, typed, dragged       | `e2e/puzzles.spec.ts`            |
+| Can everybody read and use it?                 | contrast of all colors, names for all buttons                                               | `test/colors.test.ts`, `e2e/`    |
+
+The normal tests always make the same puzzles, so that they never fail by chance. Once a week, a second workflow makes
+thousands of new ones. That is no formality. The first runs of this kind found two generators that, now and then, made
+a puzzle with a second solution.
+
+## Decisions, and what they cost
+
+- **No framework, and no foreign code in the browser.** The page is small, and nearly everything on it is a board that is
+  drawn in a special way. What a framework would do for the rest is in `src/page/dom.ts`, in under 100 lines. The price:
+  a view has to update what it shows by itself. In return, there is nothing to keep up to date and nothing to trust.
+- **Plain data between worker and page.** Classes cannot be sent. So a puzzle is data without methods, and its mark
+  `Fair` exists only for the compiler.
+- **Node runs the TypeScript files as they are.** The tests need no build step. The price: only syntax that can simply be
+  erased is allowed, so there is no `enum`. A list with `as const` does the same job.
+- **The word ladder carries the whole dictionary** (138 KB compressed), because it has to answer at once whether a word
+  exists. No other board loads it.
+- **No fallback without a worker.** All browsers that can show the page have workers. A second way to do the same thing
+  would hardly ever run, and so nobody would notice when it breaks.
