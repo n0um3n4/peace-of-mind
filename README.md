@@ -6,7 +6,7 @@ Logic puzzles that are made in your browser the moment you open them, and checke
 
 - **Nothing to sign in to, nothing sent.** There is no server behind the page, and it never connects to any other place.
   Your progress stays in your browser.
-- **Works offline** after the first visit.
+- **Works offline** after the first visit, and can be installed like an app.
 - **Every puzzle is a link.** Send it to a friend, and both of you get exactly the same one.
 
 This is work in progress. The kinds of puzzle arrive one at a time.
