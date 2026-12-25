@@ -16,6 +16,7 @@ import {
   reveal,
   takeHint,
 } from '../src/game/session.ts';
+import type { Proof } from '../src/logic/proof.ts';
 import type { HanoiContent } from '../src/machines/content.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
@@ -23,6 +24,9 @@ import { type Machine, replay } from '../src/machines/machine.ts';
 import { linkTo } from '../src/page/address.ts';
 import type { Fair } from '../src/puzzles/fair.ts';
 import { definePuzzle } from '../src/puzzles/recipe.ts';
+
+/** Does nothing. What matters is whether a value may go in. */
+const accept = <T>(_value: NoInfer<T>): void => undefined;
 
 export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>): void {
   at(perCell, cell);
@@ -33,6 +37,14 @@ export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>):
 }
 
 // ---- Typestate: from clues to a fair puzzle ----
+
+export function proofs(proof: Proof<Cell>, answer: Table<Cell, number>): void {
+  accept<Proof<Cell>>(proof);
+  // @ts-expect-error -- a proof cannot be written down, it has to come from a solver
+  accept<Proof<Cell>>({ status: 'solved', answer, findings: () => [] });
+  // @ts-expect-error -- and it does not prove a different answer
+  accept<Proof<Cell>>({ ...proof, answer });
+}
 
 export function recipes(unchecked: HanoiContent, checked: Fair<HanoiContent>): void {
   const about = { board: 'hanoi', levels: { easy: 1, medium: 2, hard: 3 }, rules: [], made: '' } as const;

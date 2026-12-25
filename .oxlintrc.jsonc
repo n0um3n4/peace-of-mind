@@ -81,7 +81,24 @@
             "message": "The order would depend on the language of the computer.",
           },
         ],
+        // A proof is worth something only because nobody but a solver can make one. See logic/proof.ts.
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/logic/proof.ts"],
+                "importNames": ["prove"],
+                "message": "Only the solvers in logic/ may declare something proven.",
+              },
+            ],
+          },
+        ],
       },
+    },
+    {
+      "files": ["src/logic/**"],
+      "rules": { "eslint/no-restricted-imports": "off" },
     },
     {
       // The generators need no rule against sending something: they are compiled without the functions of a browser.
