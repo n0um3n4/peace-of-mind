@@ -23,6 +23,7 @@ export type Mark = Disc | Path;
 export type Marks = readonly Mark[];
 
 export const isDisc = (mark: Mark): mark is Disc => mark.kind === 'disc';
+export const isCrease = ({ look }: Mark): boolean => look.includes('crease');
 
 const DRAWING = /<svg class="figure[^"]*"[^>]*>(.*?)<\/svg>/gs;
 const MARK = /<(?:circle|path) [^>]*\/>/g;
@@ -49,7 +50,71 @@ export const firstDrawing = (html: string): Marks => must(drawingsIn(html)[0], '
 
 // ---- Comparing ----
 
+interface Edge {
+  readonly from: Point;
+  readonly to: Point;
+  readonly fill: string;
+}
+const cornersOf = (mark: Mark): readonly Point[] =>
+  mark.kind === 'path'
+    ? mark.points
+    : range(24).map((i): Point => {
+        const angle = (i * Math.PI) / 12;
+        return [mark.x + Math.cos(angle) * mark.radius, mark.y + Math.sin(angle) * mark.radius];
+      });
+/** Any drawing as short edges. Discs become shapes with many sides. */
+export const edgesOf = (marks: Marks): Edge[] =>
+  marks.flatMap((mark) => {
+    const points = cornersOf(mark);
+    const isClosed = mark.kind === 'disc' || mark.isClosed;
+    return points.flatMap((from, i) => {
+      const to = points[i + 1] ?? (isClosed ? points[0] : undefined);
+      return to ? [{ from, to, fill: mark.fill }] : [];
+    });
+  });
+/** Moves a drawing. The move may slant it, so discs become shapes with corners first. */
+export const moveMarks = (marks: Marks, move: (point: Point) => Point): Path[] =>
+  marks.map((mark) => ({
+    kind: 'path',
+    fill: mark.fill,
+    look: mark.look,
+    points: cornersOf(mark).map(move),
+    isClosed: mark.kind === 'disc' || mark.isClosed,
+  }));
+
 export const distance = ([x1, y1]: Point, [x2, y2]: Point): number => Math.hypot(x2 - x1, y2 - y1);
+export const pointOn = ({ from: [x1, y1], to: [x2, y2] }: Pick<Edge, 'from' | 'to'>, part: number): Point => [
+  x1 + (x2 - x1) * part,
+  y1 + (y2 - y1) * part,
+];
+export function distanceToEdge([x, y]: Point, edge: Pick<Edge, 'from' | 'to'>): number {
+  const [[x1, y1], [x2, y2]] = [edge.from, edge.to];
+  const length = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+  const part = length === 0 ? 0 : ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / length;
+  return distance([x, y], pointOn(edge, Math.max(0, Math.min(1, part))));
+}
+
+/** Lay one drawing over the other: does every bit of ink fall on ink of the same kind? */
+const covers = (a: readonly Edge[], b: readonly Edge[], slack: number): boolean =>
+  a.every((edge) =>
+    [0, 0.13, 0.29, 0.5, 0.71, 0.87, 1].every((part) => {
+      const point = pointOn(edge, part);
+      return b.some((other) => other.fill === edge.fill && distanceToEdge(point, other) < slack);
+    }),
+  );
+export function looksAlike(a: Marks, b: Marks, slack = 0.3): boolean {
+  const [one, two] = [edgesOf(a), edgesOf(b)];
+  return covers(one, two, slack) && covers(two, one, slack);
+}
+/** The same, wherever the drawings are on their sheet. */
+export function looksAlikeAnywhere(a: Marks, b: Marks): boolean {
+  const toCorner = (marks: Marks): Marks => {
+    const points = marks.flatMap(cornersOf);
+    const [left, top] = [Math.min(...points.map(([x]) => x)), Math.min(...points.map(([, y]) => y))];
+    return moveMarks(marks, ([x, y]) => [x - left, y - top]);
+  };
+  return looksAlike(toCorner(a), toCorner(b));
+}
 
 // ---- Reading one figure: which outline, how large, turned how far? ----
 

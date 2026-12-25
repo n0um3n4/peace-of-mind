@@ -3,10 +3,14 @@ import type { ChoiceContent } from '../../src/machines/content.ts';
 import { must, range } from '../support/basics.ts';
 import {
   type Marks,
+  type Point,
   type Reading,
   SIDE_COUNT,
   drawingsIn,
   firstDrawing,
+  isCrease,
+  looksAlikeAnywhere,
+  moveMarks,
   readFigure,
 } from '../support/drawings.ts';
 import { checkFamily, on } from '../support/family.ts';
@@ -94,6 +98,16 @@ const LOOKS: readonly ((figure: Reading) => unknown)[] = [
   ({ shape, turn, spot }) => (shape === 'arrow' && spot !== null ? eighths(spot - turn) : null),
 ];
 
+// ---- Reflections and folds ----
+
+const reflection = (flip: (point: Point) => Point) =>
+  on('choice', (content) => {
+    const text = firstDrawing(content.view.stage).filter((mark) => !isCrease(mark));
+    onlyAnswerFits(drawnOptions(content), content, (option) =>
+      looksAlikeAnywhere(moveMarks(text, flip), option),
+    );
+  });
+
 checkFamily('figures', {
   'figure-series': on('choice', (content) => {
     const [a, b, c, d] = drawingsIn(content.view.stage).map(readFigure);
@@ -137,4 +151,6 @@ checkFamily('figures', {
     const shared = LOOKS.filter((look) => new Set(examples.map(look)).size === 1);
     onlyFigureFits(content, (figure) => shared.every((look) => look(figure) === look(must(examples[0]))));
   }),
+
+  'mirror-image': reflection(([x, y]) => [-x, y]),
 });
