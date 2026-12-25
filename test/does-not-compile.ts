@@ -18,13 +18,13 @@ import {
 } from '../src/game/session.ts';
 import type { Proof } from '../src/logic/proof.ts';
 import type { SheetMachine } from '../src/machines/answer.ts';
-import type { HanoiContent } from '../src/machines/content.ts';
+import type { HanoiContent, NumbersContent } from '../src/machines/content.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import { type Machine, replay } from '../src/machines/machine.ts';
 import type { NumberBanks } from '../src/machines/numbers.ts';
 import { linkTo } from '../src/page/address.ts';
-import type { Fair } from '../src/puzzles/fair.ts';
+import { type Fair, deduced } from '../src/puzzles/fair.ts';
 import { definePuzzle } from '../src/puzzles/recipe.ts';
 
 /** Does nothing. What matters is whether a value may go in. */
@@ -46,6 +46,15 @@ export function proofs(proof: Proof<Cell>, answer: Table<Cell, number>): void {
   accept<Proof<Cell>>({ status: 'solved', answer, findings: () => [] });
   // @ts-expect-error -- and it does not prove a different answer
   accept<Proof<Cell>>({ ...proof, answer });
+}
+
+export function gates(proof: Proof<Cell>, content: NumbersContent, checked: Fair<NumbersContent>): void {
+  accept<Fair<NumbersContent>>(deduced(proof, content));
+  // @ts-expect-error -- nobody has checked this one
+  accept<Fair<NumbersContent>>(content);
+  accept<Fair<NumbersContent>>(checked);
+  // @ts-expect-error -- this is not the puzzle any more that was checked
+  accept<Fair<NumbersContent>>({ ...checked, answer: [] });
 }
 
 export function recipes(unchecked: HanoiContent, checked: Fair<HanoiContent>): void {

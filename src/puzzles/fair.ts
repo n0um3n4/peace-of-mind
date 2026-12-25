@@ -1,10 +1,13 @@
-// The gates, one so far.
+// The gates.
 //
 // `Fair` is a mark that a puzzle gets for passing a check, and the functions in this file are the only ones
 // that give it out. A generator has to return something `Fair`, so there is no way to publish a puzzle that
 // nobody has checked: leave the check out and it does not compile.
 //
+//   deduced      logic alone leads to the answer, so there is only one and no need to guess
 //   playable     the program's own solution, played move by move on the real board, solves it
+import type { Address } from '../core/address.ts';
+import type { Proof } from '../logic/proof.ts';
 import type { Machine } from '../machines/machine.ts';
 
 /**
@@ -20,6 +23,10 @@ export type Fair<Content> = Content & Checked;
 /** Private on purpose: only the gates below may use it. */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this is what declares a puzzle fair
 const stamp = <Content>(content: Content): Fair<Content> => content as Fair<Content>;
+
+/** The proof is the ticket; the content should be the puzzle it is about. */
+export const deduced = <A extends Address, Content>(_proof: Proof<A>, content: Content): Fair<Content> =>
+  stamp(content);
 
 /** For puzzles where any way to the goal will do. */
 export function playable<State, Instruction, Place, Content>(
