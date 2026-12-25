@@ -3,6 +3,9 @@
 // Every face is described by three directions: `out` of the cube, and where the `right` and `down` of the paper end
 // up. Keeping all three is what makes the symbols come out the right way up.
 import { type Address, type Table, at, createAddresses } from '../core/address.ts';
+import { SIDES } from '../core/grid.ts';
+import type { Rng } from '../core/random.ts';
+import type { Point } from './polygon.ts';
 
 export type Vector = readonly [x: number, y: number, z: number];
 /** One of the six faces, in the order in which they are listed. */
@@ -17,11 +20,14 @@ interface Pose {
 }
 export type Cube = Table<FaceId, Pose>;
 
+// 0 - n instead of -n, because -0 and 0 are the same number but not the same text.
+export const minus = ([x, y, z]: Vector): Vector => [0 - x, 0 - y, 0 - z];
 export const cross = ([a, b, c]: Vector, [x, y, z]: Vector): Vector => [
   b * z - c * y,
   c * x - a * z,
   a * y - b * x,
 ];
+export const isSameVector = ([a, b, c]: Vector, [x, y, z]: Vector): boolean => a === x && b === y && c === z;
 
 /** The six ways to look out of a cube. */
 const DIRECTIONS: readonly Vector[] = [
@@ -44,3 +50,63 @@ export const TURNS: readonly Turn[] = DIRECTIONS.flatMap((x) =>
     ];
   }),
 );
+
+// ---- Nets ----
+
+/** Where each face lies on the flat sheet, in units of one square. */
+export type Net = Table<FaceId, Point>;
+
+/** Folds a flat net. Null if two squares land on the same side. */
+export function foldNet(net: Net): Cube | null {
+  const faces = new Map<FaceId, Pose>();
+  const fold = (id: FaceId, pose: Pose): void => {
+    faces.set(id, pose);
+    const [x, y] = at(net, id);
+    const { out, right, down } = pose;
+    /** The same four directions as SIDES: up, right, down, left. */
+    const beside: readonly Pose[] = [
+      { out: minus(down), right, down: out },
+      { out: right, right: minus(out), down },
+      { out: down, right, down: minus(out) },
+      { out: minus(right), right: out, down },
+    ];
+    SIDES.forEach(([dx, dy], side) => {
+      const next = FACES.find((other) => net[other]?.[0] === x + dx && net[other][1] === y + dy);
+      if (next !== undefined && !faces.has(next)) fold(next, at(beside, side));
+    });
+  };
+  fold(at(FACES, 0), { out: [0, 0, 1], right: [1, 0, 0], down: [0, -1, 0] });
+  const cube = FACES.map((id) => faces.get(id)).filter((pose) => pose !== undefined);
+  return new Set(cube.map(({ out }) => out.join())).size === FACES.length ? cube : null;
+}
+
+/** Grows six squares at random and folds them. Null if that does not make a cube. */
+export function randomNet(rng: Rng): { readonly net: Net; readonly cube: Cube } | null {
+  const squares: Point[] = [[0, 0]];
+  while (squares.length < FACES.length) {
+    const [x, y] = rng.pick(squares);
+    const [dx, dy] = rng.pick([
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]);
+    if (!squares.some(([a, b]) => a === x + dx && b === y + dy)) squares.push([x + dx, y + dy]);
+  }
+  const [left, top] = [Math.min(...squares.map(([x]) => x)), Math.min(...squares.map(([, y]) => y))];
+  const net = squares.map(([x, y]) => [x - left, y - top] as const);
+  const cube = foldNet(net);
+  return cube && { net, cube };
+}
+
+// ---- Looking at a cube ----
+
+const faceTowards = (cube: Cube, out: Vector): FaceId => {
+  const id = FACES.find((face) => isSameVector(at(cube, face).out, out));
+  if (id === undefined) throw new RangeError('This cube has a hole');
+  return id;
+};
+export const oppositeOf = (cube: Cube, id: FaceId): FaceId => faceTowards(cube, minus(at(cube, id).out));
+/** The three pairs of opposite faces. */
+export const oppositePairs = (cube: Cube): (readonly [FaceId, FaceId])[] =>
+  FACES.map((id) => [id, oppositeOf(cube, id)] as const).filter(([a, b]) => a < b);

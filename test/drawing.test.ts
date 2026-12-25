@@ -1,7 +1,7 @@
 // Geometry, checked against facts that are known from elsewhere.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { TURNS } from '../src/drawing/cube.ts';
+import { FACES, TURNS, foldNet, oppositePairs } from '../src/drawing/cube.ts';
 import {
   LETTERS,
   inkOf,
@@ -13,7 +13,7 @@ import {
   waterImage,
 } from '../src/drawing/figure.ts';
 import { OPEN_SHEET, baseOf, fold, foldPoint, halfway, unfoldPoint } from '../src/drawing/paper.ts';
-import { type Polygon, center, signedArea } from '../src/drawing/polygon.ts';
+import { type Point, type Polygon, center, signedArea } from '../src/drawing/polygon.ts';
 import { must } from './support/basics.ts';
 
 const isClose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
@@ -24,6 +24,62 @@ describe('cubes', () => {
     assert.equal(TURNS.length, 24);
     const poses = TURNS.map((turn) => [turn([1, 0, 0]), turn([0, 1, 0]), turn([0, 0, 1])].join(' | '));
     assert.equal(new Set(poses).size, 24, 'and they are all different');
+  });
+
+  test('of the 35 shapes made of six squares, 11 fold into one', () => {
+    // Grow every shape square by square, and keep one of each up to turning and flipping.
+    const tidy = (cells: readonly Point[]): string => {
+      const [left, top] = [Math.min(...cells.map(([x]) => x)), Math.min(...cells.map(([, y]) => y))];
+      return cells
+        .map(([x, y]) => `${x - left},${y - top}`)
+        .toSorted()
+        .join(' ');
+    };
+    const quarter = ([x, y]: Point): Point => [-y, x];
+    const flip = ([x, y]: Point): Point => [-x, y];
+    const nameOf = (cells: readonly Point[]): string =>
+      must(
+        [cells, cells.map(flip)]
+          .flatMap((side) => {
+            const once = side.map(quarter);
+            const twice = once.map(quarter);
+            return [side, once, twice, twice.map(quarter)];
+          })
+          .map(tidy)
+          .toSorted()[0],
+      );
+    let shapes: readonly (readonly Point[])[] = [[[0, 0]]];
+    for (let size = 1; size < 6; size++) {
+      const larger = new Map<string, readonly Point[]>();
+      for (const cells of shapes) {
+        for (const [x, y] of cells) {
+          for (const [nx, ny] of [
+            [x + 1, y],
+            [x - 1, y],
+            [x, y + 1],
+            [x, y - 1],
+          ] as const) {
+            if (cells.some(([a, b]) => a === nx && b === ny)) continue;
+            const grown = [...cells, [nx, ny] as const];
+            larger.set(nameOf(grown), grown);
+          }
+        }
+      }
+      shapes = [...larger.values()];
+    }
+    assert.equal(shapes.length, 35);
+    assert.equal(shapes.filter((cells) => foldNet(cells)).length, 11);
+  });
+
+  test('in the net that looks like a cross, every second square of the long bar is opposite', () => {
+    // prettier-ignore
+    const cross = foldNet([[1, 0], [1, 1], [1, 2], [1, 3], [0, 1], [2, 1]]);
+    const pairs = oppositePairs(must(cross));
+    assert.deepEqual(pairs, [
+      [FACES[0], FACES[2]],
+      [FACES[1], FACES[3]],
+      [FACES[4], FACES[5]],
+    ]);
   });
 });
 
