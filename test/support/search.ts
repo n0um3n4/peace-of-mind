@@ -1,6 +1,6 @@
-// A plain way to find every solution of a puzzle, by trial and error.
+// Two plain ways to find every solution of a puzzle, by trial and error.
 import assert from 'node:assert/strict';
-import { must } from './basics.ts';
+import { must, range } from './basics.ts';
 
 /** What has been filled in so far. Null is an empty square. */
 export type Values = readonly (number | null)[];
@@ -94,3 +94,96 @@ export function solutionsOf(
   search();
   return solutions;
 }
+
+/** Squares that depend on each other, with every combination of values that they could have. */
+export interface Tie {
+  readonly cells: readonly number[];
+  readonly allowed: readonly (readonly number[])[];
+}
+
+/**
+ * Trying values one at a time drowns when nothing is printed in the grid and everything hangs on cages or signs. So
+ * here every cage and every sign is written out as a list of what it allows. Two facts do the work: a value that is
+ * in none of the remaining combinations is impossible, and a combination that uses an impossible value is gone.
+ *
+ * In each of the `sets` (rows, columns, boxes) every value appears exactly once.
+ */
+export function solutionsWithTies(
+  domains: Domains,
+  sets: readonly (readonly number[])[],
+  ties: readonly Tie[],
+): number[][] {
+  // The values that a square could still have, one bit each.
+  const bitsOf = (list: readonly number[]): number => list.reduce((bits, value) => bits | (1 << value), 0);
+  const has = (bits: number | undefined, value: number): boolean => ((must(bits) >> value) & 1) === 1;
+  const everything = bitsOf(domains.flat());
+  const solutions: number[][] = [];
+  let guesses = 0;
+
+  /** Crosses out what is impossible until nothing changes. False means a dead end. */
+  function narrow(squares: number[], lists: Tie['allowed'][]): boolean {
+    let hasChanged = true;
+    const keep = (i: number, bits: number): boolean => {
+      const [before, after] = [must(squares[i]), must(squares[i]) & bits];
+      if (after !== before) hasChanged = true;
+      squares[i] = after;
+      return after !== 0;
+    };
+    const narrowSet = (set: readonly number[]): boolean => {
+      for (const i of set) {
+        const bits = must(squares[i]);
+        const isSettled = (bits & (bits - 1)) === 0;
+        if (isSettled && !set.every((other) => other === i || keep(other, ~bits))) return false;
+      }
+      let [once, twice] = [0, 0];
+      for (const i of set) [once, twice] = [once | must(squares[i]), twice | (once & must(squares[i]))];
+      if (once !== everything) return false; // some value has no place left
+      // A value that only one square could take has to go there.
+      return set.every((i) => (must(squares[i]) & ~twice) === 0 || keep(i, ~twice));
+    };
+    const narrowTie = ({ cells }: Tie, t: number): boolean => {
+      const list = must(lists[t]).filter((combination) =>
+        combination.every((value, n) => has(squares[must(cells[n])], value)),
+      );
+      lists[t] = list;
+      return cells.every((cell, n) => keep(cell, bitsOf(list.map((combination) => must(combination[n])))));
+    };
+    while (hasChanged) {
+      hasChanged = false;
+      if (!sets.every(narrowSet) || !ties.every(narrowTie)) return false;
+    }
+    return true;
+  }
+
+  function search(squares: number[], lists: Tie['allowed'][]): void {
+    if (!narrow(squares, lists)) return;
+    const choices = domains.map((domain, i) => domain.filter((value) => has(squares[i], value)));
+    const unclear = choices.flatMap((values, i) => (values.length > 1 ? [{ i, values }] : []));
+    if (unclear.length === 0) {
+      solutions.push(choices.map(([value]) => must(value)));
+      return;
+    }
+    const best = unclear.reduce((a, b) => (b.values.length < a.values.length ? b : a));
+    for (const value of best.values) {
+      if (solutions.length >= ENOUGH) return;
+      assert.ok(++guesses < 20_000, 'trial and error is taking too long');
+      search(squares.with(best.i, 1 << value), [...lists]);
+    }
+  }
+  search(
+    domains.map(bitsOf),
+    ties.map(({ allowed }) => allowed),
+  );
+  return solutions;
+}
+
+/** Every way to put `length` of these values in a row. `isAllowed` is asked about each beginning, too. */
+export const combinations = (
+  values: readonly number[],
+  length: number,
+  isAllowed: (beginning: readonly number[]) => boolean,
+): number[][] =>
+  range(length).reduce<number[][]>(
+    (lists) => lists.flatMap((list) => values.map((value) => [...list, value]).filter(isAllowed)),
+    [[]],
+  );
