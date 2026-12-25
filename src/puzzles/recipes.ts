@@ -1,0 +1,10 @@
+// Where to find the generator of each kind of puzzle. They are loaded one at a time, when they are needed.
+//
+// The type asks for every id of the catalog. Leave one out, or list one that does not exist, and it will not
+// compile.
+import type { PuzzleId } from './catalog.ts';
+import type { PuzzleType } from './recipe.ts';
+
+export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly default: PuzzleType }> } = {
+  'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),
+};

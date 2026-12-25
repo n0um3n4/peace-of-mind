@@ -24,3 +24,8 @@ export interface Contents {
   readonly hanoi: HanoiContent;
 }
 export type BoardName = keyof Contents;
+
+/** A board and the content for it. The name of the board says what kind of content it is. */
+export type Setup<Board extends BoardName = BoardName> = {
+  readonly [Name in Board]: { readonly board: Name; readonly content: Contents[Name] };
+}[Board];

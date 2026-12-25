@@ -82,6 +82,11 @@
       },
     },
     {
+      // Generators are found by their address, and each of them offers one thing.
+      "files": ["src/puzzles/*/**"],
+      "rules": { "import/no-default-export": "off" },
+    },
+    {
       // Full of mistakes on purpose, to see that the compiler finds them.
       "files": ["test/does-not-compile.ts"],
       "rules": {

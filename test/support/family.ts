@@ -1,0 +1,75 @@
+// Makes puzzles of one family and asks everything that has to be true of them.
+//
+//   npm test                    a few puzzles of every kind and level
+//   SEEDS=40 npm test           a thorough run
+//   SEED=k3v9xq2 node --test --test-name-pattern=hanoi "test/puzzles/*.test.ts"
+//                               the puzzle from a link, on all three levels
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { LEVELS } from '../../src/core/level.ts';
+import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
+import { linkTo } from '../../src/page/address.ts';
+import { type FAMILIES, readPuzzleId } from '../../src/puzzles/catalog.ts';
+import { type Puzzle, makePuzzle } from '../../src/puzzles/make.ts';
+import { must, upTo } from './basics.ts';
+
+const { SEED, SEEDS = '6', SEED_PREFIX = 'test' } = process.env;
+const seeds = SEED === undefined ? upTo(Number(SEEDS)).map((n) => `${SEED_PREFIX}${n}`) : [SEED];
+/** In milliseconds, and far more than any puzzle needs, so that a busy computer does not fail the test. */
+const SLOWEST = 8000;
+
+/** Looks at a puzzle without trusting it, and throws if something is wrong with it. */
+type Check = (setup: Setup) => void;
+
+/** A check for puzzles on one kind of board. */
+export const on =
+  <Board extends BoardName>(board: Board, check: (content: Contents[Board]) => void): Check =>
+  (setup) => {
+    assert.equal(setup.board, board);
+    check(setup.content);
+  };
+
+/** Things that only appear in a text when something went wrong while putting it together. */
+const BROKEN_TEXT = /undefined|NaN|\[object|null|Infinity|function|=>|\$\{/;
+
+function isPresentable(puzzle: Puzzle): void {
+  const { rules, made } = puzzle;
+  assert.deepEqual(structuredClone(puzzle), puzzle, 'can be sent from the worker to the page');
+  assert.ok(rules.length > 0 && rules.every((rule) => rule.length > 10), 'has rules');
+  assert.ok(made.length > 60, 'says how it was made');
+  const texts = [...rules, made];
+  for (const text of texts) assert.doesNotMatch(text, BROKEN_TEXT);
+}
+
+type Family = (typeof FAMILIES)[number];
+type IdsIn<Name extends Family['id']> = Extract<Family, { readonly id: Name }>['puzzles'][number]['id'];
+
+/** Asks for a check for every puzzle of the family. Leave one out, and it does not compile. */
+export function checkFamily<Name extends Family['id']>(
+  name: Name,
+  checks: Readonly<Record<IdsIn<Name>, Check>>,
+): void {
+  for (const [key, check] of Object.entries<Check>(checks)) {
+    const id = must(readPuzzleId(key));
+    describe(`${name}: ${id}`, () => {
+      for (const level of LEVELS) {
+        test(`${id}, ${level}`, async () => {
+          for (const [n, seed] of seeds.entries()) {
+            const code = { id, level, seed };
+            try {
+              const began = performance.now();
+              const puzzle = await makePuzzle(code);
+              assert.ok(performance.now() - began < SLOWEST, 'is made in reasonable time');
+              isPresentable(puzzle);
+              check(puzzle);
+              if (n > 0) continue;
+              assert.deepEqual(await makePuzzle(code), puzzle, 'the same code makes the same puzzle');
+            } catch (error) {
+              throw new Error(`Look at ${linkTo(code)}`, { cause: error });
+            }
+          }
+        });
+      }
+    });
+  }
+}

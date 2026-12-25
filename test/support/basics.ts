@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 
 export const range = (count: number): number[] => Array.from({ length: count }, (_, i) => i);
+/** 1, 2, 3 ... up to and including `last`. */
+export const upTo = (last: number): number[] => range(last).map((i) => i + 1);
 export const ascending = (a: number, b: number): number => a - b;
 export const isDifferent = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
 
