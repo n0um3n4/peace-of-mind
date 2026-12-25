@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type Address, createAddresses } from '../src/core/address.ts';
+import { createGrid } from '../src/core/grid.ts';
 import { createRng } from '../src/core/random.ts';
+import { solveChain } from '../src/logic/chain-solver.ts';
 import { repair, reveal, strip } from '../src/logic/craft.ts';
 import { NO, UNSURE, YES, bitOf, upTo } from '../src/logic/options.ts';
 import { explain } from '../src/logic/proof.ts';
@@ -138,4 +140,16 @@ describe('making a puzzle out of an answer', () => {
     assert.equal(made?.candidate.size, 3);
     assert.equal(repair(new Set<Spot>(), { tries: 20, prove, change: () => null }), null);
   });
+});
+
+test('the chain solver fills a corridor and leaves an open field open', () => {
+  const corridor = createGrid(5, 1);
+  const [first, last] = [corridor.cellAt(0, 0), corridor.cellAt(4, 0)];
+  const ranks = createAddresses<Address<'rank'>>(25);
+  const ends = new Map([
+    [must(ranks[0]), first],
+    [must(ranks[4]), last],
+  ]);
+  assert.deepEqual(answerOf(solveChain(corridor, ends)), [1, 2, 3, 4, 5]);
+  assert.equal(solveChain(createGrid(5), new Map()).status, 'stuck');
 });
