@@ -58,7 +58,7 @@ export async function showPuzzle(
   const board = el(
     'div',
     { class: 'board' },
-    el('p', { class: 'loading' }, 'Building a puzzle and checking it…'),
+    el('p', { class: 'loading working' }, createPiece('open'), 'Building a puzzle and checking it…'),
   );
   const tools = el('div', { class: 'toolbar', role: 'group', 'aria-label': 'Puzzle tools' });
   const side = el('aside');

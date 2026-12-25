@@ -92,6 +92,32 @@
     transform: translateY(-1rem) rotate(-14deg);
   }
 }
+/* Most puzzles are ready in no time. Only when one takes longer, the piece appears and looks around. */
+.working {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  animation: appear 0.2s 0.4s backwards;
+}
+.working .eye {
+  animation: look-around 2.4s infinite;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes look-around {
+  0%,
+  35%,
+  100% {
+    transform: none;
+  }
+  50%,
+  85% {
+    transform: translateX(-5px);
+  }
+}
 .beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
