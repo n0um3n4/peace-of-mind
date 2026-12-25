@@ -1,4 +1,4 @@
-// Squares with two possible answers: shaded or not, bulb or not.
+// Squares with two possible answers: shaded or not, bulb or not, 0 or 1.
 import { type Cell, at } from '../../core/address.ts';
 import { type Grid, createGrid } from '../../core/grid.ts';
 import { NO, YES } from '../../logic/options.ts';
@@ -31,12 +31,14 @@ const NAMES: Record<Kind, Record<Mark, string>> = {
   bulb: { [NO]: 'no bulb', [YES]: 'bulb' },
   mine: { [NO]: 'safe', [YES]: 'mine' },
   star: { [NO]: 'no star', [YES]: 'star' },
+  binary: { [NO]: '0', [YES]: '1' },
 };
 const HOW: Record<Kind, string> = {
   shade: 'Press once to shade, again to mark a square as clear. Drag to do several.',
   bulb: 'Press once for a bulb, again to mark a square where no bulb can go.',
   mine: 'Press once to flag a mine, again to mark a square as safe.',
   star: 'Press once for a star, again to mark a square where no star can go. Drag to mark several.',
+  binary: 'Press to go from empty to 0 to 1, or type the digit.',
 };
 
 /** Nonogram numbers beside the rows and above the columns. Those of finished lines are dimmed. */
@@ -88,6 +90,7 @@ function createClues(
 export default defineBoard(marksMachine, (root, content, desk) => {
   const { view } = content;
   const grid = createGrid(view.width, view.height);
+  const isBinary = view.mark === 'binary';
   const isOpen = (cell: Cell): boolean => isOpenMark(content, cell);
   let marks = desk.state().mark;
   let lit: ReadonlySet<Cell> = new Set();
@@ -97,7 +100,7 @@ export default defineBoard(marksMachine, (root, content, desk) => {
   function look(cell: Cell): SquareLook {
     const value = at(marks, cell);
     const isBlock = view.blocks?.[cell] !== undefined;
-    const isMarked = value !== EMPTY;
+    const isMarked = value !== EMPTY && !isBinary;
     const classes = [
       isBlock ? 'block' : !isOpen(cell) && (view.covered ? 'open' : 'fixed'),
       view.covered && isOpen(cell) && 'covered',
@@ -105,7 +108,7 @@ export default defineBoard(marksMachine, (root, content, desk) => {
       lit.has(cell) && 'lit',
       isMarked && (value === NO ? 'no' : view.mark === 'shade' ? 'shaded' : view.mark),
     ];
-    const text = printed(cell);
+    const text = isBinary && value !== EMPTY ? NAMES.binary[value] : printed(cell);
     const icon = isMarked && value === YES ? ICONS[view.mark] : undefined;
     const words = [printed(cell), value !== EMPTY && NAMES[view.mark][value]].filter(Boolean).join(', ');
     return {
@@ -133,7 +136,7 @@ export default defineBoard(marksMachine, (root, content, desk) => {
     press(cell, isSecondButton) {
       if (!isOpen(cell)) return;
       const from = at(marks, cell);
-      const to = isSecondButton ? crossOff(from) : nextMark(from);
+      const to = isSecondButton ? crossOff(from) : nextMark(from, isBinary);
       stroke = { from, to, program: [put(cell, to)] };
       desk.preview(stroke.program);
     },
@@ -150,8 +153,15 @@ export default defineBoard(marksMachine, (root, content, desk) => {
       const values = new Map<string, MarkValue>([
         ['Backspace', EMPTY],
         ['Delete', EMPTY],
-        ['x', NO],
-        ['X', NO],
+        ...(isBinary
+          ? ([
+              ['0', NO],
+              ['1', YES],
+            ] as const)
+          : ([
+              ['x', NO],
+              ['X', NO],
+            ] as const)),
       ]);
       const value = values.get(key);
       if (value === undefined || !isOpen(cell)) return false;

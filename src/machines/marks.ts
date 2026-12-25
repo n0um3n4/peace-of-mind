@@ -1,4 +1,4 @@
-// Squares with two possible answers: shaded or not, bulb or not.
+// Squares with two possible answers: shaded or not, bulb or not, 0 or 1.
 import { type Cell, type Table, at } from '../core/address.ts';
 import { SIDES, createGrid } from '../core/grid.ts';
 import { oneOf } from '../core/parse.ts';
@@ -11,8 +11,8 @@ export type MarkValue = typeof EMPTY | Mark;
 export type MarkBanks = { mark: { at: Cell; value: MarkValue } };
 
 /** What a press turns a mark into. Shading takes one press, because that is what you do most. */
-export function nextMark(value: MarkValue): MarkValue {
-  const order = [EMPTY, YES, NO] as const;
+export function nextMark(value: MarkValue, isBinary: boolean): MarkValue {
+  const order = isBinary ? ([EMPTY, NO, YES] as const) : ([EMPTY, YES, NO] as const);
   return at(order, (order.indexOf(value) + 1) % order.length);
 }
 /** The second mouse button is a short cut for "certainly not". */
@@ -24,6 +24,7 @@ export const isOpenMark = ({ view, answer }: MarksContent, cell: Cell): boolean 
 export function marksMachine(content: MarksContent): SheetMachine<MarkBanks> {
   const { view, answer, steps } = content;
   const { name } = createGrid(view.width, view.height);
+  const isBinary = view.mark === 'binary';
   const solution = (cell: Cell): MarkValue => answer[cell] ?? EMPTY;
   const banks: AnswerBanks<MarkBanks> = {
     mark: {
@@ -34,8 +35,8 @@ export function marksMachine(content: MarksContent): SheetMachine<MarkBanks> {
       judge(cell, value) {
         if (value === solution(cell)) return 'right';
         if (value !== EMPTY) return 'wrong';
-        // An empty square is fine where nothing belongs.
-        return solution(cell) === NO ? 'right' : 'missing';
+        // An empty square is fine where nothing belongs. In a 0/1 puzzle every square has to be filled in.
+        return solution(cell) === NO && !isBinary ? 'right' : 'missing';
       },
     },
   };

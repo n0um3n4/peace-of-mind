@@ -88,9 +88,12 @@ describe('marks', () => {
   const [a, b, c] = [place<Cell>(0), place<Cell>(1), place<Cell>(2)];
 
   test('presses go round in a circle', () => {
-    let value: MarkValue = EMPTY;
-    const presses = range(3).map(() => (value = nextMark(value)));
-    assert.deepEqual(presses, [YES, NO, EMPTY], 'shaded, crossed off, nothing');
+    const presses = (isBinary: boolean): MarkValue[] => {
+      let value: MarkValue = EMPTY;
+      return range(3).map(() => (value = nextMark(value, isBinary)));
+    };
+    assert.deepEqual(presses(false), [YES, NO, EMPTY], 'shaded, crossed off, nothing');
+    assert.deepEqual(presses(true), [NO, YES, EMPTY], '0, 1, nothing');
     assert.deepEqual([crossOff(EMPTY), crossOff(YES), crossOff(NO)], [NO, NO, EMPTY]);
   });
 

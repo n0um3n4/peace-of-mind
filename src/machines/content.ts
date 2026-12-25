@@ -37,7 +37,7 @@ export type Mark = 1 | 2;
 
 export interface MarksContent {
   readonly view: GridFrame & {
-    readonly mark: 'shade' | 'bulb' | 'mine' | 'star';
+    readonly mark: 'shade' | 'bulb' | 'mine' | 'star' | 'binary';
     /** Numbers in squares that can be marked all the same. */
     readonly printed?: Table<Cell, string>;
     /** Walls, with the text on them. */
