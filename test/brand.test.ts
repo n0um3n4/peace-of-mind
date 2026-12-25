@@ -20,6 +20,17 @@ test('around the page, everything has the green of the table', () => {
   assert.deepEqual(groupsIn(manifest, /"background_color": "(.*)",\s*"theme_color": "(.*)"/), [table, table]);
 });
 
+test('docs/brand.md shows the colors that the page really has', () => {
+  const rows = [
+    ...fileAt('docs/brand.md')
+      .toString()
+      .matchAll(/^\| `--([\w-]+)` +\| `(#\w{6})` \| `(#\w{6})` \|/gm),
+  ];
+  assert.equal(rows.length, 8);
+  for (const [, name = '', light, dark] of rows)
+    assert.deepEqual([light, dark], [colorOf(name, 'light'), colorOf(name, 'dark')], name);
+});
+
 test('every icon is there, in the size that it is said to have', () => {
   const icons = [
     ...manifest.matchAll(/"src": "(?<name>.*\.png)", "sizes": "(?<size>\d+)x/g),

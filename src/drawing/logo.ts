@@ -1,5 +1,5 @@
 // The piece that stands for this project: five squares in the shape of a P. It has one eye, which is open while there
-// is something to solve, and closed once everything is in place.
+// is something to solve, and closed once everything is in place. docs/brand.md has the whole story.
 
 /** A square is 10 wide, so the piece is 20 by 30. Its corners are rounded by 3, the one that points inwards by 1.8. */
 export const PIECE =
