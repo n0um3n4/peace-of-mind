@@ -16,6 +16,18 @@ test('every puzzle has its own name, a title and a description', () => {
   }
 });
 
+test('texts that mention the number of puzzles are up to date', () => {
+  const mentions = (name: string): boolean =>
+    readFileSync(new URL(`../${name}`, import.meta.url), 'utf8').includes(
+      `${PUZZLE_IDS.length} kinds of logic puzzle`,
+    );
+  const names = ['README.md', 'index.html', 'package.json', 'public/manifest.webmanifest'];
+  assert.deepEqual(
+    names.filter((name) => !mentions(name)),
+    [],
+  );
+});
+
 /**
  * People share links, so a code has to go on giving the same puzzle. golden.json has a fingerprint of one puzzle for
  * every kind and level. If a change to a generator is meant to give other puzzles, say so in CHANGELOG.md, because old

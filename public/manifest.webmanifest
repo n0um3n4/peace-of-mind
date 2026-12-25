@@ -1,7 +1,7 @@
 {
   "name": "Peace of Mind",
   "short_name": "Peace of Mind",
-  "description": "Logic puzzles, made and proven fair in your browser.",
+  "description": "63 kinds of logic puzzle, made and proven fair in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

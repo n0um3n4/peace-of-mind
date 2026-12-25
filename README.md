@@ -2,7 +2,9 @@
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-Logic puzzles that are made in your browser the moment you open them, and checked before you see them.
+63 kinds of logic puzzle, from sudoku to tangram. Each one is made in your browser the moment you open it, and checked
+before you see it: it has exactly one solution, and you can find it without guessing. (Where many ways lead to the goal,
+as with sliding tiles, it is certain that there is one.)
 
 - **Nothing to sign in to, nothing sent.** There is no server behind the page, and it never connects to any other place.
   Your progress stays in your browser.
