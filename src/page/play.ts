@@ -204,7 +204,8 @@ function startGame<State, Instruction, Place>(
     advance(reveal(machine, game));
     say(SHOWN);
   });
-  fillWith(tools, undoTool, hintTool, checkTool, restartTool, revealTool);
+  const shareTool = tool('Copy link', 'share', () => void copyLink(say));
+  fillWith(tools, undoTool, hintTool, checkTool, restartTool, revealTool, shareTool);
 
   function draw(): void {
     view.show(game.state, marks);
@@ -226,4 +227,13 @@ function startGame<State, Instruction, Place>(
   fillWith(board);
   const view = mount(board, desk);
   draw();
+}
+
+async function copyLink(say: Room['say']): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    say('Link copied. It rebuilds this exact puzzle.');
+  } catch {
+    say(`This link rebuilds this exact puzzle: ${location.href}`);
+  }
 }
