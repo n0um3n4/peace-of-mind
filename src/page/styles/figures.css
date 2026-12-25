@@ -41,9 +41,16 @@
 .ink-stripe {
   fill: url(#stripe);
 }
+.figure .faint {
+  stroke: var(--line);
+  stroke-dasharray: 3 3;
+}
 .figure .crease {
   stroke: var(--accent);
   stroke-dasharray: 5 4;
+}
+.figure .accent {
+  stroke: var(--amber);
 }
 .figure.text {
   stroke-width: 3;

@@ -5,6 +5,7 @@
 // symmetry is assumed, which is why off-center folds work as well.
 import { at } from '../core/address.ts';
 import { hypot } from '../core/steady.ts';
+import type { Ink } from './figure.ts';
 import { type Point, type Polygon, center, crossingPoint, sidesOf, signedArea } from './polygon.ts';
 
 type Move = (point: Point) => Point;
@@ -161,4 +162,35 @@ export function clearance(points: Polygon, [x, y]: Point): number {
         (turning * ((x2 - x1) * (y - y1) - (y2 - y1) * (x - x1))) / hypot(x2 - x1, y2 - y1),
     ),
   );
+}
+
+// ---- Drawing ----
+
+export const paperInk = ({ layers }: Pick<Paper, 'layers'>): Ink[] =>
+  layers.map(({ points }) => ({ kind: 'polygon', points, fill: 'paper' }));
+/** Where the open sheet was. */
+export const GHOST: Ink = { kind: 'polygon', points: SHEET, fill: 'none', look: 'faint' };
+
+/** The crease as a dashed line across the paper, and an arrow showing which way the flap goes. */
+export function foldInk(crease: Fold, points: Polygon): Ink[] {
+  const {
+    at: [x0, y0],
+    toward,
+    flapAt,
+    flip,
+  } = crease;
+  if (points.every((point) => depth(crease, point) <= 0)) return [];
+  const along: Point = [-toward[1], toward[0]];
+  const reach = points.map(([x, y]) => (x - x0) * along[0] + (y - y0) * along[1]);
+  const end = (distance: number): Point => [x0 + along[0] * distance, y0 + along[1] * distance];
+  const tip = flip(flapAt);
+  const barb = (side: number): Point => [
+    tip[0] + (toward[0] + along[0] * side) * 7,
+    tip[1] + (toward[1] + along[1] * side) * 7,
+  ];
+  return [
+    { kind: 'line', points: [end(Math.min(...reach)), end(Math.max(...reach))], look: 'crease' },
+    { kind: 'line', points: [flapAt, tip], look: 'accent' },
+    { kind: 'line', points: [barb(-0.5), tip, barb(0.5)], look: 'accent' },
+  ];
 }
