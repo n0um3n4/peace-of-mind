@@ -138,3 +138,39 @@ test('everything works where storage is switched off', async ({ page }) => {
   await tool(page, 'hint').click();
   await expect(tool(page, 'undo')).toBeEnabled();
 });
+
+test.describe('nothing leaves the computer', () => {
+  test.use({ mayComplain: true }); // the refusals are reported as errors, and here they are what we want
+
+  test('the browser does not let the page connect to anything', async ({ page }) => {
+    await openPuzzle(page, { id: 'sudoku', level: 'easy', seed: 'alone' });
+    const attempts = await page.evaluate(async () => {
+      const outcome = (promise: Promise<unknown>): Promise<string> =>
+        promise.then(
+          () => 'sent',
+          () => 'refused',
+        );
+      const picture = new Promise((resolve, reject) => {
+        const image = new Image();
+        image.addEventListener('load', resolve);
+        image.addEventListener('error', () => reject(new Error('refused')));
+        image.src = 'https://example.com/picture.png';
+      });
+      return [
+        await outcome(fetch('https://example.com/')),
+        await outcome(fetch('.')),
+        await outcome(picture),
+      ];
+    });
+    expect(attempts).toEqual(['refused', 'refused', 'refused']);
+  });
+
+  test('only files of this app are asked for', async ({ page, baseURL }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => asked.push(request.url()));
+    await openPuzzle(page, { id: 'sudoku', level: 'hard', seed: 'alone' });
+    await tool(page, 'reveal').click();
+    expect(asked.length).toBeGreaterThan(5);
+    expect(asked.filter((url) => !url.startsWith(must(baseURL)))).toEqual([]);
+  });
+});

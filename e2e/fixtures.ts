@@ -18,10 +18,16 @@ declare global {
   }
 }
 
+interface Options {
+  /** For the test that does something forbidden, to see that the browser refuses. */
+  readonly mayComplain: boolean;
+}
+
 /** Every test fails if the browser reports an error, whatever else happens in it. */
-export const test = base.extend({
+export const test = base.extend<Options>({
+  mayComplain: [false, { option: true }],
   viewport: SCREENS.desktop,
-  page: async ({ page }, use) => {
+  page: async ({ page, mayComplain }, use) => {
     const complaints: string[] = [];
     page.on('pageerror', (error) => complaints.push(String(error)));
     page.on('console', (message) => {
@@ -40,7 +46,7 @@ export const test = base.extend({
       };
     });
     await use(page);
-    expect(complaints, 'the browser has nothing to complain about').toEqual([]);
+    if (!mayComplain) expect(complaints, 'the browser has nothing to complain about').toEqual([]);
   },
 });
 export { expect };
