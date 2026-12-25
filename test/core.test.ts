@@ -1,6 +1,8 @@
 // The foundations: numbers, grids and readers, checked against facts that are known from elsewhere.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { at } from '../src/core/address.ts';
+import { createGrid } from '../src/core/grid.ts';
 import {
   fromJson,
   listOf,
@@ -63,6 +65,20 @@ describe('random numbers', () => {
       'made',
     );
     assert.throws(() => retry(() => null, 5), /No valid puzzle in 5 tries/);
+  });
+});
+
+describe('grids', () => {
+  test('squares know their neighbors', () => {
+    const grid = createGrid(4, 3);
+    const names = (cells: readonly Parameters<typeof grid.name>[0][]): string =>
+      cells.map(grid.name).toSorted().join(' ');
+    const corner = grid.cellAt(3, 2);
+    assert.equal(grid.name(corner), 'R3C4');
+    assert.equal(names(at(grid.sides, corner)), 'R2C4 R3C3');
+    assert.equal(names(at(grid.around, corner)), 'R2C3 R2C4 R3C3');
+    assert.equal(names(grid.ray(corner, [-1, 0])), 'R3C1 R3C2 R3C3');
+    assert.throws(() => grid.cellAt(0, 3), RangeError, 'nothing outside the grid has an address');
   });
 });
 
