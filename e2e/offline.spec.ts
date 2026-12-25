@@ -34,6 +34,7 @@ test('the store holds the whole app, in one version', async ({ page }) => {
   const built = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((entry) =>
     entry.isFile(),
   );
-  // Everything but the worker itself, and the page a second time under the address of its folder.
-  expect(stores[0]?.size).toBe(built.length);
+  // Everything but the worker itself and the picture for links, and the page a second time under the address of its
+  // folder.
+  expect(stores[0]?.size).toBe(built.length - 1);
 });

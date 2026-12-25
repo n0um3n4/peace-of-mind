@@ -8,6 +8,8 @@ import { join, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 const WORKER = 'sw.js';
+/** Files that nobody needs offline: the worker itself, and the picture that other programs show next to a link. */
+const NOT_STORED: readonly string[] = [WORKER, 'social.png'];
 
 async function filesIn(folder: string): Promise<string[]> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
@@ -26,7 +28,7 @@ export function offlinePlugin(): Plugin {
       folder = resolve(root, build.outDir);
     },
     async closeBundle() {
-      const files = (await filesIn(folder)).filter((file) => file !== WORKER);
+      const files = (await filesIn(folder)).filter((file) => !NOT_STORED.includes(file));
       const code = await readFile(join(folder, WORKER), 'utf8');
       const fingerprint = createHash('sha256').update(code);
       for (const file of files) fingerprint.update(file).update(await readFile(join(folder, file)));

@@ -42,6 +42,14 @@ GitHub Pages serves such files at no cost, and the workflow is already here:
 
 From then on, every push to the default branch is tested, and goes online if all is well.
 
+Two things make links to it look good. They are optional:
+
+- **An address of your own**, such as `https://puzzles.example.org`: save it as the variable `SITE_URL` under
+  **Settings → Secrets and variables → Actions → Variables**. Messengers and social networks show a picture next to a
+  link, and they need its full address.
+- **Links to the repository itself** have a picture as well. Upload [public/social.png](public/social.png) under
+  **Settings → General → Social preview**.
+
 ## How a puzzle is made
 
 No AI makes these puzzles, and there is no collection of finished ones. Every kind has a _generator_, a small program

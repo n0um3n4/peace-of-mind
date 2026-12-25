@@ -1,11 +1,11 @@
-// Draws the logo and the icons, and writes them to where they are used:
+// Draws the logo, the icons and the pictures, and writes them to where they are used:
 //
 //   node tools/make-brand.ts
 //
 // Only needed after changing a shape or a color. It uses the browser that is already there for the tests.
 import { writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
-import { DRAWINGS, FULL_ICON } from './brand/pictures.ts';
+import { DRAWINGS, FULL_ICON, POSTER } from './brand/pictures.ts';
 
 const pathOf = (name: string): string => new URL(`../${name}`, import.meta.url).pathname;
 for (const [name, svg] of DRAWINGS) await writeFile(pathOf(name), svg);
@@ -17,6 +17,7 @@ const PICTURES = [
   { name: 'public/icon-512.png', width: 512, height: 512, content: icon },
   { name: 'public/icon-maskable-512.png', width: 512, height: 512, content: FULL_ICON },
   { name: 'public/apple-touch-icon.png', width: 180, height: 180, content: FULL_ICON },
+  { name: 'public/social.png', width: 1280, height: 640, content: POSTER },
 ];
 const browser = await chromium.launch();
 for (const { name, width, height, content } of PICTURES) {

@@ -54,3 +54,16 @@ export const DRAWINGS: ReadonlyMap<string, string> = new Map([
   ['docs/brand/logo-on-light.svg', drawLogoWithTile('light')],
   ['docs/brand/logo-on-dark.svg', drawLogoWithTile('dark')],
 ]);
+
+/** The table with everything on it, as a web page, for places that only take a picture. */
+export const POSTER = `
+  <style>
+    body { margin: 0; height: 100vh; box-sizing: border-box; padding: 0 6vw; display: grid; align-items: center;
+      grid-template-columns: 1fr 1fr; gap: 6vw; background: ${TABLE}; color: ${colorOf('on-table')};
+      font: 700 5.2vw/1.1 system-ui, sans-serif; letter-spacing: -0.02em }
+    svg { display: block; width: 100% }
+    p { margin: 0.9em 0 0 }
+    p + p { color: ${colorOf('on-table-soft')}; font: 400 2.1vw/1.4 system-ui, sans-serif; letter-spacing: 0 }
+  </style>
+  <div>${LOGO}<p>Everything falls into place.</p><p>63 kinds of logic puzzle.<br>No account, no ads, no clock.</p></div>
+  ${BOARD_PICTURE}`;
