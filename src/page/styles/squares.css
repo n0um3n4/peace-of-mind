@@ -325,3 +325,11 @@
 .key:hover {
   border-color: var(--accent);
 }
+.pad.letters .key {
+  min-width: 2.2rem;
+}
+.key.used {
+  color: var(--soft);
+  background: transparent;
+  text-decoration: line-through;
+}

@@ -1,3 +1,55 @@
+.cipher-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.4rem;
+}
+.word {
+  display: flex;
+  gap: 2px;
+}
+.box {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  width: 2rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--strong);
+  background: var(--surface, var(--card));
+  line-height: 1;
+}
+.box b {
+  font-size: 1.25rem;
+  min-height: 1.25rem;
+  color: var(--accent);
+}
+.box small {
+  font-size: 0.72rem;
+  color: var(--soft);
+  padding-bottom: 3px;
+}
+.box.fixed b {
+  color: var(--ink);
+}
+.box.same {
+  background: var(--accent-soft);
+}
+.box.cursor {
+  box-shadow: 0 0 0 2.5px var(--accent);
+  z-index: 1;
+}
+.box.hinted {
+  background: var(--amber-soft);
+}
+.box.wrong b {
+  color: var(--bad);
+}
+.box.wrong {
+  background: var(--bad-soft);
+}
+
 .word-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
