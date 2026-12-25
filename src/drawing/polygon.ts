@@ -23,3 +23,9 @@ export const center = (points: Polygon): Point => [
   points.reduce((sum, [x]) => sum + x, 0) / points.length,
   points.reduce((sum, [, y]) => sum + y, 0) / points.length,
 ];
+
+/** The smallest and largest position of any point, across and down. */
+export function boundsOf(points: Polygon): { readonly min: Point; readonly max: Point } {
+  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
+  return { min: [Math.min(...xs), Math.min(...ys)], max: [Math.max(...xs), Math.max(...ys)] };
+}

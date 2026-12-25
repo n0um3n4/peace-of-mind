@@ -172,6 +172,11 @@ export const project = (drawing: Drawing, move: Move): Ink[] =>
     ),
     move,
   );
+/** Shrink a 100 x 100 drawing and put it with its center at (x, y). */
+export const placeAt = (drawing: Drawing, x: number, y: number, scale: number): Ink[] =>
+  moveAll(drawing, ([px, py]) => [x + (px - 50) * scale, y + (py - 50) * scale]).map((ink) =>
+    ink.kind === 'disc' ? { ...ink, radius: ink.radius * scale } : ink,
+  );
 /** Left and right change places, as in a mirror standing beside the figure. */
 export const mirror = (drawing: Drawing, width = 100): Ink[] => moveAll(drawing, ([x, y]) => [width - x, y]);
 /** Top and bottom change places, as in a reflection in water. */

@@ -15,6 +15,9 @@
   border-radius: 10px;
   background: var(--card);
 }
+.stage > .figure.net {
+  width: min(100%, 260px);
+}
 .stage > .figure.text {
   width: min(100%, 340px);
 }
@@ -52,8 +55,14 @@
 .figure .accent {
   stroke: var(--amber);
 }
+.figure .marked {
+  fill: var(--amber-soft);
+}
 .figure.text {
   stroke-width: 3;
+}
+.figure.net {
+  stroke-width: 1.2;
 }
 .options .figure {
   stroke-width: 2;
