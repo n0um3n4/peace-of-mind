@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Cell } from '../src/core/address.ts';
+import { createGrid } from '../src/core/grid.ts';
 import { NO, YES } from '../src/logic/options.ts';
+import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/areas.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { replay } from '../src/machines/machine.ts';
 import {
@@ -112,6 +114,40 @@ describe('marks', () => {
       return litSquares({ view, answer: [YES, NO, NO], steps: [] }, [YES, EMPTY, EMPTY]).size;
     };
     assert.deepEqual([lit({}), lit({ 1: '' })], [3, 1]);
+  });
+});
+
+describe('areas', () => {
+  const grid = createGrid(2);
+  const machine = areasMachine({
+    view: { width: 2, height: 2, given: ['2', '2', null, null] },
+    answer: [0, 1, 0, 1],
+    steps: [],
+  });
+  const area = (from: readonly [number, number], to: readonly [number, number]) =>
+    areaBetween(grid, grid.cellAt(...from), grid.cellAt(...to));
+
+  test('any two opposite corners will do', () => {
+    assert.deepEqual(area([1, 0], [0, 1]), area([0, 0], [1, 1]));
+    assert.deepEqual(area([1, 1], [0, 0]), area([0, 0], [1, 1]));
+  });
+
+  test('a new rectangle rubs out what it runs into', () => {
+    const [top, left, right] = [area([0, 0], [1, 0]), area([0, 0], [0, 1]), area([1, 0], [1, 1])];
+    let state = after(machine, drawArea(grid, machine.start, top));
+    state = after(machine, drawArea(grid, state, right), state);
+    assert.deepEqual(areasOn(grid, state), [right]);
+    state = after(machine, drawArea(grid, state, left), state);
+    assert.ok(machine.isSolved(state));
+  });
+
+  test('two rectangles never lie on top of each other', () => {
+    const { topLeft, bottomRight } = area([0, 0], [1, 1]);
+    const everything = { bank: 'area', at: topLeft, value: bottomRight } as const;
+    const oneSquare = { bank: 'area', at: bottomRight, value: bottomRight } as const;
+    const upsideDown = { bank: 'area', at: bottomRight, value: topLeft } as const;
+    assert.match(refusal(machine, [everything, oneSquare]), /does not fit/);
+    assert.match(refusal(machine, [upsideDown]), /does not fit/);
   });
 });
 

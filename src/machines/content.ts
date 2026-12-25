@@ -68,6 +68,13 @@ export interface NumbersContent {
   readonly steps: readonly Step<Cell>[];
 }
 
+export interface AreasContent {
+  readonly view: GridFrame & { readonly given: Table<Cell, string | null> };
+  /** The number of the rectangle that covers each square. */
+  readonly answer: Table<Cell, number>;
+  readonly steps: readonly Step<Cell>[];
+}
+
 // ---- Reasoning ----
 
 /** Text or an SVG drawing that our own code made. Never put anything else in one of these. */
