@@ -8,8 +8,7 @@ Logic puzzles that are made in your browser the moment you open them, and checke
   Your progress stays in your browser.
 - **Works offline** after the first visit, and can be installed like an app.
 - **Every puzzle is a link.** Send it to a friend, and both of you get exactly the same one.
-
-This is work in progress. The kinds of puzzle arrive one at a time.
+- **Hints that explain themselves**, such as “R9C8 is 7: row 9 already has 5.”
 
 ## Start
 
@@ -35,6 +34,45 @@ GitHub Pages serves such files at no cost, and the workflow is already here:
 3. Open the **Actions** tab and run the workflow again.
 
 From then on, every push to the default branch is tested, and goes online if all is well.
+
+## How a puzzle is made
+
+No AI makes these puzzles, and there is no collection of finished ones. Every kind has a _generator_, a small program
+that builds a new puzzle when you ask for one. The trick is the same nearly everywhere: **start with the answer and work
+backwards.** Sudoku shows it best:
+
+1. **A code becomes randomness.** The address of a puzzle ends in something like `#/sudoku?level=hard&seed=k3v9xq2`.
+   That text feeds a formula that produces a long row of random-looking numbers, and the same text always gives the
+   same row. So a link rebuilds the same puzzle, in any browser.
+2. **The answer comes first.** The program fills a complete, correct grid.
+3. **Clues are taken away**, one at a time and in random order. A number stays away only if the puzzle can still be
+   solved without it.
+4. **A solver has the last word.** It may only use deduction, never trial and error. If deduction alone reaches the
+   end, every step was forced. So there is exactly one solution, and you never have to guess.
+
+The solver does two more jobs. Its notes are the hints you get, and the reasoning it may use sets the difficulty: forced
+moves only on easy levels, longer and longer “suppose this were a 5…” arguments on hard ones.
+
+The other families vary the recipe:
+
+| Kind                       | What comes first                       | What keeps it fair                                                              |
+| -------------------------- | -------------------------------------- | ------------------------------------------------------------------------------- |
+| Numbers, shading, loops    | a finished grid or loop                | the solver must finish by deduction alone                                       |
+| Words                      | words from hand-picked lists           | a dictionary of 44,887 words rules out accidental second answers                |
+| Series and figures         | a rule, such as “turns 45° every time” | each wrong option contains one named mistake, and no two options may look alike |
+| Sliding tiles, Loopover    | the finished position                  | it is mixed up with legal moves, so there is always a way back                  |
+| Tangram                    | the seven pieces, joined at random     | only their outline is shown, so there is a way to fill it                       |
+| Water jugs, river crossing | a random task                          | the program explores every position, so it knows the shortest way               |
+
+Every puzzle page has a section “How this puzzle was made” with the recipe for that kind.
+
+## Good to know
+
+- **Your progress** is stored by your browser, for this address only. Another browser starts empty.
+- **The levels** follow from size and from the reasoning that the solver needs. Nobody was timed.
+- **What no program can check** is whether a category is fair to people, or whether a phrase is well known. The word
+  groups, picture phrases and themed lists were written by an AI (Claude). If one seems off, please say so or correct it
+  in `src/data/`. The tests check the rest, such as a word that fits two categories by accident.
 
 ## License
 
