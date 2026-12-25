@@ -192,6 +192,13 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
       if (text === null)
         await page.locator(`[data-row="${row}"]`).pressSequentially(must(answer[row]).toLowerCase());
   },
+  async groups(page, { answer }) {
+    // The last group is whatever is left over.
+    for (const { words } of answer.slice(1)) {
+      for (const word of words) await page.locator(`[data-word="${word}"]`).click();
+      await page.locator('[data-do=submit]').click();
+    }
+  },
 
   async loopover(page, { view: { scramble } }) {
     for (const { line, index, by } of scramble.toReversed())

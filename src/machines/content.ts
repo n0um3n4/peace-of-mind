@@ -190,6 +190,7 @@ export interface Contents {
   readonly maze: MazeContent;
   readonly spelling: SpellingContent;
   readonly ladder: LadderContent;
+  readonly groups: GroupsContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
 }

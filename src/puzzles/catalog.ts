@@ -86,6 +86,7 @@ export const FAMILIES = [
       { id: 'word-scramble', title: 'Word Scramble', blurb: 'Put the letters back in order.' },
       { id: 'word-wheel', title: 'Word Wheel', blurb: 'Find the nine-letter word.' },
       { id: 'word-maze', title: 'Word Maze', blurb: 'Trace one word along a winding path.' },
+      { id: 'grouping', title: 'Grouping', blurb: 'Sort sixteen words into four groups.' },
     ],
   },
   {

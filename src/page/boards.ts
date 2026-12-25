@@ -11,6 +11,7 @@ const BOARDS: { readonly [Name in BoardName]: () => Promise<{ readonly default: 
   maze: () => import('./views/maze.ts'),
   spelling: () => import('./views/spelling.ts'),
   ladder: () => import('./views/ladder.ts'),
+  groups: () => import('./views/groups.ts'),
   loopover: () => import('./views/loopover.ts'),
   hanoi: () => import('./views/hanoi.ts'),
 };

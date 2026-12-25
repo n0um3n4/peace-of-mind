@@ -77,6 +77,16 @@ checkFamily('words', {
 
   'word-scramble': spelling('any theme'),
   'word-wheel': spelling('wheel'),
+
+  grouping: on('groups', ({ view: { words, size }, answer }) => {
+    assert.ok(words.length === 16 && isDifferent(words));
+    assert.deepEqual(answer.flatMap((group) => group.words).toSorted(), words.toSorted());
+    for (const { name, words: members } of answer) {
+      const category = must(CATEGORIES.find((other) => other.name === name));
+      assert.equal(members.length, size);
+      assert.ok(members.every((word) => category.words.includes(word)));
+    }
+  }),
 });
 
 // ---- The lists that the puzzles draw from ----
