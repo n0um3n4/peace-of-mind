@@ -179,6 +179,17 @@ export interface GroupsContent {
 
 /** Text or an SVG drawing that our own code made. Never put anything else in one of these. */
 export type Markup = string;
+export type ChoiceLayout = 'text' | 'figures';
+export interface ChoiceContent {
+  readonly view: {
+    readonly prompt: string;
+    readonly stage: Markup;
+    readonly layout: ChoiceLayout;
+    readonly options: readonly { readonly html: Markup; readonly why: string }[];
+  };
+  readonly answer: number;
+  readonly explain: readonly string[];
+}
 
 // ---- Moving pieces ----
 

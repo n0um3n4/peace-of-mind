@@ -7,6 +7,7 @@ import type { Cell, Dot, Link } from '../src/core/address.ts';
 import { createGrid } from '../src/core/grid.ts';
 import { NO, YES } from '../src/logic/options.ts';
 import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/areas.ts';
+import { type OptionId, choiceMachine, pick } from '../src/machines/choice.ts';
 import { cipherMachine } from '../src/machines/cipher.ts';
 import type { CodeSymbol, LinesContent } from '../src/machines/content.ts';
 import { groupsMachine } from '../src/machines/groups.ts';
@@ -340,6 +341,25 @@ describe('groups', () => {
     const second = must(machine.hint(after(machine, first.program)));
     assert.deepEqual(second.place, ['CAT', 'DOG']);
   });
+});
+
+test('multiple choice: a wrong pick says so, and the game goes on', () => {
+  const options = ['3', '4', '5', '22'].map((html) => ({ html, why: html === '4' ? 'Correct.' : 'No.' }));
+  const machine = choiceMachine({
+    view: { prompt: '2 + 2?', stage: '', layout: 'text', options },
+    answer: 1,
+    explain: [],
+  });
+  const wrong = machine.run(machine.start, pick(place<OptionId>(0)));
+  assert.ok(wrong.ok);
+  assert.match(must(wrong.remark), /^Not that one/);
+  assert.ok(!machine.isSolved(wrong.state));
+  assert.ok(machine.isSolved(after(machine, pick(place<OptionId>(1)), wrong.state)));
+  // Hints rule options out until only the right one is left. That one is for the player to pick.
+  let state = wrong.state;
+  for (let hint = must(machine.hint(state)); hint.program.length > 0; hint = must(machine.hint(state)))
+    state = after(machine, hint.program, state);
+  assert.deepEqual(state.option, ['picked', 'open', 'out', 'out']);
 });
 
 test('loopover: a slide and its opposite cancel out', () => {
