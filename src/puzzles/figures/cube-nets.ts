@@ -1,10 +1,27 @@
 import { type Table, at } from '../../core/address.ts';
-import { FACES, type FaceId, type Net } from '../../drawing/cube.ts';
+import type { Rng } from '../../core/random.ts';
+import {
+  type Cube,
+  FACES,
+  type FaceId,
+  type Net,
+  TURNS,
+  type View,
+  drawCube,
+  lookAt,
+  oppositeOf,
+  oppositePairs,
+  type randomNet,
+  showOpposite,
+  swapFaces,
+  turnFace,
+} from '../../drawing/cube.ts';
 import {
   type Drawing,
   type Fill,
   type Shape,
   letterInk,
+  looksSame,
   placeAt,
   project,
   shapeInk,
@@ -12,6 +29,8 @@ import {
   textBox,
 } from '../../drawing/figure.ts';
 import { boundsOf } from '../../drawing/polygon.ts';
+import type { ChoiceContent } from '../../machines/content.ts';
+import { type Fair, pictureOption, question } from '../fair.ts';
 
 interface Emblem {
   readonly name: string;
@@ -38,7 +57,7 @@ const letter = (name: string): Emblem => {
  * Symbols that look the same after a quarter turn, so that only their place on the cube matters. They must also stay
  * recognizable on a slanted face: there, a diamond looks like a rectangle and an X like a plus sign.
  */
-export const EVEN: readonly Emblem[] = [
+const EVEN: readonly Emblem[] = [
   shape('solid circle', 'circle', 'solid'),
   shape('empty circle', 'circle'),
   shape('striped circle', 'circle', 'stripe'),
@@ -58,7 +77,7 @@ export const TURNED: readonly Emblem[] = [
 
 const CELL = 30;
 const MARGIN = 3;
-export function drawNet(net: Net, symbols: Table<FaceId, Emblem>, marked?: FaceId): string {
+function drawNet(net: Net, symbols: Table<FaceId, Emblem>, marked?: FaceId): string {
   const { max } = boundsOf(net);
   const squares = FACES.flatMap((id): Drawing => {
     const [x, y] = at(net, id);
@@ -78,5 +97,85 @@ export function drawNet(net: Net, symbols: Table<FaceId, Emblem>, marked?: FaceI
     width: (max[0] + 1) * CELL + 2 * MARGIN,
     height: (max[1] + 1) * CELL + 2 * MARGIN,
     className: 'net',
+  });
+}
+
+const pairsInWords = (cube: Cube, symbols: Table<FaceId, Emblem>): string =>
+  oppositePairs(cube)
+    .map(([a, b]) => `${at(symbols, a).name} and ${at(symbols, b).name}`)
+    .join('; ');
+
+type Folded = NonNullable<ReturnType<typeof randomNet>>;
+
+export function askOpposite(rng: Rng, { net, cube }: Folded): Fair<ChoiceContent> | null {
+  const symbols = rng.sample(EVEN, FACES.length);
+  const asked = rng.pick(FACES);
+  const answer = oppositeOf(cube, asked);
+  const beside = FACES.filter((id) => id !== asked && id !== answer).map((id) => at(symbols, id));
+  return question(rng, {
+    prompt: 'This net is folded into a cube. Which symbol is opposite the marked one?',
+    layout: 'figures small',
+    stage: drawNet(net, symbols, asked),
+    right: pictureOption(at(symbols, answer).drawing),
+    wrong: rng.shuffle(beside).map(({ name, drawing }) => ({
+      ...pictureOption(drawing),
+      why: `The ${name} shares an edge with the ${at(symbols, asked).name} once the cube is folded, so they are neighbors.`,
+    })),
+    explain: [
+      'In a straight row, squares with exactly one square between them end up opposite each other.',
+      `The opposite pairs are: ${pairsInWords(cube, symbols)}.`,
+    ],
+  });
+}
+
+export function askCube(
+  rng: Rng,
+  { net, cube }: Folded,
+  { from, turned }: { readonly from: readonly Emblem[]; readonly turned: boolean },
+): Fair<ChoiceContent> | null {
+  const symbols = rng.sample(from, FACES.length);
+  const drawings = symbols.map(({ drawing }) => drawing);
+  const views = TURNS.map((turn) => lookAt(cube, turn));
+  const right = rng.pick(views);
+  const nameAt = (view: View, place: number): string => at(symbols, at(view, place).face).name;
+
+  const wrong: { readonly view: View; readonly why: string }[] = [];
+  for (let i = 0; i < 12; i++) {
+    const view = rng.pick(views);
+    const [a = 0, b = 1] = rng.shuffle([0, 1, 2]);
+    if (turned && i % 2 === 0) {
+      wrong.push({
+        view: turnFace(view, a, rng.between(1, 3)),
+        why: `The three faces are right, but the ${nameAt(view, a)} is turned the wrong way.`,
+      });
+    } else if (i % 4 < 2) {
+      wrong.push({
+        view: swapFaces(view, a, b),
+        why: `These three faces do meet at a corner, but the ${nameAt(view, a)} and the ${nameAt(view, b)} have changed places.`,
+      });
+    } else {
+      const changed = showOpposite(cube, view, a, b);
+      wrong.push({
+        view: changed,
+        why: `The ${nameAt(view, a)} and the ${nameAt(changed, b)} are on opposite sides, so you can never see both at once.`,
+      });
+    }
+  }
+  // Every wrong cube is compared with all 24 ways of holding the right one.
+  const possible = views.map((view) => drawCube(view, drawings));
+  const isPossible = (drawing: Drawing): boolean => possible.some((other) => looksSame(other, drawing));
+  return question(rng, {
+    prompt: `Which cube can be folded from this net?${turned ? ' Look at how each symbol is turned.' : ''}`,
+    layout: 'figures',
+    stage: drawNet(net, symbols),
+    right: pictureOption(drawCube(right, drawings)),
+    wrong: wrong
+      .map(({ view, why }) => ({ drawing: drawCube(view, drawings), why }))
+      .filter(({ drawing }) => !isPossible(drawing))
+      .map(({ drawing, why }) => ({ ...pictureOption(drawing), why })),
+    explain: [
+      `The cube shows the ${right.map((_, place) => nameAt(right, place)).join(', the ')}. Those three faces meet at one corner of the folded net.`,
+      `Never visible together: ${pairsInWords(cube, symbols)}.`,
+    ],
   });
 }

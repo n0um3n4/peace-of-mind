@@ -148,6 +148,9 @@
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   max-width: 36rem;
 }
+.options.small {
+  max-width: 30rem;
+}
 /* Drawings get the full width; the letter sits in the corner. */
 .figures .option {
   position: relative;

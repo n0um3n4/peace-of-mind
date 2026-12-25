@@ -194,7 +194,7 @@ export interface TableContent {
 
 /** Text or an SVG drawing that our own code made. Never put anything else in one of these. */
 export type Markup = string;
-export type ChoiceLayout = 'text' | 'figures' | 'figures wide';
+export type ChoiceLayout = 'text' | 'figures' | 'figures small' | 'figures wide';
 export interface ChoiceContent {
   readonly view: {
     readonly prompt: string;
