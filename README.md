@@ -26,6 +26,16 @@ does not work, because browsers do not load JavaScript modules straight from a d
 
 It runs in Chrome and Edge from version 123, Firefox from 121 and Safari from 17.5, all of them from 2024 or earlier.
 
+### Put your own copy online, for free
+
+GitHub Pages serves such files at no cost, and the workflow is already here:
+
+1. Push the project to a public repository on GitHub.
+2. Open **Settings → Pages** and choose **GitHub Actions** as the source.
+3. Open the **Actions** tab and run the workflow again.
+
+From then on, every push to the default branch is tested, and goes online if all is well.
+
 ## License
 
 [The Unlicense](LICENSE): this project is in the public domain. Use it, change it, sell it. You do not have to ask, or to

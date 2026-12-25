@@ -1,4 +1,4 @@
-# Checks every change.
+# Checks every change. If all is well on the default branch, the page goes online.
 name: CI
 
 on:
@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # A newer commit in a pull request makes the older run pointless.
+  # A newer commit in a pull request makes the older run pointless. On the default branch every run may finish, so that
+  # nothing is cut off while it is going online.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -33,6 +34,11 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # What goes online later is exactly what was built here.
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        with:
+          path: dist
 
   browsers:
     name: Play in ${{ matrix.browser }}
@@ -62,3 +68,20 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  deploy:
+    name: Put the page online
+    needs: [check, browsers]
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Needs “Source: GitHub Actions” under Settings → Pages, once.
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
