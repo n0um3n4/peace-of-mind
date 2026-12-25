@@ -14,7 +14,17 @@ import {
 } from '../src/drawing/figure.ts';
 import { isSquare, rectanglesIn, trianglesIn } from '../src/drawing/line-art.ts';
 import { OPEN_SHEET, baseOf, fold, foldPoint, halfway, unfoldPoint } from '../src/drawing/paper.ts';
-import { type Point, type Polygon, type Segment, center, signedArea } from '../src/drawing/polygon.ts';
+import {
+  PIECES,
+  type Point,
+  type Polygon,
+  type Segment,
+  center,
+  mergedOutline,
+  moveBy,
+  overlap,
+  signedArea,
+} from '../src/drawing/polygon.ts';
 import { must, range } from './support/basics.ts';
 
 const isClose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
@@ -141,4 +151,24 @@ test('paper: folding and unfolding are opposites', () => {
       assert.ok(isClose(x, spot[0]) && isClose(y, spot[1]));
     }
   }
+});
+
+test('tangram: seven pieces of area 8, and one clean outline around shapes that touch', () => {
+  assert.ok(
+    isClose(
+      PIECES.reduce((all, { points }) => all + areaOf(points), 0),
+      8,
+    ),
+  );
+  const square: Polygon = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ];
+  const [loop, ...others] = mergedOutline([square, moveBy(square, 1, 0), moveBy(square, 0, 1)]);
+  assert.equal(others.length, 0);
+  assert.ok(isClose(areaOf(must(loop)), 3), 'the borders between them are gone');
+  assert.ok(isClose(overlap(square, moveBy(square, 0.5, 0.5)), 0.25));
+  assert.equal(overlap(square, moveBy(square, 1, 0)), 0, 'neighbors do not overlap');
 });
