@@ -11,7 +11,7 @@
 // A machine has two halves that know nothing about each other:
 //
 //   Moves   what can be done        sheet.ts  (write things down)     journey.ts  (move things around)
-//   Goal    what should be done     route.ts  (any way that gets there)
+//   Goal    what should be done     answer.ts (one known answer)      route.ts    (any way that gets there)
 
 import { type Reader, listOf } from '../core/parse.ts';
 
