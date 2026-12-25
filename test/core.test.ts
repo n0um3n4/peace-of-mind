@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { at } from '../src/core/address.ts';
 import { createGrid, groupsOf, randomRegions } from '../src/core/grid.ts';
+import { randomLatin } from '../src/core/latin.ts';
 import {
   fromJson,
   listOf,
@@ -102,6 +103,14 @@ describe('grids', () => {
         assert.ok(region.length >= 3 && region.length <= 6, String(region.length));
         assert.equal(groupsOf(grid, (cell) => region.includes(cell)).length, 1);
       }
+    }
+  });
+
+  test('a Latin square has every number once in each row and column', () => {
+    const values = randomLatin(7, createRng('latin'));
+    const { rows, columns } = createGrid(7);
+    for (const line of [...rows, ...columns]) {
+      assert.deepEqual(line.map((cell) => at(values, cell)).toSorted(ascending), upTo(7));
     }
   });
 });

@@ -6,7 +6,7 @@ import { strip } from '../../logic/craft.ts';
 import { type Bits, bitOf, upTo, valueOf } from '../../logic/options.ts';
 import { explain } from '../../logic/proof.ts';
 import { eachOnce } from '../../logic/rules.ts';
-import { type Rule, createSolver } from '../../logic/solver.ts';
+import { type LocalRule, type Rule, createSolver } from '../../logic/solver.ts';
 import type { GridFrame, NumbersContent } from '../../machines/content.ts';
 import { type Fair, deduced } from '../fair.ts';
 
@@ -33,6 +33,12 @@ export function sudokuHouses(grid: Grid): {
     ],
   };
 }
+
+/** Every number once in each row and column. */
+export const latinRules = <A extends Address>(grid: Grid<A>): LocalRule<A>[] => [
+  ...grid.rows.map((line, i) => eachOnce(line, `row ${i + 1}`)),
+  ...grid.columns.map((line, i) => eachOnce(line, `column ${i + 1}`)),
+];
 
 /** "R1C2 is 5" */
 export const sayNumber =
