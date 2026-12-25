@@ -14,3 +14,7 @@ export async function makePuzzle(code: PuzzleCode): Promise<Puzzle> {
   const { default: type } = await RECIPES[code.id]();
   return { ...type.make(createRng(writeCode(code)), code.level), code };
 }
+
+/** What a worker answers. It can only send plain data, so an error travels as its message. */
+export type Reply =
+  { readonly ok: true; readonly puzzle: Puzzle } | { readonly ok: false; readonly why: string };

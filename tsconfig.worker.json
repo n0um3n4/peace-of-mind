@@ -1,0 +1,9 @@
+{
+  // Workers live in their own world: no `document`, but `self` and `caches`.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "tsBuildInfoFile": "node_modules/.cache/worker.tsbuildinfo"
+  },
+  "include": ["src/worker"]
+}

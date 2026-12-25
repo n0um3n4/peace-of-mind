@@ -55,6 +55,8 @@
     "unicorn/consistent-function-scoping": "off",
     // The compiler checks this better: it knows when a `switch` covers everything (`noImplicitReturns`).
     "typescript/consistent-return": "off",
+    // That is about windows. Here messages only go to and from workers, and those have no such argument.
+    "unicorn/require-post-message-target-origin": "off",
   },
   "overrides": [
     {
@@ -83,7 +85,7 @@
     },
     {
       // The generators need no rule against sending something: they are compiled without the functions of a browser.
-      "files": ["src/page/**"],
+      "files": ["src/page/**", "src/worker/generate.ts"],
       "rules": {
         "eslint/no-restricted-globals": [
           "error",
