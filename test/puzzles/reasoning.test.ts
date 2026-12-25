@@ -5,6 +5,17 @@ import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
 
 const mentions = (text: string, word: string): boolean => new RegExp(`\\b${word}\\b`).test(text);
 
+// ---- Zebra ----
+
+/** What a clue says about the houses of the two things it mentions, in the order in which they are mentioned. */
+export const RELATIONS: readonly (readonly [words: RegExp, isTrue: (a: number, b: number) => boolean])[] = [
+  [/lives next door to/, (a, b) => Math.abs(a - b) === 1],
+  [/lives immediately to the left of/, (a, b) => b - a === 1],
+  [/lives somewhere to the left of/, (a, b) => a < b],
+  [/./, (a, b) => a === b],
+];
+export const PLACES = ['first', 'second', 'third', 'fourth', 'fifth'];
+
 // ---- Knights and knaves ----
 
 const NUMBERS = ['None', 'Exactly one', 'Exactly two', 'Exactly three', 'Exactly four'];
