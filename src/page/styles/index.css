@@ -3,4 +3,6 @@
 @import './base.css';
 @import './shelf.css';
 @import './play.css';
+/* Boards */
+@import './squares.css';
 @import './moving.css';

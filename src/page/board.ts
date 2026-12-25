@@ -4,6 +4,7 @@
 // itself, and it does not know about undo, saving or hints. So the way a move travels is always the same:
 //
 //   press ──▶ program ──▶ desk.play ──▶ machine.run ──▶ new state ──▶ view.show
+import type { Address } from '../core/address.ts';
 import type { Machine } from '../machines/machine.ts';
 
 export type Tone = 'plain' | 'good' | 'bad' | 'hint';
@@ -61,3 +62,25 @@ export const defineBoard = <Content, State, Instruction, Place>(
 ): Board<Content> => ({
   open: (content, use) => use(machineFor(content), (root, desk) => mount(root, content, desk)),
 });
+
+/** Marks on one kind of address, ready for looking things up. */
+export interface Marked<At> {
+  readonly wrong: ReadonlySet<At>;
+  readonly hinted: At | null;
+}
+interface InBank {
+  readonly bank: string;
+  readonly at: Address;
+}
+/** The marks that are in one bank of a sheet. */
+export function marksIn<Place extends InBank, Bank extends Place['bank']>(
+  { wrong, hinted }: Marks<Place>,
+  bank: Bank,
+): Marked<Extract<Place, { readonly bank: Bank }>['at']> {
+  type Here = Extract<Place, { readonly bank: Bank }>;
+  const isHere = (place: Place): place is Here => place.bank === bank;
+  return {
+    wrong: new Set<Here['at']>(wrong.filter(isHere).map((place) => place.at)),
+    hinted: hinted && isHere(hinted) ? hinted.at : null,
+  };
+}

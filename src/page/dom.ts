@@ -1,4 +1,6 @@
 // Small helpers for building pages without a framework.
+import type { Cell } from '../core/address.ts';
+import type { Direction, Grid } from '../core/grid.ts';
 import type { Markup } from '../machines/content.ts';
 
 type Attributes = Readonly<Record<string, string | number | boolean | null | undefined>>;
@@ -48,8 +50,19 @@ export function fromMarkup(markup: Markup): DocumentFragment {
   return template.content;
 }
 
+const ARROWS: ReadonlyMap<string, Direction> = new Map([
+  ['ArrowUp', [0, -1]],
+  ['ArrowRight', [1, 0]],
+  ['ArrowDown', [0, 1]],
+  ['ArrowLeft', [-1, 0]],
+]);
+export const arrowIn = ({ key }: KeyboardEvent): Direction | undefined => ARROWS.get(key);
 /** Ctrl+R and the like belong to the browser. */
 export const isShortcut = ({ ctrlKey, metaKey, altKey }: KeyboardEvent): boolean =>
   ctrlKey || metaKey || altKey;
 /** Is this event meant for a field in which text is being typed? */
 export const isTyping = ({ target }: Event): boolean => target instanceof HTMLInputElement;
+
+/** "Row 2, column 5", for screen readers. */
+export const placeName = (grid: Grid, cell: Cell): string =>
+  `Row ${grid.yOf(cell) + 1}, column ${grid.xOf(cell) + 1}`;
