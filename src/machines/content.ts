@@ -122,6 +122,10 @@ export interface SearchContent {
   readonly view: LetterGrid & { readonly words: readonly string[] };
   readonly answer: readonly HiddenWord[];
 }
+export interface MazeContent {
+  readonly view: LetterGrid & { readonly length: number };
+  readonly answer: HiddenWord;
+}
 
 // ---- Reasoning ----
 

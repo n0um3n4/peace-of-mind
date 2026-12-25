@@ -20,6 +20,7 @@ import {
   marksMachine,
   nextMark,
 } from '../src/machines/marks.ts';
+import { dragPath, mazeMachine, pressPath, writePath } from '../src/machines/maze.ts';
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
 import { cellsOnLine, searchMachine } from '../src/machines/search.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
@@ -220,6 +221,35 @@ describe('word search', () => {
     assert.equal(names(0, 9), 'R1C1 R1C2 R1C3 R1C4 R1C5', 'four across and one down is still across');
     assert.equal(names(0, 19), 'R1C1 R2C2 R3C3 R4C4 R5C5', 'four across and three down is a diagonal');
     assert.equal(names(7, 7), 'R2C3');
+  });
+});
+
+describe('word maze', () => {
+  const grid = createGrid(3);
+  const cells = (...numbers: readonly number[]): Cell[] => numbers.map((n) => place<Cell>(n));
+
+  test('dragging adds a square or takes one back, and nothing else', () => {
+    const drag = (path: readonly Cell[], to: number) => dragPath(grid, path, place<Cell>(to), 4);
+    assert.deepEqual(drag(cells(0, 1), 4), cells(0, 1, 4));
+    assert.deepEqual(drag(cells(0, 1, 4), 1), cells(0, 1), 'back');
+    assert.deepEqual(drag(cells(0, 1), 8), cells(0, 1), 'too far away');
+    assert.deepEqual(drag(cells(0, 1, 4, 3), 6), cells(0, 1, 4, 3), 'long enough');
+  });
+
+  test('a press can cut the path back, or start again somewhere else', () => {
+    const press = (path: readonly Cell[], to: number) => pressPath(grid, path, place<Cell>(to), 4);
+    assert.deepEqual(press(cells(0, 1, 4), 0), cells(0));
+    assert.deepEqual(press(cells(0, 1, 4), 4), cells(0, 1));
+    assert.deepEqual(press(cells(0, 1), 8), cells(8));
+  });
+
+  test('a path that jumps or crosses itself is refused', () => {
+    const machine = mazeMachine({
+      view: { width: 3, height: 3, theme: 'Pets', length: 4, letters: Array.from('GOAXTXXXX') },
+      answer: { word: 'GOAT', cells: cells(0, 1, 2, 5) },
+    });
+    for (const path of [cells(0, 4), cells(0, 1, 0), cells(0, 1, 2, 5, 8)])
+      assert.match(refusal(machine, writePath(path)), /does not fit/);
   });
 });
 
