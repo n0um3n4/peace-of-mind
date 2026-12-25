@@ -7,10 +7,18 @@
 // Next to each mistake stands the same thing done right. Otherwise a slip in this file, such as a name that does not
 // exist, would look like a success.
 import { type Cell, type Link, type Table, at } from '../src/core/address.ts';
-import { type Playing, type Shown, type Solved, play, reveal, takeHint } from '../src/game/session.ts';
+import {
+  type Playing,
+  type SavedGame,
+  type Shown,
+  type Solved,
+  play,
+  reveal,
+  takeHint,
+} from '../src/game/session.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
-import type { Machine } from '../src/machines/machine.ts';
+import { type Machine, replay } from '../src/machines/machine.ts';
 
 export function addresses(cell: Cell, link: Link, perCell: Table<Cell, string>): void {
   at(perCell, cell);
@@ -39,4 +47,12 @@ export function games(machine: Machine<Tower, Carry, never>, { playing, solved, 
   reveal(machine, playing);
   // @ts-expect-error -- and it cannot be shown twice
   reveal(machine, shown);
+}
+
+// ---- Nothing from outside is trusted ----
+
+export function saves(machine: Machine<Tower, Carry, never>, { program }: SavedGame): void {
+  replay(machine, program);
+  // @ts-expect-error -- a saved program has to be read before it can be carried out
+  machine.run(machine.start, program);
 }

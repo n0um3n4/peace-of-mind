@@ -9,6 +9,7 @@ import {
   begin,
   play,
   restart,
+  resume,
   reveal,
   takeHint,
   undo,
@@ -108,4 +109,17 @@ test('a solution that was shown is not a solved game', () => {
   assert.ok(machine.isSolved(shown.state));
   assert.ok(shown.isOld, 'whoever has seen it does not get a point for it any more');
   assert.equal(must(undo(shown)).state.taken.length, 1);
+});
+
+describe('saving', () => {
+  test('a save cannot claim that a puzzle is solved', () => {
+    const almost = { program: SOLUTION.slice(1), hints: 0, isOld: false, isShown: true };
+    assert.equal(resume(machine, { ...almost, program: SOLUTION.slice(0, 2) })?.status, 'playing');
+    assert.equal(resume(machine, almost), null, 'and these moves are not even possible');
+  });
+
+  test('a program that makes no sense is no game at all', () => {
+    for (const program of [undefined, null, 'text', [{ from: 0 }], [{ from: 0, to: 7 }]])
+      assert.equal(resume(machine, { program, hints: 0, isOld: false, isShown: false }), null);
+  });
 });

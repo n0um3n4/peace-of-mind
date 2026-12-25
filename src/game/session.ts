@@ -15,6 +15,7 @@
 // (In Rust, using up the old value would even be enforced. TypeScript cannot do that, but as a game never changes,
 // holding on to an old one does no harm.)
 import type { Hint, Machine } from '../machines/machine.ts';
+import { replay } from '../machines/machine.ts';
 
 type Status = 'playing' | 'solved' | 'shown';
 
@@ -115,3 +116,35 @@ export const restart = <State>(
   game.state === start
     ? game
     : new Stage('playing', { state: start, hints: 0, isOld: game.isOld, before: game });
+
+// ---- Saving ----
+
+/** All that has to be written down to continue another day. */
+export interface SavedGame {
+  /** The program that leads from the start to where the player got. */
+  readonly program: unknown;
+  readonly hints: number;
+  readonly isOld: boolean;
+  readonly isShown: boolean;
+}
+export const save = <State, Instruction>(
+  { record }: Pick<Machine<State, Instruction, never>, 'record'>,
+  { state, hints, isOld, status }: Game<State>,
+): SavedGame => ({ program: record(state), hints, isOld, isShown: status === 'shown' });
+
+/**
+ * Brings a saved game back, or null if its program cannot be carried out.
+ *
+ * Whether the puzzle is solved is not looked up in the save. It is worked out again, so a save cannot claim it.
+ */
+export function resume<State, Instruction, Place>(
+  machine: Machine<State, Instruction, Place>,
+  { program, hints, isOld, isShown }: SavedGame,
+): Game<State> | null {
+  const state = replay(machine, program);
+  if (state === null) return null;
+  const isSolved = machine.isSolved(state);
+  const progress = { state, hints, isOld: isOld || isSolved, before: null };
+  if (!isSolved) return new Stage('playing', progress);
+  return isShown ? new Stage('shown', progress) : new Stage('solved', progress);
+}
