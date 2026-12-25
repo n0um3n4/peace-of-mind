@@ -48,14 +48,14 @@ test('everything is still there on the next visit', () => {
   const cupboard = createTemporaryCupboard();
   const first = openMemory(cupboard);
   first.setTheme('dark');
-  first.setLastLevel('tower-of-hanoi', 'hard');
+  first.setLastLevel('akari', 'hard');
   first.addSolved(code(1), solvedGame());
   first.addSolved({ ...code(2), level: 'hard' }, solvedGame());
   first.saveGame(code(1), saved(1), 'playing');
 
   const second = openMemory(cupboard);
   assert.equal(second.theme(), 'dark');
-  assert.deepEqual([second.lastLevel('tower-of-hanoi'), second.lastLevel('sudoku')], ['hard', 'easy']);
+  assert.deepEqual([second.lastLevel('akari'), second.lastLevel('sudoku')], ['hard', 'easy']);
   assert.equal(second.timesSolved('sudoku'), 2, 'on all levels together');
   assert.deepEqual(second.loadGame(code(1)), saved(1));
 });
@@ -160,6 +160,6 @@ describe('damaged storage', () => {
     contents.set('peace-of-mind:1:levels', '{"chess":"hard","sudoku":"medium","__proto__":"hard"}');
     const memory = openMemory(cupboard);
     assert.deepEqual([memory.timesSolved('sudoku'), memory.lastLevel('sudoku')], [2, 'medium']);
-    assert.equal(memory.lastLevel('tower-of-hanoi'), 'easy');
+    assert.equal(memory.lastLevel('akari'), 'easy');
   });
 });

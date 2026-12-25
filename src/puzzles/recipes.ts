@@ -20,6 +20,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   nurikabe: () => import('./shading/nurikabe.ts'),
   hitori: () => import('./shading/hitori.ts'),
   heyawake: () => import('./shading/heyawake.ts'),
+  akari: () => import('./shading/akari.ts'),
   minesweeper: () => import('./shading/minesweeper.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),

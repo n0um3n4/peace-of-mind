@@ -53,6 +53,7 @@ export const FAMILIES = [
       { id: 'nurikabe', title: 'Nurikabe', blurb: 'White islands in one connected sea.' },
       { id: 'hitori', title: 'Hitori', blurb: 'Shade away the repeated numbers.' },
       { id: 'heyawake', title: 'Heyawake', blurb: 'Shade the right number of squares in each room.' },
+      { id: 'akari', title: 'Light Up', blurb: 'Place bulbs until every square is lit.' },
       { id: 'minesweeper', title: 'Minesweeper', blurb: 'Find every mine by logic alone, with no guessing.' },
     ],
   },

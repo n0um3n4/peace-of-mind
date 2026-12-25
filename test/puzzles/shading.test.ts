@@ -3,7 +3,7 @@ import type { MarksContent } from '../../src/machines/content.ts';
 import { must, range, sum } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { type Values, isOnlySolution, solutionsOf, solutionsWithTies } from '../support/search.ts';
-import { type Squares, flood, squaresOf } from '../support/squares.ts';
+import { STRAIGHT, type Squares, flood, squaresOf } from '../support/squares.ts';
 
 const CLEAR = 1;
 const FULL = 2; // shaded, a bulb, a star or a mine
@@ -165,6 +165,36 @@ checkFamily('shading', {
     const first = (values: Values, i: number): number => 4 - howMany(values, grid.sides(i), null);
     const domains = grid.list.map(() => [CLEAR, FULL]);
     isOnlySolution(solutionsOf(domains, { broken, first }), answer);
+  }),
+
+  akari: on('marks', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const blocks = must(view.blocks);
+    const isWall = (i: number): boolean => blocks[i] !== undefined;
+    const seenFrom = grid.list.map((i) =>
+      STRAIGHT.flatMap(([dx, dy]) => {
+        const line = grid.look(i, dx, dy);
+        const wall = line.findIndex(isWall);
+        return wall < 0 ? line : line.slice(0, wall);
+      }),
+    );
+    const numbered = grid.list.filter((i) => isWall(i) && blocks[i] !== '');
+    const staysDark = (values: Values, i: number): boolean =>
+      [i, ...must(seenFrom[i])].every((j) => values[j] === CLEAR);
+    hasOnlyAnswer(
+      answer,
+      (i) => !isWall(i),
+      (values, i) => {
+        if (isWall(i)) return false;
+        const seen = must(seenFrom[i]);
+        if (values[i] === FULL && seen.some((j) => values[j] === FULL)) return true;
+        if (values[i] === CLEAR && [i, ...seen].some((j) => staysDark(values, j))) return true;
+        return numbered.some((wall) => {
+          const beside = grid.sides(wall).filter((j) => !isWall(j));
+          return beside.includes(i) && !canHold(values, beside, Number(blocks[wall]));
+        });
+      },
+    );
   }),
 
   minesweeper: on('marks', ({ view, answer }) => {
