@@ -32,6 +32,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   yajilin: () => import('./loops/yajilin.ts'),
   numberlink: () => import('./loops/numberlink.ts'),
   hashi: () => import('./loops/hashi.ts'),
+  loopover: () => import('./loops/loopover.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),
 };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { LinesContent } from '../../src/machines/content.ts';
-import { ascending, groupsIn, must, range, sum } from '../support/basics.ts';
+import type { LinesContent, Shift } from '../../src/machines/content.ts';
+import { ascending, groupsIn, isDifferent, must, range, sum } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { countLoops, isComplete, netOf } from '../support/loops.ts';
 import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
@@ -223,5 +223,20 @@ checkFamily('loops', {
     };
     const domains = links.map(() => [0, 1, 2]);
     isOnlySolution(solutionsOf(domains, { broken }), answer.links);
+  }),
+
+  loopover: on('loopover', ({ view: { size, tiles, scramble, best } }) => {
+    // Undo the scramble backwards. The tiles must come out in order, so the board can be solved in `best` slides.
+    const slide = (now: readonly number[], { line, index }: Shift, by: number): number[] => {
+      const cells = range(size).map((n) => (line === 'row' ? index * size + n : n * size + index));
+      const next = [...now];
+      cells.forEach((cell, n) => (next[must(cells[(n + by + size) % size])] = must(now[cell])));
+      return next;
+    };
+    const solved = scramble.toReversed().reduce((now, shift) => slide(now, shift, -shift.by), [...tiles]);
+    assert.deepEqual(solved, range(size * size));
+    assert.equal(scramble.length, best);
+    assert.ok(isDifferent(tiles));
+    assert.notDeepEqual(tiles, solved, 'it does not start out solved');
   }),
 });

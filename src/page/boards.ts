@@ -7,6 +7,7 @@ const BOARDS: { readonly [Name in BoardName]: () => Promise<{ readonly default: 
   numbers: () => import('./views/numbers.ts'),
   areas: () => import('./views/areas.ts'),
   lines: () => import('./views/lines.ts'),
+  loopover: () => import('./views/loopover.ts'),
   hanoi: () => import('./views/hanoi.ts'),
 };
 

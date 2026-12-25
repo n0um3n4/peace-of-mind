@@ -164,6 +164,10 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
 
   lines,
 
+  async loopover(page, { view: { scramble } }) {
+    for (const { line, index, by } of scramble.toReversed())
+      await page.locator(`[data-move="${line} ${index} ${-by}"]`).click();
+  },
   async hanoi(page, content) {
     const { start, finish } = hanoiMachine(content);
     const [first, ...others] = finish(start);

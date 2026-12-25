@@ -6,6 +6,7 @@ import { areasMachine } from '../../src/machines/areas.ts';
 import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
 import { hanoiMachine } from '../../src/machines/hanoi.ts';
 import { linesMachine } from '../../src/machines/lines.ts';
+import { loopoverMachine } from '../../src/machines/loopover.ts';
 import type { Machine } from '../../src/machines/machine.ts';
 import { marksMachine } from '../../src/machines/marks.ts';
 import { numbersMachine } from '../../src/machines/numbers.ts';
@@ -28,6 +29,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   numbers: opener(numbersMachine),
   areas: opener(areasMachine),
   lines: opener(linesMachine),
+  loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
 };
 

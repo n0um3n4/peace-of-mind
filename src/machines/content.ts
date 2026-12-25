@@ -144,6 +144,7 @@ export interface Contents {
   readonly numbers: NumbersContent;
   readonly areas: AreasContent;
   readonly lines: LinesContent;
+  readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
 }
 export type BoardName = keyof Contents;
