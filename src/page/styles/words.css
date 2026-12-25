@@ -23,7 +23,7 @@
 .box b {
   font-size: 1.25rem;
   min-height: 1.25rem;
-  color: var(--accent);
+  color: var(--pen);
 }
 .box small {
   font-size: 0.72rem;
@@ -34,10 +34,10 @@
   color: var(--ink);
 }
 .box.same {
-  background: var(--accent-soft);
+  background: var(--pen-soft);
 }
 .box.cursor {
-  box-shadow: 0 0 0 2.5px var(--accent);
+  box-shadow: 0 0 0 2.5px var(--pen);
   z-index: 1;
 }
 .box.hinted {
@@ -70,7 +70,7 @@
   color: var(--ink);
 }
 .cipher-grid .box.cursor {
-  box-shadow: inset 0 0 0 2.5px var(--accent);
+  box-shadow: inset 0 0 0 2.5px var(--pen);
 }
 
 .word-tiles {

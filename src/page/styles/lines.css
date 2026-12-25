@@ -57,8 +57,8 @@
   stroke-width: 0.045;
 }
 .lines .island.done {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
+  fill: var(--pen-soft);
+  stroke: var(--pen);
 }
 .lines .clue-box {
   fill: var(--clue);
@@ -70,7 +70,7 @@
   fill: var(--soft);
 }
 .lines .link {
-  stroke: var(--tone, var(--accent));
+  stroke: var(--tone, var(--pen));
   stroke-width: 0.13;
   stroke-linecap: round;
 }
@@ -83,8 +83,8 @@
   stroke-linecap: round;
 }
 .lines .domino {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
+  fill: var(--pen-soft);
+  stroke: var(--pen);
   stroke-width: 0.05;
 }
 .lines .wall {

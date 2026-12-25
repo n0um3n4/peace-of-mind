@@ -59,9 +59,9 @@ thead td {
   white-space: nowrap;
 }
 .chip.chosen {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--pen);
+  border-color: var(--pen);
+  color: var(--on-pen);
   font-weight: 600;
 }
 .chip.out {

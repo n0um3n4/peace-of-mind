@@ -14,6 +14,7 @@
   --clear: light-dark(#ffffff, #33443c);
   --clue: light-dark(#e2e9e1, #22352d);
   --accent-soft: light-dark(#cfe9dd, #1c4c3c);
+  --pen-soft: light-dark(#d9e7f6, #1f3f5c);
   --amber-soft: light-dark(#ffebad, #524211);
   --bad-soft: light-dark(#fbdcd7, #5c2a26);
 
@@ -21,6 +22,7 @@
   --ink: light-dark(#16251f, #e7eee8);
   --soft: light-dark(#51625a, #b0bfb7);
   --accent: light-dark(#0f5a45, #7be0bb);
+  --pen: light-dark(#1d5fa3, #93c4ff);
   --amber: light-dark(#855000, #ffc94a);
   --bad: light-dark(#b42318, #ffa097);
 
@@ -31,6 +33,7 @@
   --wood: light-dark(#8a5a35, #6d4a30);
   --on-block: light-dark(#f3f6f1, #e7eee8);
   --on-accent: light-dark(#ffffff, #0c1b16);
+  --on-pen: light-dark(#ffffff, #0d1a29);
   --on-tone: light-dark(#ffffff, #12161a);
 
   /* Lines, and things without text */
