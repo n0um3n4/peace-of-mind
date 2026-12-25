@@ -15,6 +15,9 @@
   border-radius: 10px;
   background: var(--card);
 }
+.stage > .figure.rebus {
+  width: min(100%, 360px);
+}
 .figure {
   display: block;
   width: 100%;
@@ -27,6 +30,15 @@
 }
 .solid {
   fill: currentColor;
+}
+.rebus text {
+  fill: currentColor;
+  stroke: none;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+.rebus rect {
+  stroke: none;
 }
 .terms {
   display: flex;
