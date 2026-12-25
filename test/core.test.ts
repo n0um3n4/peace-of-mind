@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { at } from '../src/core/address.ts';
-import { createGrid } from '../src/core/grid.ts';
+import { createGrid, groupsOf, randomRegions } from '../src/core/grid.ts';
 import {
   fromJson,
   listOf,
@@ -16,7 +16,7 @@ import {
 } from '../src/core/parse.ts';
 import { createRng, retry } from '../src/core/random.ts';
 import { count, joined } from '../src/core/text.ts';
-import { ascending, range } from './support/basics.ts';
+import { ascending, range, upTo } from './support/basics.ts';
 
 describe('random numbers', () => {
   test('the same seed gives the same numbers, and another seed gives others', () => {
@@ -79,6 +79,20 @@ describe('grids', () => {
     assert.equal(names(at(grid.around, corner)), 'R2C3 R2C4 R3C3');
     assert.equal(names(grid.ray(corner, [-1, 0])), 'R3C1 R3C2 R3C3');
     assert.throws(() => grid.cellAt(0, 3), RangeError, 'nothing outside the grid has an address');
+  });
+
+  test('regions cover the grid, hang together and have the size that was asked for', () => {
+    const grid = createGrid(8);
+    for (const seed of upTo(50)) {
+      const wanted = { min: 3, max: 6, scraps: 'merge' } as const;
+      const regions = randomRegions(grid, createRng(`regions ${seed}`), wanted);
+      if (!regions) continue; // allowed: some corner was boxed in
+      assert.deepEqual(regions.flat().toSorted(ascending), grid.cells, 'every square once');
+      for (const region of regions) {
+        assert.ok(region.length >= 3 && region.length <= 6, String(region.length));
+        assert.equal(groupsOf(grid, (cell) => region.includes(cell)).length, 1);
+      }
+    }
   });
 });
 

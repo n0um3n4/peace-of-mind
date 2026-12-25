@@ -1,5 +1,6 @@
 // Everything the grid puzzles need to know about "which square is next to which".
 import { type Address, type Cell, type Table, at, createAddresses, range } from './address.ts';
+import type { Rng } from './random.ts';
 
 export type Direction = readonly [dx: number, dy: number];
 /** Up, right, down, left. Opposite directions are two apart. */
@@ -77,4 +78,80 @@ export function createGrid<A extends Address = Cell>(width: number, height = wid
       return seen;
     },
   };
+}
+
+/** The connected groups formed by the squares that pass `test`. */
+export function groupsOf<A extends Address>(grid: Grid<A>, test: (cell: A) => boolean): A[][] {
+  const seen = new Set<A>();
+  const groups: A[][] = [];
+  for (const start of grid.cells) {
+    if (seen.has(start) || !test(start)) continue;
+    const group = [start];
+    seen.add(start);
+    // The list grows while we walk along it, until no new neighbor turns up.
+    for (const cell of group) {
+      for (const next of at(grid.sides, cell)) {
+        if (seen.has(next) || !test(next)) continue;
+        seen.add(next);
+        group.push(next);
+      }
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+
+const NOBODY = -1;
+
+/**
+ * Cut the grid into random connected regions of min..max squares.
+ * Corners that get boxed in leave scraps smaller than min. They are merged into a neighbor with room
+ * ('merge', and the result is null if none has any) or left as small regions ('keep').
+ */
+export function randomRegions<A extends Address>(
+  grid: Grid<A>,
+  rng: Rng,
+  { min, max, scraps }: { readonly min: number; readonly max: number; readonly scraps: 'merge' | 'keep' },
+): A[][] | null {
+  const owner = grid.cells.map(() => NOBODY);
+  const groups: A[][] = [];
+  for (const start of rng.shuffle(grid.cells)) {
+    if (at(owner, start) !== NOBODY) continue;
+    const group = [start];
+    owner[start] = groups.length;
+    const goal = rng.between(min, max);
+    while (group.length < goal) {
+      const edge = group.flatMap((cell) => at(grid.sides, cell)).filter((cell) => at(owner, cell) === NOBODY);
+      if (edge.length === 0) break;
+      const next = rng.pick(edge);
+      owner[next] = groups.length;
+      group.push(next);
+    }
+    groups.push(group);
+  }
+  for (const [id, group] of groups.entries()) {
+    if (scraps === 'keep' || group.length === 0 || group.length >= min) continue;
+    const neighbors = group.flatMap((cell) => at(grid.sides, cell)).map((cell) => at(owner, cell));
+    const hosts = [...new Set(neighbors)].filter(
+      (other) => other !== id && at(groups, other).length + group.length <= max,
+    );
+    if (hosts.length === 0) return null;
+    const host = rng.pick(hosts);
+    for (const cell of group) owner[cell] = host;
+    at(groups, host).push(...group);
+    groups[id] = [];
+  }
+  return groups.filter((group) => group.length > 0).map((group) => group.toSorted((a, b) => a - b));
+}
+
+/** Turn a list of groups into "which group is each square in". */
+export function ownerOf<A extends Address>(
+  cells: readonly A[],
+  groups: readonly (readonly A[])[],
+): Table<A, number> {
+  const owner = cells.map(() => NOBODY);
+  groups.forEach((group, id) => {
+    for (const cell of group) owner[cell] = id;
+  });
+  return owner;
 }
