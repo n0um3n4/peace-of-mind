@@ -15,11 +15,6 @@
      that without making the page any wider. */
   border-image: conic-gradient(var(--table) 0 0) fill 0 / /0 100vmax;
 }
-.intro h1 {
-  font-size: clamp(2.1rem, 1.3rem + 3.2vw, 3.5rem);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-}
 .intro p {
   max-width: 34rem;
   margin-top: 1rem;
