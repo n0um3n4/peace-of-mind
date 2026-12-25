@@ -6,6 +6,7 @@
 //   answer   the solution, where there is one (with moving pieces any way to the goal will do, so those have none)
 //   steps    the hints, in the order in which the puzzle can be worked out
 import type { Address, Cell, Dot, Link, Table } from '../core/address.ts';
+import type { Point } from '../drawing/polygon.ts';
 import type { Step } from '../logic/proof.ts';
 
 // ---- Grids ----
@@ -255,6 +256,16 @@ export interface RiverContent {
     readonly eats: readonly (readonly [number, number])[];
     readonly seats: number;
     readonly best: number;
+  };
+}
+export interface TangramContent {
+  readonly view: {
+    /** The shape to fill: the seven pieces of the program's own solution. */
+    readonly target: readonly (readonly Point[])[];
+    readonly width: number;
+    readonly height: number;
+    /** Pieces that are already in place. */
+    readonly fixed: readonly number[];
   };
 }
 
