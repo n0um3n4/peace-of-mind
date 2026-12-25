@@ -9,10 +9,13 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "tsc --build"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
+    "prettier": "3.10.3",
     "typescript": "7.1.2"
   }
 }
