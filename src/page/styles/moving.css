@@ -113,3 +113,54 @@
   font-size: 0.88rem;
   margin: 0.8rem 0 0;
 }
+.river {
+  display: grid;
+  grid-template-columns: 1fr minmax(8.5rem, 1fr) 1fr;
+  gap: 0.6rem;
+  max-width: 42rem;
+}
+.bank,
+.water-lane {
+  min-height: 15rem;
+  padding: 0.7rem;
+  border-radius: 10px;
+}
+.bank {
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.water-lane {
+  background: var(--river);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+.passengers,
+.boat {
+  display: grid;
+  gap: 0.35rem;
+}
+.boat {
+  width: 84%;
+  align-self: flex-start;
+  padding: 0.5rem;
+  border-radius: 6px 6px 22px 22px;
+  background: var(--wood);
+  color: var(--on-block);
+  text-align: center;
+}
+.boat.far {
+  align-self: flex-end;
+}
+.passenger {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--strong);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.passenger:disabled {
+  opacity: 0.55;
+}
