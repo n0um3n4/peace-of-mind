@@ -1,0 +1,36 @@
+// Which machine runs which board.
+//
+// The page has no need for this list: there, each board brings its own machine (page/views/). The tests go through
+// all boards without drawing any of them.
+import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
+import { hanoiMachine } from '../../src/machines/hanoi.ts';
+import type { Machine } from '../../src/machines/machine.ts';
+
+/** Something that can be done with every machine, whatever its states, instructions and places are. */
+export type WithMachine<Result> = <State, Instruction, Place>(
+  machine: Machine<State, Instruction, Place>,
+) => Result;
+
+type Opener<Content> = <Result>(content: Content, use: WithMachine<Result>) => Result;
+const opener =
+  <Content, State, Instruction, Place>(
+    machineFor: (content: Content) => Machine<State, Instruction, Place>,
+  ): Opener<Content> =>
+  (content, use) =>
+    use(machineFor(content));
+
+const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
+  hanoi: opener(hanoiMachine),
+};
+
+/**
+ * Hands the right machine to `use`.
+ *
+ * The machine is not returned, because its type could not be written down: a sudoku and a tangram have nothing in
+ * common but the shape of their rules. Inside `use` that does not matter. There the types are unknown, but they
+ * are the same three all the way through, so a state of one machine cannot end up in another.
+ */
+export const withMachine = <Board extends BoardName, Result>(
+  { board, content }: Setup<Board>,
+  use: WithMachine<Result>,
+): Result => OPENERS[board](content, use);

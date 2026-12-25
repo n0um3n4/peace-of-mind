@@ -12,6 +12,8 @@ import { linkTo } from '../../src/page/address.ts';
 import { type FAMILIES, readPuzzleId } from '../../src/puzzles/catalog.ts';
 import { type Puzzle, makePuzzle } from '../../src/puzzles/make.ts';
 import { must, upTo } from './basics.ts';
+import { obeysTheLaws } from './laws.ts';
+import { withMachine } from './machines.ts';
 
 const { SEED, SEEDS = '6', SEED_PREFIX = 'test' } = process.env;
 const seeds = SEED === undefined ? upTo(Number(SEEDS)).map((n) => `${SEED_PREFIX}${n}`) : [SEED];
@@ -62,6 +64,7 @@ export function checkFamily<Name extends Family['id']>(
               assert.ok(performance.now() - began < SLOWEST, 'is made in reasonable time');
               isPresentable(puzzle);
               check(puzzle);
+              withMachine(puzzle, obeysTheLaws);
               if (n > 0) continue;
               assert.deepEqual(await makePuzzle(code), puzzle, 'the same code makes the same puzzle');
             } catch (error) {

@@ -1,4 +1,6 @@
 // The rules of every board, on boards so small that you can follow them.
+//
+// What all machines have in common is tested in support/laws.ts, with real puzzles.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
