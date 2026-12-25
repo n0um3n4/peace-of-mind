@@ -100,6 +100,8 @@ export interface Memory {
   readonly saveGame: (code: PuzzleCode, saved: SavedGame, status: Game<unknown>['status']) => void;
   /** Games that were started but not finished, the latest first. */
   readonly unfinished: () => readonly PuzzleCode[];
+  /** Is this puzzle solved, as it was left? Looking at the solution does not count. */
+  readonly isSolved: (code: PuzzleCode) => boolean;
 }
 
 export function openMemory(cupboard: Cupboard): Memory {
@@ -147,5 +149,8 @@ export function openMemory(cupboard: Cupboard): Memory {
       write(gameDrawer(code), saved);
     },
     unfinished: () => read(RECENT).filter(({ isOpen }) => isOpen),
+    isSolved: (code) =>
+      read(RECENT).some((recent) => isSameCode(recent, code) && !recent.isOpen) &&
+      read(gameDrawer(code))?.isShown === false,
   };
 }

@@ -35,6 +35,21 @@ test.describe('the shelf', () => {
     await expect(page.locator('.today')).toBeVisible();
   });
 
+  test('shows which of today’s three are solved', async ({ page }) => {
+    // On this day, the easy one is a puzzle with water jugs, and that takes only a few hints.
+    await page.clock.setFixedTime(new Date(2027, 1, 17, 12));
+    await page.goto('');
+    await expect(page.locator('.today .open')).toHaveCount(3);
+    await page.locator('.today .card').first().click();
+    await isReady(page, { id: 'water-jug', level: 'easy' });
+    while (await tool(page, 'hint').isEnabled()) await tool(page, 'hint').click();
+    await expect(message(page)).toContainText('Solved!');
+    await page.locator('.brand').click();
+    await expect(page.locator('.today .card').first()).toContainText('easy, solved');
+    await expect(page.locator('.today .closed')).toHaveCount(1);
+    await expect(page.locator('.today .open')).toHaveCount(2);
+  });
+
   test('offers unfinished games, and they go on where they were', async ({ page }) => {
     const code = { id: 'binary', level: 'easy', seed: 'later' } as const;
     await openPuzzle(page, code);

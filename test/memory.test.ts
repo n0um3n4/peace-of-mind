@@ -70,6 +70,20 @@ test('the shelf offers games that are not finished, the latest first', () => {
   assert.deepEqual(memory.unfinished().map(writeCode), [code(1), code(3)].map(writeCode));
 });
 
+test('a puzzle counts as solved until it is started over, and not if the solution was shown', () => {
+  const memory = openMemory(createTemporaryCupboard());
+  assert.equal(memory.isSolved(code(1)), false, 'never opened');
+  memory.saveGame(code(1), saved(1), 'playing');
+  assert.equal(memory.isSolved(code(1)), false);
+  memory.saveGame(code(1), saved(1), 'solved');
+  assert.equal(memory.isSolved(code(1)), true);
+  assert.equal(memory.isSolved(code(2)), false, 'another puzzle');
+  memory.saveGame(code(1), { ...saved(1), isOld: true }, 'playing');
+  assert.equal(memory.isSolved(code(1)), false, 'started over');
+  memory.saveGame(code(1), { ...saved(1), isShown: true }, 'shown');
+  assert.equal(memory.isSolved(code(1)), false, 'only looked at');
+});
+
 describe('running out of room', () => {
   test(`only the latest ${GAMES_KEPT} games are kept`, () => {
     const cupboard = createCupboard();

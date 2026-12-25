@@ -7,6 +7,7 @@ import { FAMILIES, PUZZLE_IDS, entryOf } from '../puzzles/catalog.ts';
 import { linkTo, seedOfTheDay } from './address.ts';
 import { type Child, el, fillWith } from './dom.ts';
 import { createEmblem } from './emblems.ts';
+import { createPiece } from './piece.ts';
 
 const card = (link: string, title: string, about: string, note: Child = null): HTMLElement =>
   el('a', { class: 'card', href: link }, el('b', {}, title), el('span', {}, about), note);
@@ -20,8 +21,13 @@ export function showShelf(page: HTMLElement, memory: Memory): void {
   const today = createRng(`today/${seed}`)
     .sample(PUZZLE_IDS, LEVELS.length)
     .map((id, i) => {
-      const [level, { title, blurb }] = [at(LEVELS, i), entryOf(id)];
-      return card(linkTo({ id, level, seed }), title, `${level}: ${blurb}`);
+      const code = { id, level: at(LEVELS, i), seed };
+      const isSolved = memory.isSolved(code);
+      const { title, blurb } = entryOf(id);
+      return card(linkTo(code), title, blurb, [
+        el('small', {}, isSolved ? `${code.level}, solved` : code.level),
+        createPiece(isSolved ? 'closed' : 'open'),
+      ]);
     });
   const waiting = memory
     .unfinished()

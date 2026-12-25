@@ -92,8 +92,25 @@
   color: var(--accent);
   font-weight: 600;
 }
+.today .cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+/* The piece on the left, and all of the text beside it. */
 .today .card {
-  border-left: 4px solid var(--amber);
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 0.15rem 0.9rem;
+  align-content: center;
+}
+.today .card > * {
+  grid-column: 2;
+}
+.today .card small::first-letter {
+  text-transform: uppercase;
+}
+.today .card .logo-piece {
+  grid-area: 1 / 1 / span 3;
+  align-self: center;
 }
 #search {
   width: min(100%, 22rem);
