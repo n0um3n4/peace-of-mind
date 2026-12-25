@@ -254,4 +254,35 @@ checkFamily('shading', {
     const domains = must(view.given).map((digit) => (digit === null ? [CLEAR, FULL] : [Number(digit) + 1]));
     isOnlySolution(solutionsOf(domains, { broken }), answer);
   }),
+
+  shikaku: on('areas', ({ view: { width, height, given }, answer }) => {
+    const solutions: number[][] = [];
+    const owner = given.map((): number | null => null);
+    const cover = (count: number): void => {
+      if (solutions.length > 1) return;
+      const first = owner.indexOf(null); // always the top left corner of the rectangle that covers it
+      if (first < 0) {
+        solutions.push(owner.map((id) => must(id)));
+        return;
+      }
+      for (const w of range(width - (first % width)).map((n) => n + 1)) {
+        for (const h of range(height - Math.floor(first / width)).map((n) => n + 1)) {
+          const cells = range(w * h).map((n) => first + (n % w) + Math.floor(n / w) * width);
+          const [number, ...more] = cells.flatMap((i) => given[i] ?? []);
+          const isFree = cells.every((i) => owner[i] === null);
+          if (!isFree || more.length > 0 || Number(number) !== w * h) continue;
+          for (const i of cells) owner[i] = count;
+          cover(count + 1);
+          for (const i of cells) owner[i] = null;
+        }
+      }
+    };
+    cover(1);
+    // It does not matter which rectangle is called number 1, so count both answers in order of appearance.
+    const inOrder = (ids: readonly number[]): number[] => {
+      const seen = [...new Set(ids)];
+      return ids.map((id) => seen.indexOf(id) + 1);
+    };
+    isOnlySolution(solutions.map(inOrder), inOrder(answer));
+  }),
 });

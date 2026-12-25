@@ -10,6 +10,7 @@ import { must } from './basics.ts';
 export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
   marks: 'binary',
   numbers: 'sudoku',
+  areas: 'shikaku',
   hanoi: 'tower-of-hanoi',
 };
 

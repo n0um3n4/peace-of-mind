@@ -2,6 +2,7 @@
 //
 // The page has no need for this list: there, each board brings its own machine (page/views/). The tests go through
 // all boards without drawing any of them.
+import { areasMachine } from '../../src/machines/areas.ts';
 import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
 import { hanoiMachine } from '../../src/machines/hanoi.ts';
 import type { Machine } from '../../src/machines/machine.ts';
@@ -24,6 +25,7 @@ const opener =
 const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   marks: opener(marksMachine),
   numbers: opener(numbersMachine),
+  areas: opener(areasMachine),
   hanoi: opener(hanoiMachine),
 };
 

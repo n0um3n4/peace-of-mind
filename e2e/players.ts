@@ -87,6 +87,12 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     }
   },
 
+  async areas(page, { answer }) {
+    const squares = await squaresOf(page);
+    for (const id of new Set(answer))
+      await drag(page, [squares[answer.indexOf(id)], squares[answer.lastIndexOf(id)]]);
+  },
+
   async hanoi(page, content) {
     const { start, finish } = hanoiMachine(content);
     const [first, ...others] = finish(start);
