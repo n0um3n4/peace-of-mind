@@ -29,6 +29,7 @@ import { dragPath, mazeMachine, pressPath, writePath } from '../src/machines/maz
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
 import { riverMachine } from '../src/machines/river.ts';
 import { cellsOnLine, searchMachine } from '../src/machines/search.ts';
+import { slideMachine, stepsTo } from '../src/machines/slide.ts';
 import { lettersOf, usedTiles } from '../src/machines/spelling.ts';
 import { chipLook, pressChip, ruleOut, tableMachine } from '../src/machines/table.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
@@ -403,6 +404,30 @@ test('multiple choice: a wrong pick says so, and the game goes on', () => {
   for (let hint = must(machine.hint(state)); hint.program.length > 0; hint = must(machine.hint(state)))
     state = after(machine, hint.program, state);
   assert.deepEqual(state.option, ['picked', 'open', 'out', 'out']);
+});
+
+describe('sliding tiles', () => {
+  const grid = createGrid(3);
+  // The gap went from its home at the bottom right to the left and then up.
+  const tiles = [1, 2, 3, 4, 0, 6, 7, 5, 8];
+  const machine = slideMachine({ view: { size: 3, tiles, trail: [8, 7, 4], best: 2 } });
+
+  test('only a tile next to the gap can move', () => {
+    assert.equal(refusal(machine, [place<Cell>(0)]), 'That tile is not next to the gap.');
+    assert.ok(machine.isSolved(after(machine, [7, 8].map(place<Cell>))));
+  });
+
+  test('pressing a tile further away pushes the whole row', () => {
+    const start = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    assert.deepEqual(stepsTo(grid, start, place<Cell>(2)), [1, 2]);
+    assert.deepEqual(stepsTo(grid, start, place<Cell>(6)), [3, 6]);
+    assert.deepEqual(stepsTo(grid, start, place<Cell>(4)), [], 'not in line with the gap');
+  });
+
+  test('hints are the shortest way, also after a detour', () => {
+    const lost = after(machine, [place<Cell>(1)]);
+    assert.equal(machine.finish(lost).length, 3);
+  });
 });
 
 test('loopover: a slide and its opposite cancel out', () => {

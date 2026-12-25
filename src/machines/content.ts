@@ -208,6 +208,17 @@ export interface ChoiceContent {
 
 // ---- Moving pieces ----
 
+export interface SlideContent {
+  readonly view: {
+    readonly size: number;
+    /** The number on each square; 0 is the gap. */
+    readonly tiles: readonly number[];
+    /** Where the gap has been since the board was solved. */
+    readonly trail: readonly number[];
+    /** The fewest moves, where that can be worked out. */
+    readonly best: number | null;
+  };
+}
 /** Slide one row or column by one, to the right or down (1), to the left or up (-1). */
 export interface Shift {
   readonly line: 'row' | 'column';
