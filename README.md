@@ -73,6 +73,27 @@ The other families vary the recipe:
 
 Every puzzle page has a section “How this puzzle was made” with the recipe for that kind.
 
+## How it is built
+
+TypeScript, without a framework, and without a single foreign package in the browser. Two ideas hold it together:
+
+- **Typestate.** Every stage of something has a type of its own. A puzzle that nobody has checked cannot be published,
+  and a game that is not solved cannot be counted as solved: neither compiles.
+- **An orthogonal instruction set.** A tap, a hint, the whole solution and a saved game are all lists of the same few
+  instructions. So undo, hints, checking and saving are written once, for all kinds of puzzle.
+
+[docs/architecture.md](docs/architecture.md) explains both from the beginning, with examples from the code, and says
+where they are deliberately not used. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a kind of puzzle.
+
+| Command            | What it does                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `npm run check`    | everything except browsers: format, lint, types, tests, build. About half a minute |
+| `npm test`         | only the tests: makes puzzles of every kind and level and solves them a second way |
+| `npm run test:e2e` | plays every kind in Chromium, Firefox and WebKit (first `npx playwright install`)  |
+
+The tests never ask the program's own solver whether a puzzle is right. A solver with a mistake would happily approve
+its own wrong puzzles. So they bring separate, simpler solvers and judge what the player sees.
+
 ## Good to know
 
 - **Your progress** is stored by your browser, for this address only. Another browser starts empty.
