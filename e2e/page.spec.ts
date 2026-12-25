@@ -108,6 +108,41 @@ test.describe('on a phone', () => {
       }
     });
   }
+
+  test('a finger draws on the board and does not move the page', async ({
+    browser,
+    browserName,
+    baseURL,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test move a finger.');
+    const context = await browser.newContext({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 360, height: 740 },
+      ...(baseURL !== undefined && { baseURL }),
+    });
+    const page = await context.newPage();
+    await openPuzzle(page, { id: 'nonogram', level: 'easy', seed: 'finger' });
+    const squares = page.locator('.cells [data-cell]');
+    await squares.first().scrollIntoViewIfNeeded();
+    const spots = await squares.evaluateAll((list) =>
+      [0, 1, 2].map((i) => {
+        const { x, y, width, height } = list[i]?.getBoundingClientRect() ?? new DOMRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      }),
+    );
+    const before = await page.evaluate(() => window.scrollY);
+    const finger = await context.newCDPSession(page);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: spots.slice(0, 1) });
+    for (const spot of spots.slice(1))
+      await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [spot] });
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.locator('.cells .shaded')).toHaveCount(3);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await tool(page, 'undo').click();
+    await expect(page.locator('.cells .shaded'), 'one stroke is one step').toHaveCount(0);
+    await context.close();
+  });
 });
 
 test('light and dark: chosen once, kept for the next visit', async ({ page }) => {

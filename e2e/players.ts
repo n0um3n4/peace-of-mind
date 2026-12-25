@@ -25,6 +25,13 @@ const squaresOf = (page: Page): Promise<Spot[]> => middlesOf(page, '.cells [data
 async function press(page: Page, spots: readonly (Spot | undefined)[]): Promise<void> {
   for (const spot of spots) await page.mouse.click(...must(spot));
 }
+async function drag(page: Page, spots: readonly (Spot | undefined)[]): Promise<void> {
+  const [first, ...others] = spots;
+  await page.mouse.move(...must(first));
+  await page.mouse.down();
+  for (const spot of others) await page.mouse.move(...must(spot));
+  await page.mouse.up();
+}
 async function type(page: Page, keys: readonly string[]): Promise<void> {
   for (const key of keys) await page.keyboard.press(key);
 }
@@ -36,10 +43,25 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     const squares = await squaresOf(page);
     const isFree = (cell: number): boolean => (view.given?.[cell] ?? null) === null;
     const wanted = range(squares.length).filter((cell) => answer[cell] === 2 && isFree(cell));
-    await press(
-      page,
-      wanted.map((cell) => squares[cell]),
-    );
+    if (view.mark !== 'shade') {
+      await press(
+        page,
+        wanted.map((cell) => squares[cell]),
+      );
+      return;
+    }
+    // Shade each run of squares in one stroke.
+    for (const cell of wanted) {
+      const isInside = (other: number): boolean =>
+        wanted.includes(other) && Math.floor(other / view.width) === Math.floor(cell / view.width);
+      if (isInside(cell - 1)) continue;
+      const run = [cell];
+      while (isInside(must(run.at(-1)) + 1)) run.push(must(run.at(-1)) + 1);
+      await drag(
+        page,
+        run.map((other) => squares[other]),
+      );
+    }
   },
 
   /** Walks over the whole grid with the arrow keys and types every missing number. */
