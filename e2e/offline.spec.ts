@@ -12,7 +12,7 @@ test('after one visit, every puzzle works without a connection', async ({ page, 
   await page.reload();
   await expect(page.locator('.today')).toBeVisible();
   // None of these has been opened before, and each needs a generator and a board of its own.
-  for (const id of ['tower-of-hanoi', 'sudoku', 'kakuro'] as const) {
+  for (const id of ['tangram-puzzle', 'word-ladder', 'slitherlink'] as const) {
     await openPuzzle(page, { id, level: 'medium', seed: 'offline' });
     await tool(page, 'hint').click();
     await expect(tool(page, 'undo')).toBeEnabled();

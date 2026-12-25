@@ -1,6 +1,6 @@
 // The parts of the page that belong to no puzzle in particular, and a few finer points of play.
 import type { Page } from '@playwright/test';
-import { readAddress } from '../src/page/address.ts';
+import { linkTo, readAddress } from '../src/page/address.ts';
 import { FAMILIES, PUZZLE_IDS } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must, range } from '../test/support/basics.ts';
@@ -65,6 +65,17 @@ test.describe('addresses', () => {
     await page.goto('#/');
     await page.goto('#/sudoku');
     await isReady(page, { id: 'sudoku', level: 'hard' });
+  });
+
+  test('the back button works, and leaving early does no harm', async ({ page }) => {
+    await page.goto('');
+    // Off to the next puzzle again and again, before any of them can be ready.
+    for (const id of ['yajilin', 'codeword', 'tangram-puzzle'] as const)
+      await page.evaluate((hash) => (location.hash = hash), linkTo({ id, level: 'hard', seed: 'quick' }));
+    await isReady(page, { id: 'tangram-puzzle', level: 'hard' });
+    await page.goBack();
+    await isReady(page, { id: 'codeword', level: 'hard' });
+    await expect(page.locator('.cipher-grid')).toBeVisible();
   });
 });
 
