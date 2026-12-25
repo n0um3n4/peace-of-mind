@@ -65,6 +65,13 @@ export const FAMILIES = [
     ],
   },
   {
+    id: 'loops',
+    title: 'Loops and paths',
+    puzzles: [
+      { id: 'slitherlink', title: 'Slitherlink', blurb: 'One loop around the dots, guided by numbers.' },
+    ],
+  },
+  {
     id: 'tiles',
     title: 'Moving pieces',
     puzzles: [

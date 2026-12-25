@@ -127,6 +127,7 @@ export interface Contents {
   readonly marks: MarksContent;
   readonly numbers: NumbersContent;
   readonly areas: AreasContent;
+  readonly lines: LinesContent;
   readonly hanoi: HanoiContent;
 }
 export type BoardName = keyof Contents;

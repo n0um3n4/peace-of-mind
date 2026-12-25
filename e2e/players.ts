@@ -21,6 +21,15 @@ const middlesOf = (page: Page, selector: string): Promise<Spot[]> =>
     }),
   );
 const squaresOf = (page: Page): Promise<Spot[]> => middlesOf(page, '.cells [data-cell]');
+/** From the coordinates inside an SVG drawing to places on the page. */
+const onPage = (page: Page, selector: string, points: readonly Spot[]): Promise<Spot[]> =>
+  page.locator(selector).evaluate((svg, list) => {
+    const matrix = svg instanceof SVGGraphicsElement ? svg.getScreenCTM() : null;
+    return list.map(([x, y]): Spot => {
+      const place = new DOMPoint(x, y).matrixTransform(matrix ?? undefined);
+      return [place.x, place.y];
+    });
+  }, points);
 
 async function press(page: Page, spots: readonly (Spot | undefined)[]): Promise<void> {
   for (const spot of spots) await page.mouse.click(...must(spot));
@@ -35,6 +44,26 @@ async function drag(page: Page, spots: readonly (Spot | undefined)[]): Promise<v
 async function type(page: Page, keys: readonly string[]): Promise<void> {
   for (const key of keys) await page.keyboard.press(key);
 }
+
+// ---- Lines ----
+
+const lines: Player<'lines'> = async (page, content) => {
+  const { view, answer } = content;
+  const spots = await onPage(
+    page,
+    'svg.lines',
+    view.nodes.map(({ x, y }) => [x, y] as const),
+  );
+  // Press the places where a line belongs, one by one.
+  const middles = view.links.map(([a, b]): Spot => {
+    const [from, to] = [must(spots[a]), must(spots[b])];
+    return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+  });
+  await press(
+    page,
+    middles.filter((_, link) => must(answer.links[link]) > 0),
+  );
+};
 
 // ---- One player for every board ----
 
@@ -92,6 +121,8 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     for (const id of new Set(answer))
       await drag(page, [squares[answer.indexOf(id)], squares[answer.lastIndexOf(id)]]);
   },
+
+  lines,
 
   async hanoi(page, content) {
     const { start, finish } = hanoiMachine(content);

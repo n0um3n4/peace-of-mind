@@ -11,6 +11,7 @@ export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
   marks: 'binary',
   numbers: 'sudoku',
   areas: 'shikaku',
+  lines: 'slitherlink',
   hanoi: 'tower-of-hanoi',
 };
 
