@@ -152,6 +152,36 @@ export function inkOf({ shape, fill, size, turn, flip, inner, dots, spot }: Figu
   return ink;
 }
 
+// ---- Comparing drawings ----
+
+const SLACK = 0.75; // closer than this, nobody could see the difference
+const near = ([x1, y1]: Point, [x2, y2]: Point): boolean =>
+  Math.abs(x1 - x2) < SLACK && Math.abs(y1 - y2) < SLACK;
+/** The same things, in any order. */
+function sameSet<T>(a: readonly T[], b: readonly T[], same: (a: T, b: T) => boolean): boolean {
+  if (a.length !== b.length) return false;
+  const left = [...b];
+  return a.every((item) => {
+    const found = left.findIndex((other) => same(item, other));
+    if (found >= 0) left.splice(found, 1);
+    return found >= 0;
+  });
+}
+const sameInk = (a: Ink, b: Ink): boolean => {
+  if (a.kind === 'line') return b.kind === 'line' && sameSet(a.points, b.points, near);
+  if (b.kind === 'line' || a.fill !== b.fill) return false;
+  if (a.kind === 'polygon') return b.kind === 'polygon' && sameSet(a.points, b.points, near);
+  return b.kind === 'disc' && near([a.x, a.y], [b.x, b.y]) && Math.abs(a.radius - b.radius) < SLACK;
+};
+/** Lines are compared piece by piece, so it does not matter which end they were drawn from. */
+const splitLines = (drawing: Drawing): Ink[] =>
+  drawing.flatMap((ink): Ink[] =>
+    ink.kind === 'line'
+      ? ink.points.slice(1).map((end, i) => ({ ...ink, points: [at(ink.points, i), end] }))
+      : [ink],
+  );
+export const looksSame = (a: Drawing, b: Drawing): boolean => sameSet(splitLines(a), splitLines(b), sameInk);
+
 // ---- Drawing ----
 
 /** The size of a drawing, when it is not the usual 100 x 100. */
