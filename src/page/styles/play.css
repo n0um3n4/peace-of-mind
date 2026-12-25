@@ -24,7 +24,8 @@
   background: var(--accent);
   color: var(--on-accent);
 }
-.toolbar {
+.toolbar,
+.row-of-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
