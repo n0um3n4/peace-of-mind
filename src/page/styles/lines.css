@@ -51,6 +51,15 @@
 .lines .end {
   fill: var(--tone);
 }
+.lines .island {
+  fill: var(--card);
+  stroke: var(--strong);
+  stroke-width: 0.045;
+}
+.lines .island.done {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
 .lines .clue-box {
   fill: var(--clue);
 }
@@ -64,6 +73,9 @@
   stroke: var(--tone, var(--accent));
   stroke-width: 0.13;
   stroke-linecap: round;
+}
+.look-bridge .link {
+  stroke-width: 0.07;
 }
 .lines .cross {
   stroke: var(--soft);

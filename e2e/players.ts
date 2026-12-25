@@ -78,7 +78,15 @@ const lines: Player<'lines'> = async (page, content) => {
   );
   const shaded = (answer.shaded ?? []).flatMap((value, dot) => (value === 1 ? [spots[dot]] : []));
   await press(page, shaded);
-  if (view.squares) {
+  if (view.look === 'bridge') {
+    // Every drag from one island to the next adds a bridge.
+    for (const [link, count] of answer.links.entries())
+      for (const _ of range(count))
+        await drag(
+          page,
+          must(view.links[link]).map((dot) => spots[dot]),
+        );
+  } else if (view.squares) {
     for (const walk of walksOf(content))
       await drag(
         page,

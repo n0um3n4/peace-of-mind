@@ -26,7 +26,7 @@ export function createLinesDrawing(
 ): LinesDrawing {
   const { nodes, look } = view;
   const inSquares = view.squares === true;
-  const edge = inSquares ? 0.56 : 0.34;
+  const edge = inSquares || look === 'bridge' ? 0.56 : 0.34;
   const [xs, ys] = [nodes.map(({ x }) => x), nodes.map(({ y }) => y)];
   const [left, top] = [Math.min(...xs) - edge, Math.min(...ys) - edge];
   const [width, height] = [Math.max(...xs) + edge - left, Math.max(...ys) + edge - top];
@@ -40,7 +40,7 @@ export function createLinesDrawing(
   const labels = [...new Set(nodes.flatMap((node) => (node.look === 'end' ? [node.text] : [])))];
   const toneOf = (label: string): number => labels.indexOf(label) % TONES;
 
-  function drawDot(dot: Dot): Child {
+  function drawDot(sheet: Sheet<LineBanks>, dot: Dot): Child {
     const node = at(nodes, dot);
     const { x, y } = node;
     switch (node.look) {
@@ -54,6 +54,14 @@ export function createLinesDrawing(
           svgEl('circle', { class: `end tone-${toneOf(node.text)}`, cx: x, cy: y, r: 0.36 }),
           text(node, node.text, 'on-tone'),
         ];
+      case 'island': {
+        const bridges = at(linksAt, dot).reduce((sum, link) => sum + Math.max(0, at(sheet.link, link)), 0);
+        const done = bridges === Number(node.text) ? ' done' : '';
+        return [
+          svgEl('circle', { class: `island${done}`, cx: x, cy: y, r: 0.42 }),
+          text(node, node.text, done.trim()),
+        ];
+      }
       case 'clue':
         return [
           svgEl('rect', { class: 'clue-box', x: x - 0.46, y: y - 0.46, width: 0.92, height: 0.92 }),
@@ -70,13 +78,17 @@ export function createLinesDrawing(
     if (value === 0) return null;
     const [a, b] = endsOf(link);
     const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+    const isUpright = a.x === b.x;
     if (value === CROSSED) {
       return svgEl('path', {
         class: `cross ${extra}`,
         d: `M${x - 0.09} ${y - 0.09}l.18 .18m0 -.18l-.18 .18`,
       });
     }
-    return svgEl('path', { class: `link ${extra}`, d: `M${a.x} ${a.y}L${b.x} ${b.y}` });
+    return (value === 2 ? [-0.09, 0.09] : [0]).map((shift) => {
+      const [dx, dy] = isUpright ? [shift, 0] : [0, shift];
+      return svgEl('path', { class: `link ${extra}`, d: `M${a.x + dx} ${a.y + dy}L${b.x + dx} ${b.y + dy}` });
+    });
   }
 
   /** For number link: every line takes the color of the end it is attached to. */
@@ -150,7 +162,7 @@ export function createLinesDrawing(
       const isUnder = (dot: Dot): boolean => UNDERNEATH.includes(at(nodes, dot).look);
       fill(
         under,
-        dots.filter(isUnder).map((dot) => drawDot(dot)),
+        dots.filter(isUnder).map((dot) => drawDot(sheet, dot)),
       );
 
       const tones = lineTones(sheet);
@@ -180,7 +192,7 @@ export function createLinesDrawing(
       });
       fill(
         over,
-        dots.filter((dot) => !isUnder(dot)).map((dot) => drawDot(dot)),
+        dots.filter((dot) => !isUnder(dot)).map((dot) => drawDot(sheet, dot)),
         clues,
       );
 
@@ -189,7 +201,7 @@ export function createLinesDrawing(
         focus,
         inSquares
           ? svgEl('rect', { x: x - 0.45, y: y - 0.45, width: 0.9, height: 0.9, rx: 0.1 })
-          : svgEl('circle', { cx: x, cy: y, r: 0.17 }),
+          : svgEl('circle', { cx: x, cy: y, r: look === 'bridge' ? 0.5 : 0.17 }),
       );
     },
   };

@@ -80,7 +80,7 @@ export interface AreasContent {
 export type LineCount = 0 | 1 | 2;
 export type DotLook =
   | { readonly look: 'dot' | 'white' | 'black' | 'none' }
-  | { readonly look: 'end' | 'clue'; readonly text: string };
+  | { readonly look: 'end' | 'island' | 'clue'; readonly text: string };
 export type LineStep =
   | { readonly bank: 'link'; readonly at: Link; readonly value: LineCount; readonly text: string }
   | { readonly bank: 'shade'; readonly at: Dot; readonly value: 0 | 1; readonly text: string };

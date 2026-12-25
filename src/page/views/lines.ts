@@ -1,7 +1,7 @@
-// Lines between points: loops and paths.
+// Lines between points: loops, bridges and paths.
 //
 // The generator only says which points there are and which pairs of them can be joined. Everything a player does
-// changes one of those links: nothing, a line, or a cross for "certainly not here".
+// changes one of those links: nothing, a line (or two), or a cross for "certainly not here".
 import { type Dot, type Link, at } from '../../core/address.ts';
 import type { Direction } from '../../core/grid.ts';
 import { hypot } from '../../core/steady.ts';
@@ -29,6 +29,7 @@ const HOW = {
     'Drag through the squares to draw a line. Drag back along it to erase. Press an edge between two squares for a cross.',
   shadable:
     'Drag through the squares to draw the loop. Press the middle of a square to shade it, again to mark it as not shaded.',
+  bridge: 'Drag from one island to the next, or press between them: one bridge, two bridges, none.',
 };
 
 interface Drag {
@@ -43,7 +44,7 @@ interface Drag {
 
 export default defineBoard(linesMachine, (root, content, desk) => {
   const { view } = content;
-  const { nodes } = view;
+  const { nodes, look } = view;
   const net = createNet(view);
   const drawing = createLinesDrawing(content, net);
   const { svg } = drawing;
@@ -84,7 +85,7 @@ export default defineBoard(linesMachine, (root, content, desk) => {
     svg.focus({ preventScroll: true });
     svg.setPointerCapture(event.pointerId);
     const from = pointIn(svg, event);
-    const dot = net.dots.find((other) => distanceTo(other, from) < 0.42);
+    const dot = net.dots.find((other) => distanceTo(other, from) < (look === 'bridge' ? 0.48 : 0.42));
     drag = { from, dot, isSecondButton: event.button === 2, value: null, program: [] };
   });
   svg.addEventListener('pointermove', (event) => {
@@ -96,7 +97,8 @@ export default defineBoard(linesMachine, (root, content, desk) => {
       const next = nearestTo(steps, ({ to }) => distanceTo(to, here));
       if (!next || distanceTo(next.to, here) > distanceTo(dot, here) - 0.3) break;
       const value: LineValue = drag.value ?? (at(sheet.link, next.link) === 1 ? 0 : 1);
-      const put: Put<LineBanks> = { bank: 'link', at: next.link, value };
+      const put: Put<LineBanks> =
+        look === 'bridge' ? pressLink(next.link) : { bank: 'link', at: next.link, value };
       drag = { ...drag, dot: next.to, value, program: [...drag.program, put] };
       cursor = next.to;
       desk.preview(drag.program);
@@ -130,7 +132,7 @@ export default defineBoard(linesMachine, (root, content, desk) => {
       const [other, value] = [at(nodes, net.otherEnd(link, cursor)), at(sheet.link, link)];
       const way = other.x > node.x ? 'right' : other.x < node.x ? 'left' : other.y > node.y ? 'down' : 'up';
       if (value === 0) return '';
-      return `${value === CROSSED ? 'cross' : 'line'} ${way}`;
+      return `${value === CROSSED ? 'cross' : value === 2 ? 'two lines' : 'line'} ${way}`;
     });
     const words = 'text' in node ? node.text : '';
     const place = `Row ${Math.ceil(node.y) + 1}, column ${Math.ceil(node.x) + 1}`;
@@ -165,7 +167,7 @@ export default defineBoard(linesMachine, (root, content, desk) => {
     spoken.textContent = describe();
   });
 
-  const how = view.shadable ? 'shadable' : view.squares ? 'squares' : 'line';
+  const how = look !== 'line' ? look : view.shadable ? 'shadable' : view.squares ? 'squares' : 'line';
   root.append(
     svg,
     spoken,
