@@ -2,7 +2,8 @@
 //
 // A dropped piece snaps to the nearest spot where it really fits: a corner on a corner, inside the shape, on top of
 // nothing. Without that, no hand could place it exactly enough to say "solved".
-import { type Address, type Table, at, createAddresses } from '../core/address.ts';
+import { type Address, type Table, at, createAddresses, range } from '../core/address.ts';
+import { finiteNumber, shapeOf, trueOrFalse, wholeNumber } from '../core/parse.ts';
 import { hypot } from '../core/steady.ts';
 import {
   PIECES,
@@ -16,7 +17,8 @@ import {
   turnBy,
 } from '../drawing/polygon.ts';
 import type { TangramContent } from './content.ts';
-import type { Put, Sheet } from './sheet.ts';
+import type { SheetMachine } from './answer.ts';
+import { type Put, type Sheet, sheetMoves } from './sheet.ts';
 
 export type PieceId = Address<'piece'>;
 /** Where the center of a piece is, how many eighths it is turned, and whether it is flipped over. */
@@ -50,6 +52,8 @@ export const shapeOfPiece = (id: PieceId, { x, y, turn, flip }: Pose): Polygon =
   moveBy(turnBy(at(CENTERED, id), turn, flip), x, y);
 
 const distance = ([x1, y1]: Point, [x2, y2]: Point): number => hypot(x1 - x2, y1 - y2);
+const isSameShape = (a: Polygon, b: Polygon): boolean =>
+  a.every((point) => b.some((other) => distance(point, other) < TOUCHING));
 
 /** The shape to cover with a tray for the pieces below it, all in one drawing. */
 export interface Scene {
@@ -72,6 +76,16 @@ export function homePose({ width, trayTop }: Scene, id: PieceId): Pose {
   return { x: x + (width - TRAY.width) / 2, y: trayTop + y, turn: 0, flip: false };
 }
 export const isInTray = ({ trayTop }: Scene, pose: Pose): boolean => pose.y > trayTop;
+
+/** The pose that puts a piece exactly on these points. */
+function poseFor(points: Polygon, id: PieceId): Pose {
+  const [x, y] = center(points);
+  const pose = [false, true]
+    .flatMap((flip) => range(8).map((turn): Pose => ({ x, y, turn, flip })))
+    .find((candidate) => isSameShape(shapeOfPiece(id, candidate), points));
+  if (!pose) throw new Error(`The ${at(PIECES, id).name} does not fit its own place`);
+  return pose;
+}
 
 /** The shapes of all the other pieces that are out of the tray. */
 const others = (scene: Scene, { pose }: Sheet<TangramBanks>, id: PieceId): Polygon[] =>
@@ -104,3 +118,63 @@ export const turnPose = (pose: Pose, eighths: number): Pose => ({
 export const flipPose = (id: PieceId, pose: Pose): Pose =>
   at(PIECES, id).canFlip ? { ...pose, flip: !pose.flip } : pose;
 export const placePiece = (id: PieceId, value: Pose): Put<TangramBanks> => ({ bank: 'pose', at: id, value });
+
+export function tangramMachine(content: TangramContent): SheetMachine<TangramBanks> {
+  const scene = sceneFor(content);
+  const isFixed = (id: PieceId): boolean => content.view.fixed.includes(id);
+  const solution = (id: PieceId): Pose => poseFor(at(scene.goal, id), id);
+  const nameOf = (id: PieceId): string => at(PIECES, id).name;
+  const isOut = ({ pose }: Sheet<TangramBanks>, id: PieceId): boolean => !isInTray(scene, at(pose, id));
+  const isPlaced = (sheet: Sheet<TangramBanks>, id: PieceId): boolean =>
+    isOut(sheet, id) && fits(scene, sheet, id, shapeOfPiece(id, at(sheet.pose, id)));
+  /** Two pieces of the same kind can stand in for each other, so ask for the kind, not the number. */
+  const filledBy = ({ pose }: Sheet<TangramBanks>, slot: PieceId): PieceId | undefined =>
+    PIECE_IDS.find(
+      (id) =>
+        nameOf(id) === nameOf(slot) && isSameShape(shapeOfPiece(id, at(pose, id)), at(scene.goal, slot)),
+    );
+  return {
+    ...sheetMoves<TangramBanks>({
+      pose: {
+        blank: PIECE_IDS.map((id) => (isFixed(id) ? solution(id) : homePose(scene, id))),
+        isOpen: (id) => !isFixed(id),
+        parse: shapeOf<Pose>({
+          x: finiteNumber,
+          y: finiteNumber,
+          turn: wholeNumber(0, 7),
+          flip: trueOrFalse,
+        }),
+      },
+    }),
+    isSolved: (sheet) => PIECE_IDS.every((id) => isPlaced(sheet, id)),
+    finish: () => PIECE_IDS.filter((id) => !isFixed(id)).map((id) => placePiece(id, solution(id))),
+    mistakes: (sheet) =>
+      PIECE_IDS.filter((id) => isOut(sheet, id) && !isPlaced(sheet, id)).map((id) => ({
+        bank: 'pose',
+        at: id,
+      })),
+    hint(sheet) {
+      const slot = PIECE_IDS.find((id) => filledBy(sheet, id) === undefined);
+      if (slot === undefined) return null;
+      const settled = PIECE_IDS.map((id) => filledBy(sheet, id));
+      const id =
+        PIECE_IDS.find((piece) => nameOf(piece) === nameOf(slot) && !settled.includes(piece)) ?? slot;
+      const goal = at(scene.goal, slot);
+      const inTheWay = PIECE_IDS.filter(
+        (other) =>
+          other !== id &&
+          isOut(sheet, other) &&
+          overlap(shapeOfPiece(other, at(sheet.pose, other)), goal) > TOUCHING,
+      );
+      const text = `The ${nameOf(id)} goes here in the program’s own solution.`;
+      return {
+        text: inTheWay.length > 0 ? `${text} Pieces that were in the way are back in the tray.` : text,
+        program: [
+          placePiece(id, poseFor(goal, id)),
+          ...inTheWay.map((other) => placePiece(other, homePose(scene, other))),
+        ],
+        place: { bank: 'pose', at: id },
+      };
+    },
+  };
+}
