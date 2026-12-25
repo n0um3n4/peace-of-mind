@@ -3,14 +3,77 @@
 // What all machines have in common is tested in support/laws.ts, with real puzzles.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import type { Cell } from '../src/core/address.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { replay } from '../src/machines/machine.ts';
+import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must, range } from './support/basics.ts';
-import { EXAMPLES, after, refusal } from './support/examples.ts';
+import { EXAMPLES, after, place, refusal } from './support/examples.ts';
 import { withMachine } from './support/machines.ts';
 import { leavesIn, replaceIn } from './support/spoil.ts';
+
+describe('numbers', () => {
+  // A Latin square of two by two, with its first number printed.
+  const machine = numbersMachine({
+    view: { width: 2, height: 2, max: 2, given: ['1', null, null, null] },
+    answer: [1, 2, 2, 1],
+    steps: [],
+  });
+  const [printed, open] = [place<Cell>(0), place<Cell>(1)];
+
+  test('a program is carried out as a whole, or not at all', () => {
+    const program = [...writeNumber(open, 2), ...writeNumber(printed, 2)];
+    assert.match(refusal(machine, program), /printed/);
+    assert.equal(machine.start.number[open], null, 'the first half has not been done either');
+  });
+
+  test('writing what is already there makes no difference', () => {
+    const once = after(machine, writeNumber(open, 2));
+    assert.equal(after(machine, writeNumber(open, 2), once), once, 'it is even the same state');
+  });
+
+  test('a square holds a number or notes, never both', () => {
+    const noted = after(machine, [{ bank: 'note', at: open, value: 0b11 }]);
+    assert.match(refusal(machine, [{ bank: 'number', at: open, value: 2 }], noted), /does not fit/);
+    // Only the end of a program counts, so the order of its instructions does not matter.
+    const swapped = after(machine, writeNumber(open, 2).toReversed(), noted);
+    assert.deepEqual([swapped.number[open], swapped.note[open]], [2, 0]);
+  });
+
+  test('typing the same digit again takes it away, and notes replace a number', () => {
+    const typing = { max: 9, isNote: false, isFresh: false };
+    const one = after(machine, typeDigit(machine.start, open, 1, typing));
+    assert.equal(one.number[open], 1);
+    assert.equal(after(machine, typeDigit(one, open, 1, typing), one).number[open], null);
+    assert.deepEqual(typeDigit(one, open, 0, typing), [], 'there is no 0');
+    const noted = after(machine, typeDigit(one, open, 2, { ...typing, isNote: true }), one);
+    assert.deepEqual([noted.number[open], noted.note[open]], [null, 0b10]);
+  });
+
+  test('numbers with two digits grow while you type', () => {
+    const wide = numbersMachine({ view: { width: 2, height: 1, max: 25 }, answer: [12, 7], steps: [] });
+    let state = wide.start;
+    const type = (digit: number, isFresh = false): number | null | undefined => {
+      const typing = { max: 25, isNote: false, isFresh };
+      state = after(wide, typeDigit(state, printed, digit, typing), state);
+      return state.number[printed];
+    };
+    assert.deepEqual([type(1), type(2), type(3)], [1, 12, 3], '123 is too much, so 3 starts again');
+    assert.deepEqual([type(0), type(4, true), type(5)], [null, 4, 5], 'so does a cursor that just arrived');
+    state = after(wide, [{ bank: 'number', at: printed, value: 12 }], state);
+    assert.equal(after(wide, eraseNumber(state, printed, 25), state).number[printed], 1);
+  });
+
+  test('a hint points out a mistake before it goes on', () => {
+    const wrong = after(machine, writeNumber(open, 1));
+    assert.deepEqual(machine.mistakes?.(wrong), [{ bank: 'number', at: open, value: 1 }]);
+    const hint = must(machine.hint(wrong));
+    assert.ok(hint.isMistake && hint.program.length === 0);
+    assert.match(hint.text, /^R1C2 is not right yet/);
+  });
+});
 
 test('tower of Hanoi: 2ⁿ - 1 moves, and never a large disc on a small one', () => {
   for (const discs of range(8))

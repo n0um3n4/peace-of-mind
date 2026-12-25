@@ -1,13 +1,19 @@
 // What the tests of the machines have in common.
 import assert from 'node:assert/strict';
+import { type Address, createAddresses } from '../../src/core/address.ts';
 import type { BoardName } from '../../src/machines/content.ts';
 import type { Machine } from '../../src/machines/machine.ts';
 import type { PuzzleId } from '../../src/puzzles/catalog.ts';
+import { must } from './basics.ts';
 
 /** One kind of puzzle for every board. A board that is missing here does not compile. */
 export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
   hanoi: 'tower-of-hanoi',
 };
+
+/** A place in a small example: `place<Cell>(3)` is square 3. */
+// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- the caller says what kind of place it is
+export const place = <A extends Address>(n: number): A => must(createAddresses<A>(n + 1)[n]);
 
 /** Where a program leads. It has to be a legal one. */
 export function after<State, Instruction, Place>(

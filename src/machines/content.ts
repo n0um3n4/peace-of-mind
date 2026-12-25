@@ -5,6 +5,28 @@
 //   view     everything the player may see
 //   answer   the solution, where there is one (with moving pieces any way to the goal will do, so those have none)
 //   steps    the hints, in the order in which the puzzle can be worked out
+import type { Cell, Table } from '../core/address.ts';
+import type { Step } from '../logic/proof.ts';
+
+// ---- Grids ----
+
+/** How a grid is drawn. Each of these is independent of all the others. */
+export interface GridFrame {
+  readonly width: number;
+  readonly height: number;
+  /** Printed squares, which cannot be changed. */
+  readonly given?: Table<Cell, string | null>;
+  /** Which region each square belongs to; drawn as thick borders. */
+  readonly regions?: Table<Cell, number>;
+}
+
+export interface NumbersContent {
+  readonly view: GridFrame & {
+    readonly max: number;
+  };
+  readonly answer: Table<Cell, number | null>;
+  readonly steps: readonly Step<Cell>[];
+}
 
 // ---- Moving pieces ----
 

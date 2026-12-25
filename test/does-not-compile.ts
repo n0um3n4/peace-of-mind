@@ -17,10 +17,12 @@ import {
   takeHint,
 } from '../src/game/session.ts';
 import type { Proof } from '../src/logic/proof.ts';
+import type { SheetMachine } from '../src/machines/answer.ts';
 import type { HanoiContent } from '../src/machines/content.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import { type Machine, replay } from '../src/machines/machine.ts';
+import type { NumberBanks } from '../src/machines/numbers.ts';
 import { linkTo } from '../src/page/address.ts';
 import type { Fair } from '../src/puzzles/fair.ts';
 import { definePuzzle } from '../src/puzzles/recipe.ts';
@@ -72,6 +74,16 @@ export function games(machine: Machine<Tower, Carry, never>, { playing, solved, 
   reveal(machine, playing);
   // @ts-expect-error -- and it cannot be shown twice
   reveal(machine, shown);
+}
+
+// ---- One instruction, many places ----
+
+export function sudokus({ start, run }: SheetMachine<NumberBanks>, cell: Cell): void {
+  run(start, [{ bank: 'number', at: cell, value: 7 }]);
+  // @ts-expect-error -- letters do not go into a bank of numbers
+  run(start, [{ bank: 'number', at: cell, value: 'G' }]);
+  // @ts-expect-error -- a sudoku has no lines
+  run(start, [{ bank: 'link', at: cell, value: 1 }]);
 }
 
 // ---- Nothing from outside is trusted ----
