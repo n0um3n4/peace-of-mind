@@ -5,6 +5,7 @@
 // nobody has checked: leave the check out and it does not compile.
 //
 //   deduced      logic alone leads to the answer, so there is only one and no need to guess
+//   exactlyOne   a search through every possibility found one answer
 //   playable     the program's own solution, played move by move on the real board, solves it
 import type { Address } from '../core/address.ts';
 import type { Proof } from '../logic/proof.ts';
@@ -27,6 +28,17 @@ const stamp = <Content>(content: Content): Fair<Content> => content as Fair<Cont
 /** The proof is the ticket; the content should be the puzzle it is about. */
 export const deduced = <A extends Address, Content>(_proof: Proof<A>, content: Content): Fair<Content> =>
   stamp(content);
+
+/**
+ * Each search lists everything that would count as an answer to one question ("where is this word?"). If one of
+ * them comes back with no answer, or with two, the puzzle is no good.
+ */
+export function exactlyOne<Answer, Content>(
+  searches: readonly (readonly Answer[])[],
+  publish: (answers: readonly Answer[]) => Content,
+): Fair<Content> | null {
+  return searches.every((answers) => answers.length === 1) ? stamp(publish(searches.flat())) : null;
+}
 
 /** For puzzles where any way to the goal will do. */
 export function playable<State, Instruction, Place, Content>(
