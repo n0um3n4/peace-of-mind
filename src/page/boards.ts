@@ -8,6 +8,7 @@ const BOARDS: { readonly [Name in BoardName]: () => Promise<{ readonly default: 
   areas: () => import('./views/areas.ts'),
   lines: () => import('./views/lines.ts'),
   search: () => import('./views/search.ts'),
+  maze: () => import('./views/maze.ts'),
   loopover: () => import('./views/loopover.ts'),
   hanoi: () => import('./views/hanoi.ts'),
 };

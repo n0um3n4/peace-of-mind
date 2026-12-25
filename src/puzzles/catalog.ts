@@ -80,7 +80,10 @@ export const FAMILIES = [
   {
     id: 'words',
     title: 'Words',
-    puzzles: [{ id: 'word-search', title: 'Word Search', blurb: 'Find every word hidden in the letters.' }],
+    puzzles: [
+      { id: 'word-search', title: 'Word Search', blurb: 'Find every word hidden in the letters.' },
+      { id: 'word-maze', title: 'Word Maze', blurb: 'Trace one word along a winding path.' },
+    ],
   },
   {
     id: 'tiles',

@@ -13,6 +13,7 @@ export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
   areas: 'shikaku',
   lines: 'yajilin',
   search: 'word-search',
+  maze: 'word-maze',
   loopover: 'loopover',
   hanoi: 'tower-of-hanoi',
 };

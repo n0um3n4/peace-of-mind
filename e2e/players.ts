@@ -168,6 +168,13 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     const squares = await squaresOf(page);
     for (const { cells } of answer) await drag(page, [squares[must(cells[0])], squares[must(cells.at(-1))]]);
   },
+  async maze(page, { answer }) {
+    const squares = await squaresOf(page);
+    await drag(
+      page,
+      answer.cells.map((cell) => squares[cell]),
+    );
+  },
 
   async loopover(page, { view: { scramble } }) {
     for (const { line, index, by } of scramble.toReversed())

@@ -23,6 +23,27 @@ checkFamily('words', {
       assert.deepEqual(answer.find((entry) => entry.word === word)?.cells, found[0]);
     }
   }),
+
+  'word-maze': on('maze', ({ view, answer: { word, cells } }) => {
+    const grid = squaresOf(view);
+    const tracesOf = (target: string): number[][] =>
+      Array.from(target.slice(1)).reduce(
+        (paths, letter) =>
+          paths.flatMap((path) =>
+            grid
+              .sides(must(path.at(-1)))
+              .filter((i) => view.letters[i] === letter && !path.includes(i))
+              .map((i) => [...path, i]),
+          ),
+        grid.list.filter((i) => view.letters[i] === target[0]).map((i) => [i]),
+      );
+    assert.equal(word.length, view.length);
+    assert.deepEqual(tracesOf(word), [cells], 'there is one way to trace the word');
+    const sameLength = wordsAbout(view.theme).filter((other) => other.length === word.length);
+    assert.ok(sameLength.includes(word));
+    const others = sameLength.filter((other) => other !== word && tracesOf(other).length > 0);
+    assert.deepEqual(others, [], 'no other word of the theme can be traced');
+  }),
 });
 
 // ---- The lists that the puzzles draw from ----

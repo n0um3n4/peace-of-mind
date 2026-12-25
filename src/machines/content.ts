@@ -166,6 +166,7 @@ export interface Contents {
   readonly areas: AreasContent;
   readonly lines: LinesContent;
   readonly search: SearchContent;
+  readonly maze: MazeContent;
   readonly loopover: LoopoverContent;
   readonly hanoi: HanoiContent;
 }

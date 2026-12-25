@@ -9,6 +9,7 @@ import { linesMachine } from '../../src/machines/lines.ts';
 import { loopoverMachine } from '../../src/machines/loopover.ts';
 import type { Machine } from '../../src/machines/machine.ts';
 import { marksMachine } from '../../src/machines/marks.ts';
+import { mazeMachine } from '../../src/machines/maze.ts';
 import { numbersMachine } from '../../src/machines/numbers.ts';
 import { searchMachine } from '../../src/machines/search.ts';
 
@@ -31,6 +32,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   areas: opener(areasMachine),
   lines: opener(linesMachine),
   search: opener(searchMachine),
+  maze: opener(mazeMachine),
   loopover: opener(loopoverMachine),
   hanoi: opener(hanoiMachine),
 };
