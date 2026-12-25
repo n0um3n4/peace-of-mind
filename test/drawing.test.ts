@@ -12,9 +12,10 @@ import {
   textBox,
   waterImage,
 } from '../src/drawing/figure.ts';
+import { isSquare, rectanglesIn, trianglesIn } from '../src/drawing/line-art.ts';
 import { OPEN_SHEET, baseOf, fold, foldPoint, halfway, unfoldPoint } from '../src/drawing/paper.ts';
-import { type Point, type Polygon, center, signedArea } from '../src/drawing/polygon.ts';
-import { must } from './support/basics.ts';
+import { type Point, type Polygon, type Segment, center, signedArea } from '../src/drawing/polygon.ts';
+import { must, range } from './support/basics.ts';
 
 const isClose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 const areaOf = (points: Polygon): number => Math.abs(signedArea(points));
@@ -104,6 +105,19 @@ test('a square turned by a quarter looks the same, and an arrow does not', () =>
     [isSameAfter('square', 2), isSameAfter('square', 1), isSameAfter('arrow', 2)],
     [true, false, false],
   );
+});
+
+test('counting shapes in line drawings', () => {
+  const line = (x1: number, y1: number, x2: number, y2: number): Segment => [
+    [x1, y1],
+    [x2, y2],
+  ];
+  const box = [line(0, 0, 3, 0), line(3, 0, 3, 3), line(3, 3, 0, 3), line(0, 3, 0, 0)];
+  const diagonals = [line(0, 0, 3, 3), line(3, 0, 0, 3)];
+  assert.equal(trianglesIn([...box, ...diagonals]).length, 8, 'a square with both diagonals');
+  const sheet = range(4).flatMap((n) => [line(0, n, 3, n), line(n, 0, n, 3)]);
+  assert.equal(rectanglesIn(sheet).length, 36, 'rectangles in a 3×3 grid');
+  assert.equal(rectanglesIn(sheet).filter(isSquare).length, 14, 'squares in a 3×3 grid');
 });
 
 test('paper: folding and unfolding are opposites', () => {
