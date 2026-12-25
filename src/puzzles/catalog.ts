@@ -132,6 +132,11 @@ export const FAMILIES = [
       { id: 'paper-punching', title: 'Paper Punching', blurb: 'Fold, punch, unfold. Where are the holes?' },
       { id: 'cube-nets', title: 'Cube Nets', blurb: 'Fold a flat net into a cube.' },
       { id: 'dice', title: 'Dice', blurb: 'What is on the far side?' },
+      {
+        id: 'dot-situation',
+        title: 'Dot Situation',
+        blurb: 'Find a place that is inside and outside the same shapes.',
+      },
     ],
   },
   {

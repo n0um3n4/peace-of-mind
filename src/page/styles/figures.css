@@ -55,6 +55,9 @@
 .figure .accent {
   stroke: var(--amber);
 }
+.figure .ink-solid.accent {
+  fill: var(--amber);
+}
 .figure .marked {
   fill: var(--amber-soft);
 }
@@ -230,6 +233,9 @@
 .explain p {
   margin-bottom: 0.4rem;
   overflow-wrap: anywhere;
+}
+.explain > .figure {
+  max-width: 180px;
 }
 .explain .frames {
   margin-top: 0.4rem;

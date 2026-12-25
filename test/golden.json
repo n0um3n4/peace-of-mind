@@ -55,5 +55,6 @@
   "paper-punching": ["e5d093470155", "d6b41d4d3716", "569f9196fc46"],
   "cube-nets": ["f30fdaec8212", "d9564fa1982a", "016e6bb31c3d"],
   "dice": ["a3f2575b1445", "c307a1038adc", "d6598ce80865"],
+  "dot-situation": ["c3c21a474ea3", "4a9654820d38", "07cee3b2a077"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

@@ -129,6 +129,10 @@ export function isInside([x, y]: Point, mark: Mark): boolean {
   }
   return isOdd;
 }
+export const distanceToOutline = (point: Point, mark: Mark): number =>
+  mark.kind === 'disc'
+    ? Math.abs(distance(point, [mark.x, mark.y]) - mark.radius)
+    : Math.min(...edgesOf([mark]).map((edge) => distanceToEdge(point, edge)));
 export const middleOf = (points: readonly Point[]): Point => [
   points.reduce((total, [x]) => total + x, 0) / points.length,
   points.reduce((total, [, y]) => total + y, 0) / points.length,

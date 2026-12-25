@@ -22,6 +22,7 @@ import {
   type Reading,
   SIDE_COUNT,
   distance,
+  distanceToOutline,
   drawingsIn,
   edgesOf,
   firstDrawing,
@@ -379,5 +380,33 @@ checkFamily('figures', {
     }
     const across = new Set(possible.map((die) => oppositeNumber(die, Number(asked))));
     assert.deepEqual([...across], [Number(must(options[content.answer]).html)]);
+  }),
+
+  'dot-situation': on('choice', (content) => {
+    const marks = firstDrawing(content.view.stage);
+    const kindOf = (mark: Mark): string => (isDisc(mark) ? 'circle' : `${mark.points.length} corners`);
+    const shapesIn = (all: Marks): Marks =>
+      all.filter((mark) => !isAccent(mark)).toSorted((a, b) => (kindOf(a) < kindOf(b) ? -1 : 1));
+    /** Inside or outside, for each of the shapes. */
+    const situation = (point: Point, shapes: Marks): string =>
+      shapes.map((shape) => isInside(point, shape)).join();
+    const wanted = marks
+      .filter(isAccent)
+      .filter(isDisc)
+      .map(({ x, y }) => situation([x, y], shapesIn(marks)));
+    assert.ok(wanted.length > 0);
+    const net = range(200 * 200).map((n): Point => [(n % 200) / 2 + 0.21, Math.floor(n / 200) / 2 + 0.17]);
+    onlyAnswerFits(drawnOptions(content), content, (option) => {
+      const shapes = shapesIn(option);
+      assert.deepEqual(shapes.map(kindOf), shapesIn(marks).map(kindOf));
+      // Only spaces that are wide enough to notice count: at least half a unit away from every line.
+      return wanted.every((one) =>
+        net.some(
+          (point) =>
+            situation(point, shapes) === one &&
+            shapes.every((shape) => distanceToOutline(point, shape) > 0.5),
+        ),
+      );
+    });
   }),
 });
