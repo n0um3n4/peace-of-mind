@@ -1,6 +1,7 @@
 // Geometry, checked against facts that are known from elsewhere.
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { describe, test } from 'node:test';
+import { TURNS } from '../src/drawing/cube.ts';
 import {
   LETTERS,
   inkOf,
@@ -17,6 +18,14 @@ import { must } from './support/basics.ts';
 
 const isClose = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 const areaOf = (points: Polygon): number => Math.abs(signedArea(points));
+
+describe('cubes', () => {
+  test('there are 24 ways to hold one', () => {
+    assert.equal(TURNS.length, 24);
+    const poses = TURNS.map((turn) => [turn([1, 0, 0]), turn([0, 1, 0]), turn([0, 0, 1])].join(' | '));
+    assert.equal(new Set(poses).size, 24, 'and they are all different');
+  });
+});
 
 test('letters that look the same in a mirror, or in water', () => {
   const unchanged = (flip: (letter: string) => boolean): string => LETTERS.filter(flip).join('');
