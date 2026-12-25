@@ -1,4 +1,4 @@
-// One puzzle on the page: its board, the messages and the finish.
+// One puzzle on the page: the toolbar, messages, undo and the finish.
 //
 // All of this is written once, for all boards. It never looks inside a state. It only carries states and programs
 // back and forth between three parts that do not know each other:
@@ -7,7 +7,7 @@
 //   game      where the player stands    game/session.ts
 //   view      what it looks like         page/views/
 import { LEVELS } from '../core/level.ts';
-import { type Game, type Solved, begin, play } from '../game/session.ts';
+import { type Game, type Solved, begin, play, restart, undo } from '../game/session.ts';
 import type { Machine } from '../machines/machine.ts';
 import { entryOf } from '../puzzles/catalog.ts';
 import type { PuzzleCode } from '../puzzles/code.ts';
@@ -15,13 +15,14 @@ import type { Puzzle } from '../puzzles/make.ts';
 import { linkTo } from './address.ts';
 import { type Desk, NO_MARKS, type Tone, type View } from './board.ts';
 import { openBoard } from './boards.ts';
-import { el, fillWith } from './dom.ts';
+import { button, el, fillWith, isTyping } from './dom.ts';
 import type { MakePuzzle } from './maker.ts';
 
 interface Room {
   /** Goes off when the player leaves this puzzle. */
   readonly signal: AbortSignal;
   readonly board: HTMLElement;
+  readonly tools: HTMLElement;
   readonly say: (text: string, tone?: Tone) => void;
 }
 
@@ -38,17 +39,18 @@ export async function showPuzzle(
     { class: 'board' },
     el('p', { class: 'loading' }, 'Building a puzzle and checking it…'),
   );
+  const tools = el('div', { class: 'toolbar', role: 'group', 'aria-label': 'Puzzle tools' });
   const side = el('aside');
   const beside = el('div', { class: 'beside' }, board, side);
   page.className = 'play';
-  fillWith(page, titleRow(code), message, beside);
+  fillWith(page, titleRow(code), tools, message, beside);
 
   try {
     const puzzle = await make(code, signal);
     await openBoard(puzzle, (machine, mount) => {
       if (signal.aborted) return;
       fillWith(side, notesOn(puzzle));
-      startGame(machine, mount, { signal, board, say });
+      startGame(machine, mount, { signal, board, tools, say });
     });
   } catch (error) {
     if (signal.aborted) return; // the player is already somewhere else
@@ -115,7 +117,7 @@ function createMessage(): { readonly element: HTMLElement; readonly say: Room['s
 function startGame<State, Instruction, Place>(
   machine: Machine<State, Instruction, Place>,
   mount: (root: HTMLElement, desk: Desk<State, Instruction>) => View<State, Place>,
-  { signal, board, say }: Room,
+  { signal, board, tools, say }: Room,
 ): void {
   let game: Game<State> = begin(machine);
 
@@ -152,7 +154,39 @@ function startGame<State, Instruction, Place>(
   const praise = ({ state }: Solved<State>): string =>
     ['Solved!', machine.summary?.(state)].filter(Boolean).join(' ');
 
-  const draw = (): void => view.show(game.state, NO_MARKS);
+  // ---- The toolbar ----
+
+  const tool = (label: string, name: string, press: () => void): HTMLButtonElement =>
+    button(label, press, { class: 'tool', 'data-tool': name });
+
+  const undoTool = tool('Undo', 'undo', () => {
+    const earlier = undo(game);
+    if (!earlier) return;
+    say('');
+    advance(earlier);
+  });
+  const restartTool = tool('Start over', 'restart', () => {
+    say('');
+    advance(restart(machine, game));
+  });
+  fillWith(tools, undoTool, restartTool);
+
+  function draw(): void {
+    view.show(game.state, NO_MARKS);
+    undoTool.disabled = game.before === null;
+    restartTool.disabled = game.state === machine.start;
+  }
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      const isUndo = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z';
+      if (!isUndo || isTyping(event)) return;
+      event.preventDefault();
+      undoTool.click();
+    },
+    { signal },
+  );
+
   fillWith(board);
   const view = mount(board, desk);
   draw();

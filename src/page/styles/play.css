@@ -24,6 +24,11 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
 .tool {
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--line);
