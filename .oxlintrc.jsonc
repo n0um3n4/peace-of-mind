@@ -77,6 +77,38 @@
             "message": "Use the random numbers you are given (core/random.ts).",
           },
           {
+            "object": "Math",
+            "property": "sin",
+            "message": "Browsers round this differently. Use core/steady.ts.",
+          },
+          {
+            "object": "Math",
+            "property": "cos",
+            "message": "Browsers round this differently. Use core/steady.ts.",
+          },
+          {
+            "object": "Math",
+            "property": "tan",
+            "message": "Browsers round this differently. Use core/steady.ts.",
+          },
+          {
+            "object": "Math",
+            "property": "atan2",
+            "message": "Browsers round this differently. Use core/steady.ts.",
+          },
+          {
+            "object": "Math",
+            "property": "hypot",
+            "message": "Browsers round this differently. Use core/steady.ts.",
+          },
+          {
+            "object": "Math",
+            "property": "pow",
+            "message": "Browsers round this differently. Multiply instead.",
+          },
+          { "object": "Math", "property": "exp", "message": "Browsers round this differently." },
+          { "object": "Math", "property": "log", "message": "Browsers round this differently." },
+          {
             "property": "localeCompare",
             "message": "The order would depend on the language of the computer.",
           },
@@ -99,6 +131,11 @@
     {
       "files": ["src/logic/**"],
       "rules": { "eslint/no-restricted-imports": "off" },
+    },
+    {
+      // Rounds the results, so that they are the same everywhere.
+      "files": ["src/core/steady.ts"],
+      "rules": { "eslint/no-restricted-properties": "off" },
     },
     {
       // The generators need no rule against sending something: they are compiled without the functions of a browser.

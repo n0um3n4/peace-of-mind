@@ -16,6 +16,7 @@ import {
   wholeNumber,
 } from '../src/core/parse.ts';
 import { createRng, retry } from '../src/core/random.ts';
+import { angleOf, cos, hypot, sin } from '../src/core/steady.ts';
 import { sumLists } from '../src/core/sums.ts';
 import { count, joined } from '../src/core/text.ts';
 import { ascending, range, upTo } from './support/basics.ts';
@@ -68,6 +69,10 @@ describe('random numbers', () => {
     );
     assert.throws(() => retry(() => null, 5), /No valid puzzle in 5 tries/);
   });
+});
+
+test('angles are exact where the exact value is known', () => {
+  assert.deepEqual([cos(60), sin(30), cos(90), angleOf(1, 1), hypot(3, 4)], [0.5, 0.5, 0, 45, 5]);
 });
 
 test('sums: 45 is made of all nine digits, and 4 in two digits only of 1 and 3', () => {
