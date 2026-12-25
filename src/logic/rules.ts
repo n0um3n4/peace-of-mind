@@ -3,7 +3,7 @@
 // None of them knows what kind of places it is about: `countRule` counts shaded squares, bulbs, stars, sides of
 // a loop and mines alike. Which rule, over which places, with which numbers: three separate choices.
 import { type Address, at } from '../core/address.ts';
-import { type Options, NO, YES, bitsAt, isSingle, lowestOf, upTo, valueOf } from './options.ts';
+import { type Options, NO, YES, bitOf, bitsAt, isSingle, lowestOf, upTo, valueOf } from './options.ts';
 import type { Cut, LocalRule } from './solver.ts';
 
 /** Each of the values 1..n appears exactly once in these n places (a sudoku row, say). */
@@ -100,6 +100,42 @@ export function countRule<A extends Address>(
 /** Exactly this many of the places are "yes". */
 export const exactly = <A extends Address>(count: number, places: readonly A[], text: string): LocalRule<A> =>
   countRule(places, { min: count, max: count }, text);
+
+/**
+ * These places must match one row of a table of allowed value lists (cage sums, equations, words).
+ * `why` can say more than `text`: it is told how many rows still fit, and which one was the last of them.
+ */
+export function matchesOne<A extends Address>(
+  places: readonly A[],
+  rows: readonly (readonly number[])[],
+  text: string,
+  why?: (fitting: number, last: number) => string,
+): LocalRule<A> {
+  const width = places.length;
+  // All rows one after the other in a single block of memory, because this is scanned over and over.
+  const table = new Int32Array(rows.length * width);
+  rows.forEach((row, y) => row.forEach((value, x) => (table[y * width + x] = bitOf(value))));
+  const now = new Int32Array(width);
+  const seen = new Int32Array(width);
+  return {
+    places,
+    text,
+    prune(options, cut) {
+      places.forEach((place, i) => (now[i] = bitsAt(options, place)));
+      seen.fill(0);
+      let fitting = 0;
+      let last = 0;
+      nextRow: for (let row = 0; row < table.length; row += width) {
+        for (let i = 0; i < width; i++) if (((table[row + i] ?? 0) & (now[i] ?? 0)) === 0) continue nextRow;
+        for (let i = 0; i < width; i++) seen[i] = (seen[i] ?? 0) | (table[row + i] ?? 0);
+        fitting++;
+        last = row / width;
+      }
+      const reason = why && (() => why(fitting, last));
+      places.forEach((place, i) => cut(place, seen[i] ?? 0, reason));
+    },
+  };
+}
 
 /** The value in `small` is less than the value in `large`. */
 export const lessThan = <A extends Address>(small: A, large: A, text: string): LocalRule<A> => ({

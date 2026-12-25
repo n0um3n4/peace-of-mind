@@ -6,7 +6,7 @@ import { createRng } from '../src/core/random.ts';
 import { strip } from '../src/logic/craft.ts';
 import { NO, UNSURE, YES, bitOf, upTo } from '../src/logic/options.ts';
 import { explain } from '../src/logic/proof.ts';
-import { eachOnce, exactly, lessThan } from '../src/logic/rules.ts';
+import { eachOnce, exactly, lessThan, matchesOne } from '../src/logic/rules.ts';
 import { type Rule, type Verdict, createSolver } from '../src/logic/solver.ts';
 import { ascending, must, permutations, range } from './support/basics.ts';
 
@@ -57,6 +57,19 @@ describe('the solver', () => {
     const steps = explain(verdict, (place, value) => `${place} is ${value}`);
     assert.deepEqual(steps.map((step) => step.at).toSorted(ascending), row);
     assert.match(must(steps[0]).text, /^\d is \d: otherwise.* this rule would break: /);
+  });
+
+  test('has a rule for sizes and one for lists of what is allowed', () => {
+    const [a, b, c] = [must(row[0]), must(row[1]), must(row[2])];
+    const chain = createSolver(row, [lessThan(a, b, 'a < b'), lessThan(b, c, 'b < c')]);
+    assert.deepEqual(answerOf(chain.solve([ANY, ANY, ANY])), [1, 2, 3]);
+    const sums = range(27)
+      .map((n) => [(n % 3) + 1, (Math.floor(n / 3) % 3) + 1, Math.floor(n / 9) + 1])
+      .filter(([x = 0, y = 0, z = 0]) => x * y * z === 27);
+    assert.deepEqual(
+      answerOf(createSolver(row, [matchesOne(row, sums, '×27')]).solve([ANY, ANY, ANY])),
+      [3, 3, 3],
+    );
   });
 
   test('never claims more than a plain search finds', () => {
