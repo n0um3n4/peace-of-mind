@@ -1,5 +1,7 @@
 // The parts of the page that belong to no puzzle in particular, and a few finer points of play.
-import { expect, isReady, openPuzzle, test, tool } from './fixtures.ts';
+import { makePuzzle } from '../src/puzzles/make.ts';
+import { must } from '../test/support/basics.ts';
+import { expect, isReady, message, openPuzzle, test, tool } from './fixtures.ts';
 
 test.describe('addresses', () => {
   test('every puzzle gets a full address, and “New puzzle” gives another one', async ({ page }) => {
@@ -20,6 +22,35 @@ test.describe('addresses', () => {
     await page.goto('#/sudoku');
     await isReady(page, { id: 'sudoku', level: 'hard' });
   });
+});
+
+test('numbers, notes, check and undo', async ({ page }) => {
+  const code = { id: 'sudoku', level: 'easy', seed: 'extra' } as const;
+  const puzzle = await makePuzzle(code);
+  expect(puzzle.board).toBe('numbers');
+  if (puzzle.board !== 'numbers') return;
+  const { view, answer } = puzzle.content;
+  const free = must(view.given).indexOf(null);
+  const wrong = (must(answer[free]) % 9) + 1;
+  const square = page.locator(`.cells [data-cell="${free}"]`);
+  await openPuzzle(page, code);
+
+  await square.click();
+  for (const key of ['n', '3', '7', 'n']) await page.keyboard.press(key);
+  await expect(square).toHaveAccessibleName(/notes 3 7$/);
+  await page.locator(`.key[data-digit="${wrong}"]`).click();
+  await expect(square).toHaveText(String(wrong));
+  await tool(page, 'check').click();
+  await expect(message(page)).toHaveText('1 place not right yet, marked in red.');
+  await expect(square).toHaveClass(/wrong/);
+  await page.keyboard.press('Control+z');
+  await expect(square).toHaveAccessibleName(/notes 3 7$/);
+  await tool(page, 'check').click();
+  await expect(message(page)).toHaveText('No mistakes so far.');
+
+  await page.reload();
+  await isReady(page, code);
+  await expect(square).toHaveAccessibleName(/notes 3 7$/);
 });
 
 test('light and dark: chosen once, kept for the next visit', async ({ page }) => {
