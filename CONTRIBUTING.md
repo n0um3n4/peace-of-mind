@@ -9,7 +9,15 @@ do not have to describe it.
 
 ## Getting started
 
-You need [Node](https://nodejs.org) 22.18 or later.
+You need [Node](https://nodejs.org) 22.18 or later. With `make`, that is all: `make dev` installs the tools and shows
+the page, and `make` alone lists everything else. Whatever a command needs is installed or built first.
+
+Two things are easier with it. `make -j check` does all checks at the same time, and `make -k check` does not stop at
+the first problem, so you see all of them at once.
+
+WebKit does not start on every Linux. `make all IN="chromium firefox"` leaves it out, and CI plays in it anyway.
+
+Without `make`, as on most Windows computers, these commands do the same:
 
 ```
 npm ci

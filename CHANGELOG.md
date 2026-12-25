@@ -13,6 +13,7 @@ The project has a face: a puzzle piece in the shape of a P, whose eye closes onc
   green.
 - The front page shows which of today’s three you have solved.
 - Shaded squares can be seen with the high contrast colors of the system. Before, they looked like clear ones.
+- `make` lists everything that can be done with the project, and `make dev` is all it takes to start.
 
 ### Links
 

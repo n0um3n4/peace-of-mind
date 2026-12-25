@@ -22,9 +22,12 @@ as with sliding tiles, it is certain that there is one.)
 You need [Node](https://nodejs.org) 22.18 or later.
 
 ```
-npm ci          # once, installs the tools
-npm run dev     # then open the address it prints
+make dev        # installs the tools if they are missing. Then open the address it prints
 ```
+
+`make` alone lists everything else that you can do here. If you have no `make`, as on most Windows computers, run
+`npm ci` once. After that, `npm run dev`, `npm run build` and the others in [CONTRIBUTING.md](CONTRIBUTING.md) do the
+same.
 
 `npm run build` writes the finished page to `dist/`. That is nothing but files, so any web host can serve them, in any
 folder. To see the result on your own computer, use `npm run preview`. Opening `dist/index.html` with a double click
