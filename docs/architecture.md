@@ -5,6 +5,7 @@ the curious: what the parts are, and which ideas hold them together.
 
 - [The program in one picture](#the-program-in-one-picture)
 - [Idea 1: typestate](#idea-1-typestate)
+- [Idea 2: an orthogonal instruction set](#idea-2-an-orthogonal-instruction-set)
 
 ## The program in one picture
 
@@ -106,3 +107,87 @@ them is ever accepted.
 A finger that draws across the board goes through stages too. But they last for a second, inside a single function, and a
 small local type does the job. The pattern is worth its weight where the mistake could be made far away: in another file,
 by another person, months later.
+
+## Idea 2: an orthogonal instruction set
+
+**In plain words.** _Orthogonal_ means that choices do not depend on each other. The term comes from processors. In an
+orthogonal instruction set, every instruction works with every kind of operand. So there is little to learn, and there
+are no special cases. Here it means: very few instructions, and everything that happens on a board is written in them.
+
+**A picture for it.** Three dials instead of a wall of buttons. With a dial for _what_, one for _where_ and one for
+_which value_, a new place is one more mark on one dial. With buttons, it is a whole new row of them.
+
+### The small example: two jugs
+
+You can fill a jug, empty it, or pour one into the other. That sounds like three instructions. It is one
+(`src/machines/jugs.ts`):
+
+```ts
+{ from: 'tap', to: 0 }     // fill the first jug
+{ from: 0, to: 'drain' }   // empty it
+{ from: 0, to: 1 }         // pour it into the second
+```
+
+The tap never runs dry and the drain is never full. With that, one line of arithmetic covers all three.
+
+### The large example: everything that is written down
+
+Digits, pencil notes, lines, letters, even the pieces of a tangram: 11 of the 18 boards are _sheets_, and a sheet has one
+instruction (`src/machines/sheet.ts`). The word _bank_ comes from processors as well, where it is a group of places of
+the same kind.
+
+```ts
+{ bank: 'number', at: cell, value: 7 }     // a digit in a sudoku
+{ bank: 'number', at: cell, value: null }  // take it away again
+{ bank: 'note', at: cell, value: 0b101 }   // pencil in 1 and 3
+{ bank: 'link', at: link, value: 1 }       // one piece of a loop
+```
+
+There is no “write number”, “erase number”, “add note” and “erase note”. They are all `put(bank, at, value)`.
+
+### What it is good for: everything is a program
+
+A list of instructions is called a _program_, and there is one function that carries it out, `run`.
+
+| What happens    | Who writes the program                                       |
+| --------------- | ------------------------------------------------------------ |
+| a tap or a key  | the board on the page                                        |
+| a hint          | the solver, which noted every step when it proved the puzzle |
+| “Show solution” | what is still missing on the sheet, or a way to the goal     |
+| a saved game    | the steps that lead from the start to where you were         |
+
+This has consequences that nobody has to remember, because they cannot be otherwise:
+
+- A hint cannot do anything that you could not do yourself.
+- A damaged save cannot bring back a board that breaks the rules. It is replayed, not copied.
+- Undo, Check, saving and “Show solution” are written once, not once for each of the 18 boards.
+- What has to be true of every board can be tested once for all of them (`test/support/laws.ts`).
+
+### Two halves that do not know each other
+
+A _machine_ is the rules of one board. It is put together from two independent halves (`src/machines/machine.ts`):
+
+|                                       | one known answer (`answer.ts`)              | any way that gets there (`route.ts`) | a goal of its own                       |
+| ------------------------------------- | ------------------------------------------- | ------------------------------------ | --------------------------------------- |
+| **write things down** (`sheet.ts`)    | numbers, marks, areas, lines, cipher, table |                                      | choice, spelling, ladder, maze, tangram |
+| **move things around** (`journey.ts`) |                                             | slide, loopover, hanoi, jugs, river  | search, groups                          |
+
+The left column is about _what can be done_, the top row about _what should be done_. The right-most column shows the
+benefit. Those seven boards needed a goal that nobody else has, and they only had to write that half.
+
+### Independent does not mean that anything goes
+
+- **What makes no sense does not compile.** Every kind of place has its own type of number (`src/core/address.ts`). A
+  square, a dot and a line between two dots are all small whole numbers, but one is not accepted for another. Neither is
+  a letter in a bank of numbers.
+- **What is against the rules is refused.** `run` carries out a whole program or nothing at all. If a step is not
+  allowed, it says why, and nothing has changed.
+
+### Where it is not used
+
+There is no virtual machine, no bytecode and no clever encoding: an instruction is a small object that you can read. And
+every board draws itself in its own way, because that is where they really are different.
+
+The way of thinking turns up in smaller places too. Memory has one way to read and one way to write, for every drawer
+(`src/game/memory.ts`). And in `src/page/styles/colors.css`, every ink can be read on every surface, so whoever styles a
+board can choose the two independently.
