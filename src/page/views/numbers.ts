@@ -34,6 +34,18 @@ export default defineBoard(numbersMachine, (root, content, desk) => {
       .filter((n) => (at(sheet.note, cell) & bitOf(n)) !== 0);
 
   function look(cell: Cell): SquareLook {
+    const run = view.runs?.[cell];
+    if (run) {
+      const { across, down } = run;
+      const sum = (name: string, total: number | undefined): string =>
+        total === undefined ? '' : `<i class="${name}">${total}</i>`;
+      const words = [across && `${across} across`, down && `${down} down`].filter(Boolean).join(', ');
+      return {
+        markup: `<span class="runs">${sum('across', across)}${sum('down', down)}</span>`,
+        className: words ? 'block run' : 'block',
+        label: words || 'block',
+      };
+    }
     const value = numberIn(cell);
     // Light up every copy of the number under the cursor: the eye finds the gaps by itself.
     const cursor = squares.cursor();

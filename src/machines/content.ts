@@ -32,6 +32,8 @@ export interface GridFrame {
 export interface NumbersContent {
   readonly view: GridFrame & {
     readonly max: number;
+    /** Kakuro: blocks, and the sums printed in them. */
+    readonly runs?: Readonly<Record<number, { readonly across?: number; readonly down?: number }>>;
   };
   readonly answer: Table<Cell, number | null>;
   readonly steps: readonly Step<Cell>[];

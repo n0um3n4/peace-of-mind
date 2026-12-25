@@ -57,8 +57,16 @@
 .cell:focus-visible {
   outline: none;
 }
+.cell.block,
+.cell.shaded {
+  background: var(--block);
+  color: var(--on-block);
+}
 .cell.hinted {
   background: var(--amber-soft);
+}
+.cell.shaded.hinted {
+  background: var(--block-hinted);
 }
 .cell.wrong {
   background: var(--bad-soft);
@@ -66,6 +74,14 @@
 }
 .cell.wrong b {
   color: var(--bad);
+}
+.cell.shaded.wrong {
+  background: var(--bad);
+  color: var(--on-accent);
+}
+.cell.cursor.block,
+.cell.cursor.shaded {
+  box-shadow: inset 0 0 0 2.5px var(--amber);
 }
 .notes {
   display: grid;
@@ -78,6 +94,30 @@
 }
 .notes i {
   font-style: normal;
+}
+.runs {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    var(--on-block) 0 calc(50% + 0.6px),
+    transparent 0
+  );
+  font-size: calc(var(--cell) * 0.32);
+  font-weight: 600;
+}
+.runs i {
+  position: absolute;
+  font-style: normal;
+}
+.runs .across {
+  right: 9%;
+  top: 10%;
+}
+.runs .down {
+  left: 9%;
+  bottom: 10%;
 }
 .gaps .cell.cursor {
   box-shadow: none;
