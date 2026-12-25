@@ -24,3 +24,35 @@ export function routeGoal<Position, Step>(rules: {
     summary: ({ taken }) => rules.summary(taken.length),
   };
 }
+
+/**
+ * Breadth-first search: looks at everything reachable in 1 step, then 2, and so on. The first time it meets the
+ * goal is therefore the shortest way there. Null if there is no way.
+ */
+export function shortestRoute<Position, Step>(
+  start: Position,
+  rules: {
+    readonly isDone: (position: Position) => boolean;
+    /** Every legal step from here, with where it leads. */
+    readonly steps: (position: Position) => readonly { readonly step: Step; readonly to: Position }[];
+    /** A text that is the same only for equal positions. */
+    readonly key: (position: Position) => string;
+  },
+): readonly Step[] | null {
+  const seen = new Set([rules.key(start)]);
+  let layer = [{ position: start, route: [] as readonly Step[] }];
+  while (layer.length > 0) {
+    const goal = layer.find(({ position }) => rules.isDone(position));
+    if (goal) return goal.route;
+    const next: typeof layer = [];
+    for (const { position, route } of layer) {
+      for (const { step, to } of rules.steps(position)) {
+        if (seen.has(rules.key(to))) continue;
+        seen.add(rules.key(to));
+        next.push({ position: to, route: [...route, step] });
+      }
+    }
+    layer = next;
+  }
+  return null;
+}

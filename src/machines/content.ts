@@ -232,6 +232,9 @@ export interface HanoiContent {
     readonly best: number;
   };
 }
+export interface JugsContent {
+  readonly view: { readonly capacity: readonly number[]; readonly target: number; readonly best: number };
+}
 
 /** Every board, and what it needs. */
 export interface Contents {

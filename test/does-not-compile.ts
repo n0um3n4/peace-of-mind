@@ -20,7 +20,7 @@ import {
 import type { Proof } from '../src/logic/proof.ts';
 import type { SheetMachine } from '../src/machines/answer.ts';
 import type { ChoiceContent, NumbersContent } from '../src/machines/content.ts';
-import type { Carry, Discs } from '../src/machines/hanoi.ts';
+import type { Amounts, Pour } from '../src/machines/jugs.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import type { LineBanks } from '../src/machines/lines.ts';
 import { type Machine, replay } from '../src/machines/machine.ts';
@@ -69,14 +69,14 @@ export function recipes(unchecked: ChoiceContent, checked: Fair<ChoiceContent>):
 
 // ---- Typestate: from the first move to the end ----
 
-type Tower = Journey<Discs, Carry>;
+type Water = Journey<Amounts, Pour>;
 interface Games {
-  readonly playing: Playing<Tower>;
-  readonly solved: Solved<Tower>;
-  readonly shown: Shown<Tower>;
+  readonly playing: Playing<Water>;
+  readonly solved: Solved<Water>;
+  readonly shown: Shown<Water>;
 }
 
-export function games(machine: Machine<Tower, Carry, never>, { playing, solved, shown }: Games): void {
+export function games(machine: Machine<Water, Pour, never>, { playing, solved, shown }: Games): void {
   takeHint(machine, playing);
   // @ts-expect-error -- there is no hint for a puzzle that is solved
   takeHint(machine, solved);
@@ -95,7 +95,7 @@ export function forgeries({ playing, solved }: Games, code: PuzzleCode, memory: 
   // @ts-expect-error -- and a game does not get solved by saying so
   memory.addSolved(code, { ...playing, status: 'solved' });
   // @ts-expect-error -- nor by exchanging its state
-  accept<Solved<Tower>>({ ...solved, state: playing.state });
+  accept<Solved<Water>>({ ...solved, state: playing.state });
 }
 
 // ---- One instruction, many places ----
@@ -113,10 +113,15 @@ export function loops({ start, run }: SheetMachine<LineBanks>, link: Link, dot: 
   // @ts-expect-error -- lines are drawn between dots, not on them
   run(start, [{ bank: 'link', at: dot, value: 1 }]);
 }
+export function water(machine: Machine<Water, Pour, never>, playing: Playing<Water>): void {
+  play(machine, playing, [{ from: 'tap', to: 0 }]);
+  // @ts-expect-error -- water does not come out of the drain
+  play(machine, playing, [{ from: 'drain', to: 0 }]);
+}
 
 // ---- Nothing from outside is trusted ----
 
-export function saves(machine: Machine<Tower, Carry, never>, { program }: SavedGame): void {
+export function saves(machine: Machine<Water, Pour, never>, { program }: SavedGame): void {
   replay(machine, program);
   // @ts-expect-error -- a saved program has to be read before it can be carried out
   machine.run(machine.start, program);

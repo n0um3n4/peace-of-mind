@@ -12,6 +12,7 @@ import { cipherMachine } from '../src/machines/cipher.ts';
 import type { CodeSymbol, LinesContent, Slot } from '../src/machines/content.ts';
 import { groupsMachine } from '../src/machines/groups.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
+import { jugsMachine } from '../src/machines/jugs.ts';
 import { type Rung, ladderMachine, problemWith } from '../src/machines/ladder.ts';
 import { CROSSED, type LineValue, crossOut, linesMachine, nextLine } from '../src/machines/lines.ts';
 import { loopoverMachine } from '../src/machines/loopover.ts';
@@ -435,6 +436,21 @@ test('tower of Hanoi: 2ⁿ - 1 moves, and never a large disc on a small one', ()
     { from: 0, to: 2 },
   ] as const;
   assert.equal(refusal(machine, twice), 'A larger disc cannot go on a smaller one.');
+});
+
+test('water jugs: 4 liters from jugs of 3 and 5 take six moves', () => {
+  const machine = jugsMachine({ view: { capacity: [3, 5], target: 4, best: 6 } });
+  const solution = machine.finish(machine.start);
+  assert.equal(solution.length, 6);
+  assert.deepEqual(after(machine, solution).position, [3, 4]);
+  // Filling, emptying and pouring over are one and the same instruction.
+  const amounts = after(machine, [
+    { from: 'tap', to: 1 },
+    { from: 1, to: 0 },
+    { from: 0, to: 'drain' },
+  ]).position;
+  assert.deepEqual(amounts, [0, 2]);
+  assert.equal(refusal(machine, [{ from: 0, to: 'drain' }]), 'Nothing would flow.');
 });
 
 describe('a damaged save never brings back a damaged board', () => {
