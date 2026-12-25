@@ -2,7 +2,17 @@
 // three moves.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { type Game, type Played, type Playing, begin, play, restart, undo } from '../src/game/session.ts';
+import {
+  type Game,
+  type Played,
+  type Playing,
+  begin,
+  play,
+  restart,
+  reveal,
+  takeHint,
+  undo,
+} from '../src/game/session.ts';
 import { type Carry, type Discs, hanoiMachine } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import { must } from './support/basics.ts';
@@ -49,6 +59,26 @@ describe('playing', () => {
   });
 });
 
+describe('hints', () => {
+  test('a hint makes the move that it talks about', () => {
+    const { game, hint } = must(takeHint(machine, begin(machine)));
+    assert.deepEqual(game.state.taken, hint.program);
+    assert.equal(game.hints, 1);
+  });
+
+  test('they are counted, and undo does not take that back', () => {
+    const { game } = must(takeHint(machine, begin(machine)));
+    const back = must(undo(game));
+    assert.deepEqual([back.state, back.hints], [machine.start, 1]);
+  });
+
+  test('hints alone lead to the end', () => {
+    let game: Game<State> = begin(machine);
+    while (game.status === 'playing') ({ game } = must(takeHint(machine, game)));
+    assert.deepEqual([game.status, game.hints], ['solved', SOLUTION.length]);
+  });
+});
+
 describe('going back', () => {
   test('undo goes back one move at a time, until there is nothing left', () => {
     let game: Game<State> | null = playOn(begin(machine), 3);
@@ -70,4 +100,12 @@ describe('going back', () => {
     assert.deepEqual(must(undo(fresh)).state, game.state);
     assert.equal(restart(machine, fresh), fresh, 'there is nothing to start over');
   });
+});
+
+test('a solution that was shown is not a solved game', () => {
+  const shown = reveal(machine, stillPlaying(playOn(begin(machine), 1)));
+  assert.equal(shown.status, 'shown');
+  assert.ok(machine.isSolved(shown.state));
+  assert.ok(shown.isOld, 'whoever has seen it does not get a point for it any more');
+  assert.equal(must(undo(shown)).state.taken.length, 1);
 });

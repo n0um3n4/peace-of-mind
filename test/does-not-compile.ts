@@ -7,7 +7,7 @@
 // Next to each mistake stands the same thing done right. Otherwise a slip in this file, such as a name that does not
 // exist, would look like a success.
 import { type Cell, type Link, type Table, at } from '../src/core/address.ts';
-import { type Playing, type Solved, play } from '../src/game/session.ts';
+import { type Playing, type Shown, type Solved, play, reveal, takeHint } from '../src/game/session.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import type { Machine } from '../src/machines/machine.ts';
@@ -26,10 +26,17 @@ type Tower = Journey<Discs, Carry>;
 interface Games {
   readonly playing: Playing<Tower>;
   readonly solved: Solved<Tower>;
+  readonly shown: Shown<Tower>;
 }
 
-export function games(machine: Machine<Tower, Carry, never>, { playing, solved }: Games): void {
+export function games(machine: Machine<Tower, Carry, never>, { playing, solved, shown }: Games): void {
+  takeHint(machine, playing);
+  // @ts-expect-error -- there is no hint for a puzzle that is solved
+  takeHint(machine, solved);
   play(machine, playing, []);
-  // @ts-expect-error -- nobody goes on playing a puzzle that is solved
-  play(machine, solved, []);
+  // @ts-expect-error -- nobody goes on playing after looking at the solution
+  play(machine, shown, []);
+  reveal(machine, playing);
+  // @ts-expect-error -- and it cannot be shown twice
+  reveal(machine, shown);
 }
