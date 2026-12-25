@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import type { BoardName, Contents, LinesContent, Setup } from '../src/machines/content.ts';
 import { hanoiMachine } from '../src/machines/hanoi.ts';
 import { must, range } from '../test/support/basics.ts';
+import { expect, message } from './fixtures.ts';
 
 type Spot = readonly [x: number, y: number];
 type Player<Board extends BoardName> = (page: Page, content: Contents[Board]) => Promise<void>;
@@ -205,6 +206,15 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
       for (const word of words) await page.locator(`[data-word="${word}"]`).click();
       await page.locator('[data-do=submit]').click();
     }
+  },
+
+  async choice(page, { answer }) {
+    // A wrong pick does not end the game. It explains itself, and you go on.
+    const wrong = page.locator(`[data-option="${answer === 0 ? 1 : 0}"]`);
+    await wrong.click();
+    await expect(message(page)).toHaveText(/^Not that one/);
+    await expect(wrong.locator('.why')).toHaveText(/.{10}/);
+    await page.keyboard.press(must('abcdefgh'[answer]));
   },
 
   async loopover(page, { view: { scramble } }) {

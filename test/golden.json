@@ -32,6 +32,7 @@
   "word-wheel": ["859500d85b96", "d2f6f0c49ed6", "46c641aae587"],
   "word-maze": ["f4c66f318fdd", "cfa604689f54", "f0b949c5e121"],
   "grouping": ["78e1b301d8ff", "453a9d8e83eb", "e790d3338a78"],
+  "number-series": ["586403ba0232", "496cf5a9e8fb", "db22b0938b6c"],
   "magic-square": ["605ef27288a2", "bb83e2cc3836", "e93d4d9f0cf9"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

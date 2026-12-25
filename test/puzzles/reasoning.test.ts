@@ -1,8 +1,116 @@
-import { must, range, sum, upTo } from '../support/basics.ts';
+import assert from 'node:assert/strict';
+import { groupsIn, must, range, sum, upTo } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
 
+// ---- Number and letter series: the explanation is read as a text and carried out again ----
+
+const termsIn = (stage: string): string[] =>
+  [...stage.matchAll(/<span[^>]*>([^<]+)<\/span>/g)]
+    .map(([, term = '']) => term)
+    .filter((term) => term !== '?');
+/** "add 3" is 3, "subtract 3" is -3. */
+function amountIn(words: string): number {
+  const [verb, n] = groupsIn(words, /(add|subtract) (\d+)/);
+  return verb === 'add' ? Number(n) : -Number(n);
+}
+const isPrime = (n: number): boolean => n > 1 && upTo(n).filter((d) => n % d === 0).length === 2;
+
+/** Hands back the number that comes after this list. */
+type NextNumber = (list: readonly number[]) => number;
+const last = (list: readonly number[], back = 1): number => must(list.at(-back));
+/** Every way in which a rule can be put into words, and what it means. */
+const RULES: readonly (readonly [words: RegExp, read: (...groups: readonly string[]) => NextNumber])[] = [
+  [
+    /^Each step is the same: (.*)\.$/,
+    (step = '') =>
+      (list) =>
+        last(list) + amountIn(step),
+  ],
+  [/^Each number is (\d+) times the one before\.$/, (by) => (list) => last(list) * Number(by)],
+  [/^Each number is the one before divided by (\d+)\.$/, (by) => (list) => last(list) / Number(by)],
+  [
+    /^The gaps start at (\d+) and grow by (\d+) each time\.$/,
+    (first, by) => (list) => last(list) + Number(first) + (list.length - 1) * Number(by),
+  ],
+  [
+    /^(Square|Cube) the whole numbers from (\d+) upwards(?:, then (.*))?\.$/,
+    (power, from, extra) => (list) =>
+      (Number(from) + list.length) ** (power === 'Cube' ? 3 : 2) + (extra ? amountIn(extra) : 0),
+  ],
+  [/^Each number is the sum of the two before it\.$/, () => (list) => last(list) + last(list, 2)],
+  [
+    /^Multiply by (\d+), then (.*)\.$/,
+    (by, extra = '') =>
+      (list) =>
+        last(list) * Number(by) + amountIn(extra),
+  ],
+  [
+    /^Two steps take turns: (.*), then (.*)\.$/,
+    (one = '', two = '') =>
+      (list) => {
+        const step = list.length % 2 === 1 ? one : two;
+        return step === 'multiply by 2' ? last(list) * 2 : last(list) + amountIn(step);
+      },
+  ],
+  [
+    /^Two sequences are woven together: one goes (.*) and so on, the other (.*) and so on\.$/,
+    (one = '', other = '') =>
+      (list) => {
+        const [a = 0, b = 0] = (list.length % 2 === 0 ? one : other).split(', ').map(Number);
+        return a + (b - a) * Math.floor(list.length / 2);
+      },
+  ],
+  [
+    /^These are prime numbers in order/,
+    () => (list) => must(upTo(400).find((n) => n > last(list) && isPrime(n))),
+  ],
+];
+/** Carries out a rule given in words, starting from the first numbers, until there are `count` of them. */
+function follow(text: string, start: readonly number[], count: number): number[] {
+  const [words, read] = must(
+    RULES.find(([pattern]) => pattern.test(text)),
+    `a way to read “${text}”`,
+  );
+  const next = read(...groupsIn(text, words));
+  const list = start.slice(0, /sum of the two/.test(text) ? 2 : 1);
+  while (list.length < count) list.push(next(list));
+  return list;
+}
+
+/** The next number by each of the plainest rules that anyone would try, as far as they fit. */
+function plainlyNext(list: readonly number[]): number[] {
+  const gapsIn = (l: readonly number[]): number[] => l.slice(1).map((n, i) => n - must(l[i]));
+  const isSteady = (l: readonly number[]): boolean => l.every((n) => n === l[0]);
+  const everyOther = (from: number): number[] => list.filter((_, i) => i % 2 === from);
+  const [first, second] = [gapsIn(list), gapsIn(gapsIn(list))];
+  const [a, b] = [must(list[0]), must(list[1])];
+  const own = everyOther(list.length % 2);
+  return [
+    isSteady(first) ? [last(list) + last(first)] : [],
+    isSteady(second) ? [last(list) + last(first) + last(second)] : [],
+    list.every((n, i) => i === 0 || n * a === must(list[i - 1]) * b) ? [(last(list) * b) / a] : [],
+    list.every((n, i) => i < 2 || n === must(list[i - 1]) + must(list[i - 2]))
+      ? [last(list) + last(list, 2)]
+      : [],
+    [0, 1].every((from) => everyOther(from).length > 2 && isSteady(gapsIn(everyOther(from))))
+      ? [2 * last(own) - last(own, 2)]
+      : [],
+  ].flat();
+}
+
 checkFamily('reasoning', {
+  'number-series': on('choice', ({ view, answer, explain }) => {
+    const shown = termsIn(view.stage).map(Number);
+    const right = Number(must(view.options[answer]).html);
+    const [rule = ''] = explain;
+    assert.deepEqual(follow(rule, shown, shown.length + 1), [...shown, right], rule);
+    assert.ok(
+      plainlyNext(shown).every((next) => next === right),
+      'no other plain rule leads somewhere else',
+    );
+  }),
+
   'magic-square': on('numbers', ({ view, answer }) => {
     const n = view.width;
     const squares = range(n * n);

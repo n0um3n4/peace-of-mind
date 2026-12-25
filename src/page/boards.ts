@@ -13,6 +13,7 @@ const BOARDS: { readonly [Name in BoardName]: () => Promise<{ readonly default: 
   spelling: () => import('./views/spelling.ts'),
   ladder: () => import('./views/ladder.ts'),
   groups: () => import('./views/groups.ts'),
+  choice: () => import('./views/choice.ts'),
   loopover: () => import('./views/loopover.ts'),
   hanoi: () => import('./views/hanoi.ts'),
 };

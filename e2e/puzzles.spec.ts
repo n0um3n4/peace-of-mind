@@ -12,7 +12,7 @@ import { SCREENS, expect, isReady, message, openPuzzle, test, tool } from './fix
 import { playOn } from './players.ts';
 
 /** Boards on which hints point the way but leave the last step to the player. */
-const HINTS_ONLY_HELP = ['groups', 'search'];
+const HINTS_ONLY_HELP = ['choice', 'groups', 'search'];
 
 const wanted = process.env['LEVEL'];
 const levelsFor = (turn: number): readonly Level[] => {
