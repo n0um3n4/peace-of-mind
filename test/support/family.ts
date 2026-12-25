@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { LEVELS } from '../../src/core/level.ts';
+import { createRng } from '../../src/core/random.ts';
 import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
 import { linkTo } from '../../src/page/address.ts';
 import { type FAMILIES, readPuzzleId } from '../../src/puzzles/catalog.ts';
@@ -14,6 +15,7 @@ import { type Puzzle, makePuzzle } from '../../src/puzzles/make.ts';
 import { must, upTo } from './basics.ts';
 import { obeysTheLaws } from './laws.ts';
 import { withMachine } from './machines.ts';
+import { spoil } from './spoil.ts';
 
 const { SEED, SEEDS = '6', SEED_PREFIX = 'test' } = process.env;
 const seeds = SEED === undefined ? upTo(Number(SEEDS)).map((n) => `${SEED_PREFIX}${n}`) : [SEED];
@@ -67,6 +69,8 @@ export function checkFamily<Name extends Family['id']>(
               withMachine(puzzle, obeysTheLaws);
               if (n > 0) continue;
               assert.deepEqual(await makePuzzle(code), puzzle, 'the same code makes the same puzzle');
+              const spoiled = spoil(puzzle, createRng(seed));
+              assert.throws(() => check(spoiled), 'the checker notices when something is wrong');
             } catch (error) {
               throw new Error(`Look at ${linkTo(code)}`, { cause: error });
             }
