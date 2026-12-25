@@ -1,6 +1,7 @@
 // The logo and everything that is made from it, as SVG.
 import { readFileSync } from 'node:fs';
 import { EYES, type Eye, PIECE } from '../../src/drawing/logo.ts';
+import { drawName } from './name.ts';
 
 const css = readFileSync(new URL('../../src/page/styles/colors.css', import.meta.url), 'utf8');
 /** A color as the page has it. There is one list of colors for everything, and that is colors.css. */
@@ -27,5 +28,26 @@ const ICON = svg('0 0 32 32', TILE);
 /** Phones cut icons into circles and other shapes. So here the green goes all the way, and there is more of it. */
 export const FULL_ICON = svg('-3 -3 38 38', `<path fill="${TABLE}" d="M-3 -3h38v38h-38z"/>`, TILE);
 
+/** For the green of the table. */
+function drawLogo(): string {
+  const name = drawName(colorOf('on-table'));
+  return svg(
+    `0 0 ${194 + name.width} 216`,
+    move(0, 0, 7.2, drawPiece('closed', LAMP)),
+    move(194, 183, 1, name.svg),
+  );
+}
+/** For any other background. The yellow piece never leaves the table, so it brings a table of its own. */
+function drawLogoWithTile(mode: 'light' | 'dark'): string {
+  const name = drawName(colorOf('ink', mode));
+  return svg(`0 0 ${304 + name.width} 256`, move(0, 0, 8, TILE), move(304, 203, 1, name.svg));
+}
+const LOGO = drawLogo();
+
 /** Every drawing that is kept as a file, by its place in the project. test/brand.test.ts compares the two. */
-export const DRAWINGS: ReadonlyMap<string, string> = new Map([['public/icon.svg', ICON]]);
+export const DRAWINGS: ReadonlyMap<string, string> = new Map([
+  ['public/icon.svg', ICON],
+  ['public/logo.svg', LOGO],
+  ['docs/brand/logo-on-light.svg', drawLogoWithTile('light')],
+  ['docs/brand/logo-on-dark.svg', drawLogoWithTile('dark')],
+]);

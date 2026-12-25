@@ -1,4 +1,4 @@
-// Draws the icons and writes them to where they are used:
+// Draws the logo and the icons, and writes them to where they are used:
 //
 //   node tools/make-brand.ts
 //
