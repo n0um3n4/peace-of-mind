@@ -176,6 +176,10 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
     );
   },
   async spelling(page, { view, answer }) {
+    if (view.look === 'tiles') {
+      await page.locator('.letters-in').pressSequentially(answer.toLowerCase());
+      return;
+    }
     const left: (string | null)[] = [...view.letters];
     for (const letter of Array.from(answer)) {
       const tile = left.indexOf(letter);

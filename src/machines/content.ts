@@ -128,7 +128,7 @@ export interface MazeContent {
 }
 export interface SpellingContent {
   readonly view: {
-    readonly look: 'wheel';
+    readonly look: 'tiles' | 'wheel';
     readonly letters: readonly string[];
     readonly note: string;
   };

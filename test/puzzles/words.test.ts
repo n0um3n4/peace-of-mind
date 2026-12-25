@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { isWord, wordsOfLength } from '../../src/data/dictionary.ts';
 import { PHRASES } from '../../src/data/phrases.ts';
 import { LADDER_WORDS, THEMES, WHEEL_WORDS } from '../../src/data/themes.ts';
-import { isDifferent, must } from '../support/basics.ts';
+import { groupsIn, isDifferent, must } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { ALL_WAYS, squaresOf } from '../support/squares.ts';
 
@@ -13,17 +13,19 @@ const sortedLetters = (word: string): string => [...word.toLowerCase()].toSorted
 
 // ---- Pictures ----
 
-const spelling = on('spelling', ({ view: { letters, note }, answer }) => {
-  assert.equal(sortedLetters(letters.join('')), sortedLetters(answer));
-  assert.notEqual(letters.join(''), answer, 'the letters are mixed up');
-  const anagrams = wordsOfLength(answer.length).filter(
-    (word) => sortedLetters(word) === sortedLetters(answer),
-  );
-  assert.deepEqual(anagrams, [answer.toLowerCase()], 'the letters make only one word');
-  assert.ok(WHEEL_WORDS.includes(answer.toLowerCase()));
-  const start = /starts with ([A-Z]+)\.$/.exec(note)?.[1];
-  assert.ok(start === undefined || answer.startsWith(start));
-});
+const spelling = (words: 'any theme' | 'wheel') =>
+  on('spelling', ({ view: { letters, note }, answer }) => {
+    assert.equal(sortedLetters(letters.join('')), sortedLetters(answer));
+    assert.notEqual(letters.join(''), answer, 'the letters are mixed up');
+    const anagrams = wordsOfLength(answer.length).filter(
+      (word) => sortedLetters(word) === sortedLetters(answer),
+    );
+    assert.deepEqual(anagrams, [answer.toLowerCase()], 'the letters make only one word');
+    if (words === 'wheel') assert.ok(WHEEL_WORDS.includes(answer.toLowerCase()));
+    else assert.ok(wordsAbout(must(groupsIn(note, /^Theme: (.*)$/)[0])).includes(answer));
+    const start = /starts with ([A-Z]+)\.$/.exec(note)?.[1];
+    assert.ok(start === undefined || answer.startsWith(start));
+  });
 
 checkFamily('words', {
   'word-search': on('search', ({ view, answer }) => {
@@ -60,7 +62,8 @@ checkFamily('words', {
     assert.deepEqual(others, [], 'no other word of the theme can be traced');
   }),
 
-  'word-wheel': spelling,
+  'word-scramble': spelling('any theme'),
+  'word-wheel': spelling('wheel'),
 });
 
 // ---- The lists that the puzzles draw from ----

@@ -1,6 +1,12 @@
 .board > .row-of-tools {
   margin-top: 0.9rem;
 }
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
 .letter-tile {
   width: 3rem;
   height: 3rem;

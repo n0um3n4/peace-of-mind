@@ -1,4 +1,4 @@
-// One word to type, from the letters of a word wheel.
+// One word to type: from scrambled letters, or from a word wheel.
 import { at } from '../../core/address.ts';
 import { spellingMachine, usedTiles, wordOn, writeWord } from '../../machines/spelling.ts';
 import { defineBoard } from '../board.ts';
