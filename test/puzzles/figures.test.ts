@@ -83,4 +83,15 @@ checkFamily('figures', {
 
   'figure-matrix': matrix(3),
   'pattern-completion': matrix(2),
+
+  'figure-analogy': on('choice', (content) => {
+    const [a, b, c] = drawingsIn(content.view.stage).map(readFigure);
+    /** What happened between the first two happens to the third as well. */
+    const fourth = (property: Property): Value => {
+      const [from, to, start] = [must(a)[property], must(b)[property], must(c)[property]];
+      if (from === to) return start;
+      return isRound(property) ? eighths(Number(start) + Number(to) - Number(from)) : to;
+    };
+    onlyFigureFits(content, (figure) => isLike(figure, fourth));
+  }),
 });

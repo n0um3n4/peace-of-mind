@@ -116,6 +116,7 @@ export const FAMILIES = [
     title: 'Figures',
     puzzles: [
       { id: 'figure-series', title: 'Figure Series', blurb: 'What comes next?' },
+      { id: 'figure-analogy', title: 'Figure Analogy', blurb: 'This is to that as this is to…' },
       { id: 'figure-matrix', title: 'Figure Matrix', blurb: 'Complete the 3×3 grid.' },
       { id: 'pattern-completion', title: 'Pattern Completion', blurb: 'Complete the 2×2 pattern.' },
     ],

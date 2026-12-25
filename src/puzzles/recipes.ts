@@ -55,6 +55,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   'river-crossing': () => import('./reasoning/river-crossing.ts'),
 
   'figure-series': () => import('./figures/figure-series.ts'),
+  'figure-analogy': () => import('./figures/figure-analogy.ts'),
   'figure-matrix': () => import('./figures/figure-matrix.ts'),
   'pattern-completion': () => import('./figures/pattern-completion.ts'),
 

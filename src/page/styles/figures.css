@@ -94,6 +94,21 @@
   font-size: 1.8rem;
   font-weight: 700;
 }
+.pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2rem;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 110px) auto minmax(0, 110px);
+  align-items: center;
+  gap: 0.5rem;
+}
+.becomes {
+  font-size: 1.4rem;
+  color: var(--soft);
+}
 .options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
