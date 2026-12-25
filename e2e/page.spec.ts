@@ -1,7 +1,7 @@
 // The parts of the page that belong to no puzzle in particular, and a few finer points of play.
 import type { Page } from '@playwright/test';
 import { readAddress } from '../src/page/address.ts';
-import { PUZZLE_IDS } from '../src/puzzles/catalog.ts';
+import { FAMILIES, PUZZLE_IDS } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must } from '../test/support/basics.ts';
 import { expect, isReady, message, openPuzzle, test, tool } from './fixtures.ts';
@@ -95,6 +95,19 @@ test('numbers, notes, check and undo', async ({ page }) => {
   await page.reload();
   await isReady(page, code);
   await expect(square).toHaveAccessibleName(/notes 3 7$/);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+  for (const { title, puzzles } of FAMILIES) {
+    test(`everything fits: ${title}`, async ({ page }) => {
+      for (const { id } of puzzles) {
+        await openPuzzle(page, { id, level: 'hard', seed: 'small' });
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(wide, `${id} is no wider than the screen`).toBeLessThanOrEqual(360);
+      }
+    });
+  }
 });
 
 test('light and dark: chosen once, kept for the next visit', async ({ page }) => {
