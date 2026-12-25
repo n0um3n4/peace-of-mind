@@ -1,0 +1,98 @@
+/*
+ * All colors that differ between light and dark, written as light-dark(light, dark). The button in the corner of the
+ * page overrides what the system asks for.
+ *
+ * Every ink can be read on every surface. So whoever styles a board can choose the two independently, and
+ * test/colors.test.ts makes sure that it stays that way.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --paper: light-dark(#f6f4ee, #14171b);
+  --card: light-dark(#fffdf8, #1d2228);
+  --clear: light-dark(#fffdf8, #3a4450);
+  --clue: light-dark(#e6e3dc, #26303f);
+  --accent-soft: light-dark(#d6ebe6, #1f4a46);
+  --amber-soft: light-dark(#fce9c4, #54411d);
+  --bad-soft: light-dark(#fbdcd7, #5c2a26);
+
+  /* Inks */
+  --ink: light-dark(#1f2430, #e9e6de);
+  --soft: light-dark(#585f6c, #b0b6be);
+  --accent: light-dark(#0d6e67, #5bc7ba);
+  --amber: light-dark(#a34a08, #f3b75f);
+  --bad: light-dark(#b42318, #ffa097);
+
+  /* Solid areas, and the ink that goes on them. A shaded square is darker than a clear one in both modes, because the
+     rules of the puzzles say so. */
+  --block: light-dark(#2d333f, #06080a);
+  --block-hinted: light-dark(#563b2c, #5c4930);
+  --wood: light-dark(#8a5a35, #6d4a30);
+  --on-block: light-dark(#f6f4ee, #e9e6de);
+  --on-accent: light-dark(#ffffff, #0d1b1a);
+  --on-tone: light-dark(#ffffff, #12161a);
+
+  /* Lines, and things without text */
+  --line: light-dark(#d9d3c5, #3a424c);
+  --strong: light-dark(#2d333f, #cbc8bf);
+  --raster: light-dark(#d9d3c5, #1f252c);
+  --lit: light-dark(#fdeab5, #6b5924);
+  --water: light-dark(#a9d3ea, #2b5b78);
+  --river: light-dark(#cfe6f2, #20404f);
+  --silhouette: light-dark(#cfc9ba, #48515d);
+}
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+.tone-0 {
+  --tone: light-dark(#0f766e, #5cc8bb);
+}
+.tone-1 {
+  --tone: light-dark(#b45309, #f2a65a);
+}
+.tone-2 {
+  --tone: light-dark(#2461a4, #86b6ee);
+}
+.tone-3 {
+  --tone: light-dark(#77409a, #cda0ea);
+}
+.tone-4 {
+  --tone: light-dark(#b3261e, #f59a92);
+}
+.tone-5 {
+  --tone: light-dark(#5b6b12, #bfcf6a);
+}
+.tone-6 {
+  --tone: light-dark(#ad2f6b, #f29cc4);
+}
+.tone-7 {
+  --tone: light-dark(#73492a, #d3a988);
+}
+.tone-8 {
+  --tone: light-dark(#3f4c5e, #b4c0d0);
+}
+.tone-9 {
+  --tone: light-dark(#0c6c86, #7fd0e6);
+}
+.tint-0 {
+  --tint: light-dark(#e1efec, #21383a);
+}
+.tint-1 {
+  --tint: light-dark(#fbeddb, #3f3322);
+}
+.tint-2 {
+  --tint: light-dark(#e4eaf6, #26304a);
+}
+.tint-3 {
+  --tint: light-dark(#f1e5f4, #3a2b42);
+}
+.tint-4 {
+  --tint: light-dark(#f8e5e2, #432b2c);
+}
+.tint-5 {
+  --tint: light-dark(#edf0d7, #34391f);
+}
