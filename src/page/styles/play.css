@@ -105,6 +105,9 @@ aside p {
   margin-top: 0.7rem;
   max-width: 40rem;
 }
+.note {
+  margin: 0.3rem 0 0.8rem;
+}
 .board {
   min-width: 0;
 }

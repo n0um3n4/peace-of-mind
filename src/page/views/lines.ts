@@ -1,4 +1,4 @@
-// Lines between points: loops, bridges and paths.
+// Lines between points: loops, bridges, paths and dominoes.
 //
 // The generator only says which points there are and which pairs of them can be joined. Everything a player does
 // changes one of those links: nothing, a line (or two), or a cross for "certainly not here".
@@ -30,6 +30,8 @@ const HOW = {
   shadable:
     'Drag through the squares to draw the loop. Press the middle of a square to shade it, again to mark it as not shaded.',
   bridge: 'Drag from one island to the next, or press between them: one bridge, two bridges, none.',
+  domino:
+    'Press the edge between two numbers to join them into a domino. Press again for a wall between them.',
 };
 
 interface Drag {
@@ -89,6 +91,7 @@ export default defineBoard(linesMachine, (root, content, desk) => {
     drag = { from, dot, isSecondButton: event.button === 2, value: null, program: [] };
   });
   svg.addEventListener('pointermove', (event) => {
+    if (look === 'domino') return;
     const here = pointIn(svg, event);
     // Follow the pointer one link at a time, so that a quick drag does not skip squares.
     while (drag?.dot !== undefined) {
@@ -172,6 +175,7 @@ export default defineBoard(linesMachine, (root, content, desk) => {
     svg,
     spoken,
     el('p', { class: 'how' }, HOW[how], ' With the keyboard: arrows move, Shift + arrow draws.'),
+    ...(view.note === undefined ? [] : [el('p', { class: 'note' }, view.note)]),
   );
 
   return {

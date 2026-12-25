@@ -1,4 +1,4 @@
-// Lines between points: loops, paths and bridges. Some puzzles have squares to shade as well.
+// Lines between points: loops, bridges, paths and dominoes. Some puzzles have squares to shade as well.
 import { type Dot, type Link, type Table, at, createAddresses } from '../core/address.ts';
 import { oneOf } from '../core/parse.ts';
 import type { LineCount, LinesContent } from './content.ts';

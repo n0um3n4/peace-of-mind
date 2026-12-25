@@ -80,7 +80,7 @@ export interface AreasContent {
 export type LineCount = 0 | 1 | 2;
 export type DotLook =
   | { readonly look: 'dot' | 'white' | 'black' | 'none' }
-  | { readonly look: 'end' | 'island' | 'clue'; readonly text: string };
+  | { readonly look: 'end' | 'island' | 'number' | 'clue'; readonly text: string };
 export type LineStep =
   | { readonly bank: 'link'; readonly at: Link; readonly value: LineCount; readonly text: string }
   | { readonly bank: 'shade'; readonly at: Dot; readonly value: 0 | 1; readonly text: string };
@@ -89,7 +89,7 @@ export interface LinesContent {
   readonly view: {
     readonly width: number;
     readonly height: number;
-    readonly look: 'line' | 'bridge';
+    readonly look: 'line' | 'bridge' | 'domino';
     /** How many lines fit between two dots. */
     readonly most: 1 | 2;
     /** The dots are the centers of squares. */
@@ -100,6 +100,7 @@ export interface LinesContent {
     readonly nodes: Table<Dot, { readonly x: number; readonly y: number } & DotLook>;
     /** Numbers between the dots. */
     readonly texts?: readonly { readonly x: number; readonly y: number; readonly text: string }[];
+    readonly note?: string;
   };
   readonly answer: { readonly links: Table<Link, LineCount>; readonly shaded?: Table<Dot, 0 | 1> };
   readonly steps: readonly LineStep[];

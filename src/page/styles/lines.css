@@ -82,6 +82,16 @@
   stroke-width: 0.035;
   stroke-linecap: round;
 }
+.lines .domino {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 0.05;
+}
+.lines .wall {
+  stroke: var(--strong);
+  stroke-width: 0.07;
+  stroke-linecap: round;
+}
 .lines .hinted {
   stroke: var(--amber);
 }

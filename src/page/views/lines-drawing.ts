@@ -25,7 +25,8 @@ export function createLinesDrawing(
   { links, dots, linksAt, otherEnd }: Net,
 ): LinesDrawing {
   const { nodes, look } = view;
-  const inSquares = view.squares === true;
+  const isDomino = look === 'domino';
+  const inSquares = view.squares === true || isDomino;
   const edge = inSquares || look === 'bridge' ? 0.56 : 0.34;
   const [xs, ys] = [nodes.map(({ x }) => x), nodes.map(({ y }) => y)];
   const [left, top] = [Math.min(...xs) - edge, Math.min(...ys) - edge];
@@ -62,6 +63,8 @@ export function createLinesDrawing(
           text(node, node.text, done.trim()),
         ];
       }
+      case 'number':
+        return text(node, node.text);
       case 'clue':
         return [
           svgEl('rect', { class: 'clue-box', x: x - 0.46, y: y - 0.46, width: 0.92, height: 0.92 }),
@@ -79,10 +82,24 @@ export function createLinesDrawing(
     const [a, b] = endsOf(link);
     const [x, y] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
     const isUpright = a.x === b.x;
+    if (value === CROSSED && isDomino) {
+      const [dx, dy] = isUpright ? [0.4, 0] : [0, 0.4];
+      return svgEl('path', { class: `wall ${extra}`, d: `M${x - dx} ${y - dy}L${x + dx} ${y + dy}` });
+    }
     if (value === CROSSED) {
       return svgEl('path', {
         class: `cross ${extra}`,
         d: `M${x - 0.09} ${y - 0.09}l.18 .18m0 -.18l-.18 .18`,
+      });
+    }
+    if (isDomino) {
+      return svgEl('rect', {
+        class: `domino ${extra}`,
+        x: Math.min(a.x, b.x) - 0.42,
+        y: Math.min(a.y, b.y) - 0.42,
+        width: Math.abs(a.x - b.x) + 0.84,
+        height: Math.abs(a.y - b.y) + 0.84,
+        rx: 0.16,
       });
     }
     return (value === 2 ? [-0.09, 0.09] : [0]).map((shift) => {
