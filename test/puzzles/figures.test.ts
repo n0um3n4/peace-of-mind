@@ -73,6 +73,27 @@ const matrix = (size: 2 | 3) =>
     onlyFigureFits(content, (figure) => isLike(figure, missing));
   });
 
+// ---- What do figures have in common? ----
+
+const isRounded = ({ shape }: Reading): boolean => ['circle', 'half circle', 'teardrop'].includes(shape);
+const sidesOf = ({ shape }: Reading): number => SIDE_COUNT.get(shape) ?? 0;
+/** Everything that somebody might notice about a figure. */
+const LOOKS: readonly ((figure: Reading) => unknown)[] = [
+  ({ shape }) => shape,
+  ({ fill }) => fill,
+  ({ inner }) => inner,
+  ({ dots }) => dots,
+  ({ spot }) => spot,
+  ({ shape, inner }) => shape === inner,
+  isRounded,
+  (figure) => sidesOf(figure) % 2,
+  ({ dots }) => dots % 2,
+  (figure) => sidesOf(figure) - figure.dots,
+  // For a flag or an L: is it the figure or its mirror image? For an arrow: where is the dot, seen from the arrow?
+  ({ shape, flip }) => ['flag', 'L-shape'].includes(shape) && flip,
+  ({ shape, turn, spot }) => (shape === 'arrow' && spot !== null ? eighths(spot - turn) : null),
+];
+
 checkFamily('figures', {
   'figure-series': on('choice', (content) => {
     const [a, b, c, d] = drawingsIn(content.view.stage).map(readFigure);
@@ -93,5 +114,21 @@ checkFamily('figures', {
       return isRound(property) ? eighths(Number(start) + Number(to) - Number(from)) : to;
     };
     onlyFigureFits(content, (figure) => isLike(figure, fourth));
+  }),
+
+  'odd-one-out': on('choice', (content) => {
+    const figures = drawnOptions(content).map(readFigure);
+    const exceptions = LOOKS.flatMap((look) => {
+      const values = figures.map(look);
+      const alone = range(values.length).filter(
+        (i) => values.filter((other) => other === values[i]).length === 1,
+      );
+      return alone.length === 1 && new Set(values).size === 2 ? alone : [];
+    });
+    assert.deepEqual(
+      [...new Set(exceptions)],
+      [content.answer],
+      'four figures agree on something, and only the answer ever breaks such a rule',
+    );
   }),
 });

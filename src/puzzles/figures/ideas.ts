@@ -174,6 +174,32 @@ export const IDEAS: Readonly<Record<Level, readonly MakeIdea[]>> = {
   ],
 };
 
+/** Everything a careful solver might notice about a figure. Used to rule out unintended answers. */
+type Look = (figure: Figure) => Figure[keyof Figure];
+const LOOKS: readonly Look[] = [
+  ({ shape }) => shape,
+  ({ fill }) => fill,
+  ({ inner }) => inner,
+  ({ dots }) => dots,
+  ({ spot }) => spot,
+  ({ turn }) => turn,
+  ({ flip }) => flip,
+  ({ shape, inner }) => shape === inner,
+  isCurved,
+  ({ shape }) => sideCount(shape) % 2,
+  ({ dots }) => dots % 2,
+  ({ shape, dots }) => sideCount(shape) - dots,
+  dotAhead,
+];
+/** No figure stands out by itself in any way, except this one. */
+export const onlyStandsOut = (figures: readonly Figure[], odd: Figure): boolean =>
+  LOOKS.every((look) => {
+    const alone = figures.filter(
+      (figure) => figures.filter((other) => look(other) === look(figure)).length === 1,
+    );
+    return alone.length !== 1 || alone[0] === odd;
+  });
+
 /** Draws different figures from the pool until enough of them pass the test. Null if that takes too long. */
 export function collect(
   rng: Rng,

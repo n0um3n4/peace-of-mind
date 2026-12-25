@@ -119,6 +119,7 @@ export const FAMILIES = [
       { id: 'figure-analogy', title: 'Figure Analogy', blurb: 'This is to that as this is to…' },
       { id: 'figure-matrix', title: 'Figure Matrix', blurb: 'Complete the 3×3 grid.' },
       { id: 'pattern-completion', title: 'Pattern Completion', blurb: 'Complete the 2×2 pattern.' },
+      { id: 'odd-one-out', title: 'Odd One Out', blurb: 'Four belong together. One does not.' },
     ],
   },
   {
