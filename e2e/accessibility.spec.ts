@@ -36,7 +36,7 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'Names and colors are
 
 test('everybody can use the shelf', async ({ page }) => {
   await page.goto('');
-  await expect(page.locator('.family').first()).toBeVisible();
+  await expect(page.locator('.today')).toBeVisible();
   expect(await problemsOn(page)).toEqual([]);
 });
 

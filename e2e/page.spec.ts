@@ -1,7 +1,32 @@
 // The parts of the page that belong to no puzzle in particular, and a few finer points of play.
+import type { Page } from '@playwright/test';
+import { readAddress } from '../src/page/address.ts';
+import { PUZZLE_IDS } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must } from '../test/support/basics.ts';
 import { expect, isReady, message, openPuzzle, test, tool } from './fixtures.ts';
+
+const cards = (page: Page) => page.locator('.card:visible');
+
+test.describe('the shelf', () => {
+  test('shows every kind of puzzle, and three for today', async ({ page }) => {
+    await page.goto('');
+    await expect(page.locator('.today .card')).toHaveCount(3);
+    await expect(cards(page)).toHaveCount(PUZZLE_IDS.length + 3);
+    // Each of today's three has a level of its own and the date in its link.
+    const links = await page
+      .locator('.today .card')
+      .evaluateAll((list) => list.map((card) => card.getAttribute('href')));
+    const today = links.map((link) => readAddress(must(link)));
+    expect(today.map((address) => 'level' in address && address.level)).toEqual(['easy', 'medium', 'hard']);
+    for (const address of today) expect('seed' in address && address.seed).toMatch(/^\d{4}-\d\d-\d\d$/);
+  });
+
+  test('is where broken links lead', async ({ page }) => {
+    await page.goto('#/no-such-puzzle?level=easy');
+    await expect(page.locator('.today')).toBeVisible();
+  });
+});
 
 test.describe('addresses', () => {
   test('every puzzle gets a full address, and “New puzzle” gives another one', async ({ page }) => {
