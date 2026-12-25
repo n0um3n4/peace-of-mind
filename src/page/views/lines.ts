@@ -21,8 +21,11 @@ import { arrowIn, el, isShortcut } from '../dom.ts';
 import { createLinesDrawing } from './lines-drawing.ts';
 import { pointIn } from './pointer.ts';
 
-const HOW =
-  'Drag from point to point to draw a line, or press where a line could go. Press again for a cross (no line here).';
+const HOW = {
+  line: 'Drag from point to point to draw a line, or press where a line could go. Press again for a cross (no line here).',
+  squares:
+    'Drag through the squares to draw a line. Drag back along it to erase. Press an edge between two squares for a cross.',
+};
 
 interface Drag {
   readonly from: Point;
@@ -147,10 +150,11 @@ export default defineBoard(linesMachine, (root, content, desk) => {
     spoken.textContent = describe();
   });
 
+  const how = view.squares ? 'squares' : 'line';
   root.append(
     svg,
     spoken,
-    el('p', { class: 'how' }, HOW, ' With the keyboard: arrows move, Shift + arrow draws.'),
+    el('p', { class: 'how' }, HOW[how], ' With the keyboard: arrows move, Shift + arrow draws.'),
   );
 
   return {

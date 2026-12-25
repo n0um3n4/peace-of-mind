@@ -1,5 +1,5 @@
 // How a board of lines looks. One unit is the distance between two neighboring dots.
-import { type Dot, type Link, at } from '../../core/address.ts';
+import { type Dot, type Link, at, range } from '../../core/address.ts';
 import { hypot } from '../../core/steady.ts';
 import { CROSSED, type LineBanks, type Net } from '../../machines/lines.ts';
 import type { Sheet } from '../../machines/sheet.ts';
@@ -15,9 +15,13 @@ export interface LinesDrawing {
   readonly draw: (sheet: Sheet<LineBanks>, marks: LineMarks, cursor: Dot) => void;
 }
 
+/** These are part of the floor. Everything else is drawn on top of the lines. */
+const UNDERNEATH: readonly string[] = ['white', 'black'];
+
 export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net): LinesDrawing {
   const { nodes, look } = view;
-  const edge = 0.34;
+  const inSquares = view.squares === true;
+  const edge = inSquares ? 0.56 : 0.34;
   const [xs, ys] = [nodes.map(({ x }) => x), nodes.map(({ y }) => y)];
   const [left, top] = [Math.min(...xs) - edge, Math.min(...ys) - edge];
   const [width, height] = [Math.max(...xs) + edge - left, Math.max(...ys) + edge - top];
@@ -29,10 +33,19 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
     return [at(nodes, a), at(nodes, b)] as const;
   };
 
-  const drawDot = (dot: Dot): Child => {
-    const { x, y } = at(nodes, dot);
-    return svgEl('circle', { class: 'dot', cx: x, cy: y, r: 0.055 });
-  };
+  function drawDot(dot: Dot): Child {
+    const node = at(nodes, dot);
+    const { x, y } = node;
+    switch (node.look) {
+      case 'dot':
+        return svgEl('circle', { class: 'dot', cx: x, cy: y, r: 0.055 });
+      case 'white':
+      case 'black':
+        return svgEl('circle', { class: `pearl ${node.look}`, cx: x, cy: y, r: 0.33 });
+      case 'none':
+        return null;
+    }
+  }
 
   /** `extra` holds the classes for a color or a mark. */
   function drawLink(sheet: Sheet<LineBanks>, link: Link, extra: string): Child {
@@ -50,7 +63,22 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
   }
 
   const layer = (name: string): SVGGElement => svgEl('g', { class: name });
-  const [lines, over, focus] = [layer('lines'), layer('over'), layer('focus')];
+  const [under, lines] = [layer('under'), layer('lines')];
+  const [over, focus] = [layer('over'), layer('focus')];
+  const floor = (): Child => {
+    const [columns, rows] = [Math.round(width - 2 * edge) + 1, Math.round(height - 2 * edge) + 1];
+    const raster = [
+      ...range(columns + 1).map((i) => `M${i - 0.5} -.5V${rows - 0.5}`),
+      ...range(rows + 1).map((i) => `M-.5 ${i - 0.5}H${columns - 0.5}`),
+    ];
+    const box = { x: -0.5, y: -0.5, width: columns, height: rows };
+    return [
+      svgEl('rect', { class: 'floor', ...box }),
+      svgEl('path', { class: 'raster', d: raster.join('') }),
+      under,
+      svgEl('rect', { class: 'rim', ...box }),
+    ];
+  };
   const svg = svgEl(
     'svg',
     {
@@ -61,6 +89,7 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
       role: 'application',
       'aria-label': 'Puzzle board. Arrow keys move. Hold Shift with an arrow key to draw a line.',
     },
+    inSquares ? floor() : under,
     lines,
     over,
     focus,
@@ -71,6 +100,12 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
   return {
     svg,
     draw(sheet, { wrongLinks, hinted }, cursor) {
+      const isUnder = (dot: Dot): boolean => UNDERNEATH.includes(at(nodes, dot).look);
+      fill(
+        under,
+        dots.filter(isUnder).map((dot) => drawDot(dot)),
+      );
+
       fill(
         lines,
         links.map((link) => {
@@ -92,12 +127,17 @@ export function createLinesDrawing({ view }: LinesContent, { links, dots }: Net)
       });
       fill(
         over,
-        dots.map((dot) => drawDot(dot)),
+        dots.filter((dot) => !isUnder(dot)).map((dot) => drawDot(dot)),
         clues,
       );
 
       const { x, y } = at(nodes, cursor);
-      fill(focus, svgEl('circle', { cx: x, cy: y, r: 0.17 }));
+      fill(
+        focus,
+        inSquares
+          ? svgEl('rect', { x: x - 0.45, y: y - 0.45, width: 0.9, height: 0.9, rx: 0.1 })
+          : svgEl('circle', { cx: x, cy: y, r: 0.17 }),
+      );
     },
   };
 }

@@ -3,7 +3,7 @@
 // Every player gets a page with the puzzle open, and the puzzle itself. It then enters the solution the way a person
 // would. The type at the bottom asks for a player for every board there is.
 import type { Page } from '@playwright/test';
-import type { BoardName, Contents, Setup } from '../src/machines/content.ts';
+import type { BoardName, Contents, LinesContent, Setup } from '../src/machines/content.ts';
 import { hanoiMachine } from '../src/machines/hanoi.ts';
 import { must, range } from '../test/support/basics.ts';
 
@@ -47,6 +47,27 @@ async function type(page: Page, keys: readonly string[]): Promise<void> {
 
 // ---- Lines ----
 
+/** The drawn links in order, as one or more walks from dot to dot. */
+function walksOf({ view: { links }, answer }: LinesContent): number[][] {
+  const open = new Set(range(links.length).filter((link) => must(answer.links[link]) > 0));
+  const endsOf = (link: number): readonly number[] => must(links[link]);
+  const linkAt = (dot: number): number | undefined => [...open].find((link) => endsOf(link).includes(dot));
+  const walks: number[][] = [];
+  while (open.size > 0) {
+    const [any = 0] = open;
+    const walk = [must(endsOf(any)[0])];
+    for (;;) {
+      const here = must(walk.at(-1));
+      const link = linkAt(here);
+      if (link === undefined) break;
+      open.delete(link);
+      walk.push(must(endsOf(link).find((dot) => dot !== here)));
+    }
+    walks.push(walk);
+  }
+  return walks;
+}
+
 const lines: Player<'lines'> = async (page, content) => {
   const { view, answer } = content;
   const spots = await onPage(
@@ -54,15 +75,23 @@ const lines: Player<'lines'> = async (page, content) => {
     'svg.lines',
     view.nodes.map(({ x, y }) => [x, y] as const),
   );
-  // Press the places where a line belongs, one by one.
-  const middles = view.links.map(([a, b]): Spot => {
-    const [from, to] = [must(spots[a]), must(spots[b])];
-    return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
-  });
-  await press(
-    page,
-    middles.filter((_, link) => must(answer.links[link]) > 0),
-  );
+  if (view.squares) {
+    for (const walk of walksOf(content))
+      await drag(
+        page,
+        walk.map((dot) => spots[dot]),
+      );
+  } else {
+    // Press the places where a line belongs, one by one.
+    const middles = view.links.map(([a, b]): Spot => {
+      const [from, to] = [must(spots[a]), must(spots[b])];
+      return [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+    });
+    await press(
+      page,
+      middles.filter((_, link) => must(answer.links[link]) > 0),
+    );
+  }
 };
 
 // ---- One player for every board ----

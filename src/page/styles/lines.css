@@ -18,8 +18,29 @@
   fill: var(--soft);
   font-weight: 400;
 }
+.lines .floor {
+  fill: var(--clear);
+}
+.lines .raster {
+  stroke: var(--raster);
+  stroke-width: 0.025;
+  fill: none;
+}
+.lines .rim {
+  stroke: var(--strong);
+  stroke-width: 0.05;
+  fill: none;
+}
 .lines .dot {
   fill: var(--strong);
+}
+.lines .pearl {
+  stroke: var(--strong);
+  stroke-width: 0.05;
+  fill: #ffffff;
+}
+.lines .pearl.black {
+  fill: #15181d;
 }
 .lines .link {
   stroke: var(--tone, var(--accent));
