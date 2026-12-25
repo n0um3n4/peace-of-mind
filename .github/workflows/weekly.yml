@@ -1,0 +1,84 @@
+# Looks for trouble that no change has caused.
+#
+# The normal tests always make the same few puzzles, so that they never fail by chance. This run makes thousands of new
+# ones. That is no formality: the first runs of this kind found two generators that, now and then, made a puzzle with a
+# second solution.
+name: Weekly
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Known problems in the packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # A problem can become known at any time, even in a version that has been in use for months. That is why this is
+      # not part of the checks for a change: it would stop changes that have nothing to do with it.
+      - run: npm audit --audit-level=moderate
+
+  new-puzzles:
+    name: Thousands of new puzzles, Node ${{ matrix.node }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Newer versions have newer engines. Old links have to give the same puzzles in them, too.
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      # A failure names the link of the puzzle, so it can be looked at and repeated.
+      - run: npm test
+        env:
+          SEEDS: 40
+          SEED_PREFIX: week${{ github.run_id }}n${{ matrix.node }}x
+
+  all-levels:
+    name: Play every level in ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:e2e -- --project=${{ matrix.browser }} puzzles
+        env:
+          LEVEL: all
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failures-in-${{ matrix.browser }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
