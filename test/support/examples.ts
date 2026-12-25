@@ -18,7 +18,7 @@ export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
   spelling: 'word-wheel',
   ladder: 'word-ladder',
   groups: 'grouping',
-  table: 'knights-and-knaves',
+  table: 'zebra',
   choice: 'number-series',
   loopover: 'loopover',
   hanoi: 'tower-of-hanoi',

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { groupsIn, must, range, sum, upTo } from '../support/basics.ts';
+import { groupsIn, isDifferent, must, permutations, range, sum, upTo } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { type Values, isOnlySolution, solutionsOf } from '../support/search.ts';
 
@@ -7,14 +7,19 @@ const mentions = (text: string, word: string): boolean => new RegExp(`\\b${word}
 
 // ---- Zebra ----
 
+interface Item {
+  readonly word: string;
+  readonly row: number;
+  readonly choice: number;
+}
 /** What a clue says about the houses of the two things it mentions, in the order in which they are mentioned. */
-export const RELATIONS: readonly (readonly [words: RegExp, isTrue: (a: number, b: number) => boolean])[] = [
+const RELATIONS: readonly (readonly [words: RegExp, isTrue: (a: number, b: number) => boolean])[] = [
   [/lives next door to/, (a, b) => Math.abs(a - b) === 1],
   [/lives immediately to the left of/, (a, b) => b - a === 1],
   [/lives somewhere to the left of/, (a, b) => a < b],
   [/./, (a, b) => a === b],
 ];
-export const PLACES = ['first', 'second', 'third', 'fourth', 'fifth'];
+const PLACES = ['first', 'second', 'third', 'fourth', 'fifth'];
 
 // ---- Knights and knaves ----
 
@@ -129,6 +134,47 @@ function plainlyNext(list: readonly number[]): number[] {
 }
 
 checkFamily('reasoning', {
+  zebra: on('table', ({ view, answer }) => {
+    // Read the clues as a person would: which two things does it mention, and what does it say about them?
+    const houses = view.columns.length;
+    const items = view.rows.flatMap(({ choices }, row) =>
+      choices.map((word, choice): Item => ({ word, row, choice })),
+    );
+    const clues = view.clues.map(({ text }) => {
+      const where = (item: Item): number => text.search(new RegExp(`\\b${item.word}\\b`));
+      const named = items.filter((item) => where(item) >= 0).toSorted((a, b) => where(a) - where(b));
+      const place = PLACES.findIndex((word) => text.includes(`lives in the ${word} house`));
+      const [a, b] = named;
+      assert.equal(named.length, place >= 0 ? 1 : 2, `“${text}” mentions the right number of things`);
+      const [, relation] = must(RELATIONS.find(([words]) => words.test(text)));
+      const holds = (house: (item: Item) => number): boolean =>
+        place >= 0 ? house(must(a)) === place : relation(house(must(a)), house(must(b)));
+      return { text, named, holds };
+    });
+    assert.ok(isDifferent(clues.map(({ text }) => text)));
+
+    /** For every row: which choice lives in which house. Null if that is not decided yet. */
+    type Rows = readonly (readonly number[] | null)[];
+    const orders = permutations(range(houses));
+    const solutions: number[][] = [];
+    const fits = (rows: Rows): boolean =>
+      clues.every(
+        ({ named, holds }) =>
+          named.some((item) => !rows[item.row]) || holds((item) => must(rows[item.row]).indexOf(item.choice)),
+      );
+    // Fill in one row after the other, always the one with the fewest orders that agree with the clues so far.
+    const fill = (rows: Rows): void => {
+      const [best] = rows
+        .flatMap((order, row) => (order ? [] : [row]))
+        .map((row) => ({ row, fitting: orders.filter((order) => fits(rows.with(row, order))) }))
+        .toSorted((a, b) => a.fitting.length - b.fitting.length);
+      if (!best) solutions.push(rows.flatMap((order) => must(order)));
+      else for (const order of best.fitting) fill(rows.with(best.row, order));
+    };
+    fill(view.rows.map(() => null));
+    isOnlySolution(solutions, answer);
+  }),
+
   'knights-and-knaves': on('table', ({ view, answer }) => {
     const names = view.rows.map(({ label }) => label);
     const worlds = range(2 ** names.length).map((n) => names.map((_, i) => ((n >> i) & 1) === 1));

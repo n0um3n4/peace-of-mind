@@ -32,7 +32,7 @@ export function chipLook(
   if (chosen !== null || (at(sheet.out, slot) & bitFor(choice)) !== 0) return 'out';
   const width = view.columns.length;
   const first = slot - (slot % width);
-  // Where every value is used once per row, choosing it rules it out everywhere else.
+  // In a zebra puzzle every value is used once per row, so choosing it rules it out everywhere else.
   const isTaken = range(width).some((column) => sheet.choice[first + column] === choice);
   return view.once && isTaken ? 'out' : 'possible';
 }

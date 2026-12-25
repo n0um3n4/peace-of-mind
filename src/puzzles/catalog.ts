@@ -96,6 +96,7 @@ export const FAMILIES = [
     id: 'reasoning',
     title: 'Reasoning',
     puzzles: [
+      { id: 'zebra', title: 'Zebra Puzzle', blurb: 'Work out who lives where from a list of clues.' },
       {
         id: 'knights-and-knaves',
         title: 'Knights and Knaves',

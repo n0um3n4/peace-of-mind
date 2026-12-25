@@ -2,7 +2,7 @@
 //
 //   npm test                    a few puzzles of every kind and level
 //   SEEDS=40 npm test           a thorough run
-//   SEED=k3v9xq2 node --test --test-name-pattern=hanoi "test/puzzles/*.test.ts"
+//   SEED=k3v9xq2 node --test --test-name-pattern=zebra "test/puzzles/*.test.ts"
 //                               the puzzle from a link, on all three levels
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
