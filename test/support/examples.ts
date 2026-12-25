@@ -8,6 +8,7 @@ import { must } from './basics.ts';
 
 /** One kind of puzzle for every board. A board that is missing here does not compile. */
 export const EXAMPLES: Readonly<Record<BoardName, PuzzleId>> = {
+  numbers: 'sudoku',
   hanoi: 'tower-of-hanoi',
 };
 

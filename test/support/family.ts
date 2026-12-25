@@ -25,11 +25,13 @@ const SLOWEST = 8000;
 /** Looks at a puzzle without trusting it, and throws if something is wrong with it. */
 type Check = (setup: Setup) => void;
 
+const usesBoard = <Board extends BoardName>(setup: Setup, board: Board): setup is Setup & Setup<Board> =>
+  setup.board === board;
 /** A check for puzzles on one kind of board. */
 export const on =
   <Board extends BoardName>(board: Board, check: (content: Contents[Board]) => void): Check =>
   (setup) => {
-    assert.equal(setup.board, board);
+    assert.ok(usesBoard(setup, board), `is played on the ${board} board`);
     check(setup.content);
   };
 
@@ -37,11 +39,12 @@ export const on =
 const BROKEN_TEXT = /undefined|NaN|\[object|null|Infinity|function|=>|\$\{/;
 
 function isPresentable(puzzle: Puzzle): void {
-  const { rules, made } = puzzle;
+  const { rules, made, content } = puzzle;
   assert.deepEqual(structuredClone(puzzle), puzzle, 'can be sent from the worker to the page');
   assert.ok(rules.length > 0 && rules.every((rule) => rule.length > 10), 'has rules');
   assert.ok(made.length > 60, 'says how it was made');
   const texts = [...rules, made];
+  if ('steps' in content) texts.push(...content.steps.map(({ text }) => text));
   for (const text of texts) assert.doesNotMatch(text, BROKEN_TEXT);
 }
 

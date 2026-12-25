@@ -19,6 +19,11 @@ interface Family {
 // `as const` keeps every id as its own literal type, and `satisfies` checks the shape without losing that.
 export const FAMILIES = [
   {
+    id: 'numbers',
+    title: 'Numbers',
+    puzzles: [{ id: 'sudoku', title: 'Sudoku', blurb: 'Every digit once in each row, column and box.' }],
+  },
+  {
     id: 'tiles',
     title: 'Moving pieces',
     puzzles: [

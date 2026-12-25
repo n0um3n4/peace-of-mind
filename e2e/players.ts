@@ -5,11 +5,26 @@
 import type { Page } from '@playwright/test';
 import type { BoardName, Contents, Setup } from '../src/machines/content.ts';
 import { hanoiMachine } from '../src/machines/hanoi.ts';
-import { must } from '../test/support/basics.ts';
+import { must, range } from '../test/support/basics.ts';
+
+type Spot = readonly [x: number, y: number];
 type Player<Board extends BoardName> = (page: Page, content: Contents[Board]) => Promise<void>;
 
 // ---- Mouse and keyboard ----
 
+/** The middle of every element that matches. */
+const middlesOf = (page: Page, selector: string): Promise<Spot[]> =>
+  page.locator(selector).evaluateAll((elements) =>
+    elements.map((element): Spot => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x + width / 2, y + height / 2];
+    }),
+  );
+const squaresOf = (page: Page): Promise<Spot[]> => middlesOf(page, '.cells [data-cell]');
+
+async function press(page: Page, spots: readonly (Spot | undefined)[]): Promise<void> {
+  for (const spot of spots) await page.mouse.click(...must(spot));
+}
 async function type(page: Page, keys: readonly string[]): Promise<void> {
   for (const key of keys) await page.keyboard.press(key);
 }
@@ -17,6 +32,22 @@ async function type(page: Page, keys: readonly string[]): Promise<void> {
 // ---- One player for every board ----
 
 const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
+  /** Walks over the whole grid with the arrow keys and types every missing number. */
+  async numbers(page, { view, answer }) {
+    const { width, height, given } = view;
+    await press(page, (await squaresOf(page)).slice(0, 1));
+    for (const y of range(height)) {
+      const isBack = y % 2 === 1;
+      for (const n of range(width)) {
+        const cell = y * width + (isBack ? width - 1 - n : n);
+        const value = answer[cell] ?? null;
+        if (value !== null && (given?.[cell] ?? null) === null) await type(page, Array.from(String(value)));
+        if (n < width - 1) await page.keyboard.press(isBack ? 'ArrowLeft' : 'ArrowRight');
+      }
+      await page.keyboard.press('ArrowDown');
+    }
+  },
+
   async hanoi(page, content) {
     const { start, finish } = hanoiMachine(content);
     const [first, ...others] = finish(start);

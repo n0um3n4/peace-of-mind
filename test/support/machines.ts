@@ -5,6 +5,7 @@
 import type { BoardName, Contents, Setup } from '../../src/machines/content.ts';
 import { hanoiMachine } from '../../src/machines/hanoi.ts';
 import type { Machine } from '../../src/machines/machine.ts';
+import { numbersMachine } from '../../src/machines/numbers.ts';
 
 /** Something that can be done with every machine, whatever its states, instructions and places are. */
 export type WithMachine<Result> = <State, Instruction, Place>(
@@ -20,6 +21,7 @@ const opener =
     use(machineFor(content));
 
 const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
+  numbers: opener(numbersMachine),
   hanoi: opener(hanoiMachine),
 };
 

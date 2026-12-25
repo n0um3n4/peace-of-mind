@@ -3,6 +3,7 @@ import type { BoardName, Contents, Setup } from '../machines/content.ts';
 import type { Board, WithBoard } from './board.ts';
 
 const BOARDS: { readonly [Name in BoardName]: () => Promise<{ readonly default: Board<Contents[Name]> }> } = {
+  numbers: () => import('./views/numbers.ts'),
   hanoi: () => import('./views/hanoi.ts'),
 };
 
