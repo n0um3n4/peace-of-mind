@@ -38,6 +38,11 @@ export const FAMILIES = [
       { id: 'suguru', title: 'Suguru', blurb: 'Count up inside each region; equal numbers never touch.' },
       { id: 'kakuro', title: 'Kakuro', blurb: 'A crossword made of sums.' },
       { id: 'hidoku', title: 'Hidoku', blurb: 'Connect the numbers into one long chain.' },
+      {
+        id: 'math-crossword',
+        title: 'Math Crossword',
+        blurb: 'Place 1 to 9 so that all six equations hold.',
+      },
     ],
   },
   {

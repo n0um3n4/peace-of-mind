@@ -85,6 +85,20 @@ function fitsLabel(label: string, have: Values, max: number): boolean {
     }
   }
 }
+function calculate(a: number, sign: string, b: number): number {
+  switch (sign) {
+    case '+':
+      return a + b;
+    case '−':
+      return a - b;
+    case '×':
+      return a * b;
+    case '÷':
+      return a / b;
+    default:
+      return assert.fail(`${sign} is not a sign`);
+  }
+}
 
 checkFamily('numbers', {
   sudoku: sudoku(sudokuPeers),
@@ -231,5 +245,37 @@ checkFamily('numbers', {
     };
     walk(homeOf(1), 1);
     isOnlySolution(solutions, answer);
+  }),
+
+  'math-crossword': on('numbers', ({ view, answer }) => {
+    // The nine numbers are on even rows and columns. The signs and totals between them are printed.
+    const spot = (x: number, y: number): number => y * 2 * view.width + x * 2;
+    const spots = range(9).map((n) => spot(n % 3, Math.floor(n / 3)));
+    const label = (i: number): string => must(must(view.labels)[i]);
+    const lineFrom = (places: readonly number[], step: number) => ({
+      places,
+      first: label(must(spots[must(places[0])]) + step),
+      second: label(must(spots[must(places[1])]) + step),
+      total: Number(label(must(spots[must(places[2])]) + 2 * step)),
+    });
+    const lines = range(3).flatMap((n) => [
+      lineFrom([3 * n, 3 * n + 1, 3 * n + 2], 1),
+      lineFrom([n, n + 3, n + 6], view.width),
+    ]);
+    const isWrong = (values: Values, { places, first, second, total }: (typeof lines)[number]): boolean => {
+      const [a, b, c] = places.flatMap((n) => values[n] ?? []);
+      if (a === undefined || b === undefined || c === undefined) return false; // not complete yet
+      return Math.abs(calculate(calculate(a, first, b), second, c) - total) > 1e-9; // 7 ÷ 3 × 9 is 21 as well
+    };
+    const broken = (values: Values, n: number): boolean =>
+      repeats(values, n, range(9)) || lines.some((line) => line.places.includes(n) && isWrong(values, line));
+    const domains = domainsOf(view);
+    isOnlySolution(
+      solutionsOf(
+        spots.map((i) => must(domains[i])),
+        { broken },
+      ),
+      spots.map((i) => answer[i]),
+    );
   }),
 });
