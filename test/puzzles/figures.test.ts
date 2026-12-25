@@ -153,4 +153,5 @@ checkFamily('figures', {
   }),
 
   'mirror-image': reflection(([x, y]) => [-x, y]),
+  'water-image': reflection(([x, y]) => [x, -y]),
 });

@@ -49,5 +49,6 @@
   "odd-one-out": ["1e69fe4c1904", "04d1ea13278a", "f8c641711783"],
   "figure-classification": ["51cbdc362581", "9daa5bd999da", "bc7233ad31f3"],
   "mirror-image": ["62b64660a3bf", "561dafb55045", "4257f628fca6"],
+  "water-image": ["7ea66e70f13a", "5e284f1bab93", "5f37ec39ceb0"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

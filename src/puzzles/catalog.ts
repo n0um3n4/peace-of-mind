@@ -126,6 +126,7 @@ export const FAMILIES = [
         blurb: 'Which one belongs with these three?',
       },
       { id: 'mirror-image', title: 'Mirror Image', blurb: 'What does the mirror show?' },
+      { id: 'water-image', title: 'Water Image', blurb: 'What does the water show?' },
     ],
   },
   {
