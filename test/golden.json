@@ -51,5 +51,6 @@
   "mirror-image": ["62b64660a3bf", "561dafb55045", "4257f628fca6"],
   "water-image": ["7ea66e70f13a", "5e284f1bab93", "5f37ec39ceb0"],
   "rotation": ["a92cc9bf9794", "ce2f9b19406a", "055b15c32059"],
+  "paper-folding": ["16ec0b98912d", "c14e0432a11a", "ccaa22282297"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

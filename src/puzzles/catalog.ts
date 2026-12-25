@@ -128,6 +128,7 @@ export const FAMILIES = [
       { id: 'mirror-image', title: 'Mirror Image', blurb: 'What does the mirror show?' },
       { id: 'water-image', title: 'Water Image', blurb: 'What does the water show?' },
       { id: 'rotation', title: 'Rotation', blurb: 'Turned, or only a mirror image?' },
+      { id: 'paper-folding', title: 'Paper Folding', blurb: 'Fold a see-through sheet in your head.' },
     ],
   },
   {

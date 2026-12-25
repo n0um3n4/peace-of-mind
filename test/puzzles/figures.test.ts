@@ -9,6 +9,7 @@ import {
   SIDE_COUNT,
   distance,
   drawingsIn,
+  edgesOf,
   firstDrawing,
   isAccent,
   isCrease,
@@ -118,7 +119,7 @@ interface Fold {
   readonly flip: (point: Point) => Point;
 }
 /** The folds as they are drawn: a dashed crease, and an arrow that starts on the part that moves. */
-export const foldsIn = (stage: string): Fold[] =>
+const foldsIn = (stage: string): Fold[] =>
   drawingsIn(stage).flatMap((marks): Fold[] => {
     const crease = marks.filter(isPath).find(isCrease);
     if (!crease) return [];
@@ -136,7 +137,11 @@ export const foldsIn = (stage: string): Fold[] =>
       },
     ];
   });
-export const isPlainInk = ({ look, fill }: Mark): boolean => look === '' && fill !== 'paper';
+const isPlainInk = ({ look, fill }: Mark): boolean => look === '' && fill !== 'paper';
+
+// ---- Cubes ----
+
+const pointsOf = (mark: Mark): readonly Point[] => edgesOf([mark]).map(({ from }) => from);
 
 checkFamily('figures', {
   'figure-series': on('choice', (content) => {
@@ -195,5 +200,23 @@ checkFamily('figures', {
       ]);
     });
     onlyAnswerFits(drawnOptions(content), content, (option) => turned.some((one) => looksAlike(one, option)));
+  }),
+
+  'paper-folding': on('choice', (content) => {
+    const { stage } = content.view;
+    // Move every mark on the open sheet along with the paper, one fold at a time.
+    const folded = firstDrawing(stage)
+      .filter(isPlainInk)
+      .map((mark) =>
+        foldsIn(stage).reduce((now, { moves, flip }) => {
+          const sides = new Set(pointsOf(now).map(moves));
+          assert.equal(sides.size, 1, 'no mark lies across a crease');
+          return sides.has(true) ? must(moveMarks([now], flip)[0]) : now;
+        }, mark),
+      );
+    // The first plain outline in an option is the paper itself.
+    onlyAnswerFits(drawnOptions(content), content, (option) =>
+      looksAlike(option.filter(isPlainInk).slice(1), folded),
+    );
   }),
 });
