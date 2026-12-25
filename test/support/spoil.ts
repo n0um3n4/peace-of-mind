@@ -31,6 +31,7 @@ function claimsOf({ board, content }: Setup): Leaf[] {
   const { view } = content;
   if ('best' in view && view.best !== null) return [{ path: ['content', 'view', 'best'], value: view.best }];
   if ('trail' in view) return leavesIn(view.trail, ['content', 'view', 'trail']);
+  if ('target' in view) return leavesIn(view.target, ['content', 'view', 'target']);
   throw new Error(`Nothing is known about the claims of ${board}`);
 }
 

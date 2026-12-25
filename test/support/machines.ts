@@ -21,6 +21,7 @@ import { searchMachine } from '../../src/machines/search.ts';
 import { slideMachine } from '../../src/machines/slide.ts';
 import { spellingMachine } from '../../src/machines/spelling.ts';
 import { tableMachine } from '../../src/machines/table.ts';
+import { tangramMachine } from '../../src/machines/tangram.ts';
 
 /** Something that can be done with every machine, whatever its states, instructions and places are. */
 export type WithMachine<Result> = <State, Instruction, Place>(
@@ -53,6 +54,7 @@ const OPENERS: { readonly [Board in BoardName]: Opener<Contents[Board]> } = {
   hanoi: opener(hanoiMachine),
   jugs: opener(jugsMachine),
   river: opener(riverMachine),
+  tangram: opener(tangramMachine),
 };
 
 /**

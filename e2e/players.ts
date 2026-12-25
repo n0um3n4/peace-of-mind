@@ -7,6 +7,7 @@ import type { BoardName, Contents, LinesContent, Setup } from '../src/machines/c
 import { hanoiMachine } from '../src/machines/hanoi.ts';
 import { jugsMachine } from '../src/machines/jugs.ts';
 import { riverMachine } from '../src/machines/river.ts';
+import { sceneFor } from '../src/machines/tangram.ts';
 import { must, range } from '../test/support/basics.ts';
 import { expect, message } from './fixtures.ts';
 
@@ -105,6 +106,43 @@ const lines: Player<'lines'> = async (page, content) => {
       page,
       middles.filter((_, link) => must(answer.links[link]) > 0),
     );
+  }
+};
+
+// ---- Tangram ----
+
+const tangram: Player<'tangram'> = async (page, content) => {
+  const { goal } = sceneFor(content);
+  const middleOf = (points: readonly Spot[]): Spot => {
+    const mean = (axis: 0 | 1): number => points.reduce((sum, point) => sum + point[axis], 0) / points.length;
+    return [mean(0), mean(1)];
+  };
+  /** The same shape, turned the same way, wherever it is. */
+  const isSameShape = (a: readonly Spot[], b: readonly Spot[]): boolean => {
+    const [[ax, ay], [bx, by]] = [middleOf(a), middleOf(b)];
+    return a.every(([x, y]) => b.some(([u, v]) => Math.hypot(x - ax - u + bx, y - ay - v + by) < 1));
+  };
+  const cornersOf = (piece: string): Promise<Spot[]> =>
+    page.locator(piece).evaluate((element) => {
+      if (!(element instanceof SVGPolygonElement)) return [];
+      const matrix = element.getScreenCTM() ?? undefined;
+      return Array.from(element.points, (point): Spot => {
+        const { x, y } = point.matrixTransform(matrix);
+        return [x, y];
+      });
+    });
+  for (const [id, points] of goal.entries()) {
+    if (content.view.fixed.includes(id)) continue;
+    const piece = `[data-piece="${id}"]`;
+    const place = await onPage(page, 'svg.tangram', points);
+    await page.locator(piece).focus();
+    let corners = await cornersOf(piece);
+    for (let turns = 0; !isSameShape(corners, place); turns++) {
+      expect(turns, 'some turn makes the piece fit').toBeLessThan(17);
+      await page.keyboard.press(turns === 8 ? 'f' : 'r');
+      corners = await cornersOf(piece);
+    }
+    await drag(page, [middleOf(corners), middleOf(place)]);
   }
 };
 
@@ -269,6 +307,7 @@ const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
       await page.locator('[data-do=cross]').click();
     }
   },
+  tangram,
 };
 
 export const playOn = <Board extends BoardName>(

@@ -288,6 +288,7 @@ export interface Contents {
   readonly hanoi: HanoiContent;
   readonly jugs: JugsContent;
   readonly river: RiverContent;
+  readonly tangram: TangramContent;
 }
 export type BoardName = keyof Contents;
 

@@ -160,6 +160,7 @@ export const FAMILIES = [
         title: 'Tower of Hanoi',
         blurb: 'Move the tower, never a large disc on a small one.',
       },
+      { id: 'tangram-puzzle', title: 'Tangram', blurb: 'Fill the shape with seven pieces.' },
     ],
   },
 ] as const satisfies readonly Family[];

@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { createRng } from '../../src/core/random.ts';
 import { SCENES } from '../../src/drawing/pictures.ts';
 import type { Peg } from '../../src/machines/content.ts';
-import { ascending, must, range } from '../support/basics.ts';
+import { ascending, isDifferent, must, range } from '../support/basics.ts';
+import { type Point, distance, pointOn } from '../support/drawings.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { fewestMoves } from '../support/moves.ts';
-import { squaresOf } from '../support/squares.ts';
+import { flood, squaresOf } from '../support/squares.ts';
 
 // ---- Sliding ----
 
@@ -47,6 +48,41 @@ const sliding = on('slide', ({ view: { size, tiles, trail, best, picture } }) =>
   if (picture !== undefined) assert.doesNotMatch(picture, /undefined|NaN|<script|href/);
 });
 
+// ---- Tangram ----
+
+type Shape = readonly Point[];
+const sidesOf = (shape: Shape) => shape.map((from, i) => ({ from, to: must(shape[(i + 1) % shape.length]) }));
+const areaOf = (shape: Shape): number =>
+  Math.abs(sidesOf(shape).reduce((sum, { from, to }) => sum + from[0] * to[1] - to[0] * from[1], 0)) / 2;
+/** Is the point inside, at least `margin` away from every side? */
+function isWellInside(shape: Shape, [x, y]: Point, margin: number): boolean {
+  const far = sidesOf(shape).map(
+    ({ from, to }) =>
+      ((to[0] - from[0]) * (y - from[1]) - (to[1] - from[1]) * (x - from[0])) / distance(from, to),
+  );
+  return far.every((d) => d > margin) || far.every((d) => d < -margin);
+}
+/** Do two pieces share a stretch of border, and not just a corner? Then a step off one side leads into the other. */
+const doTouch = (a: Shape, b: Shape): boolean =>
+  sidesOf(a).some((side) =>
+    range(19).some((n) => {
+      const [x, y] = pointOn(side, (n + 1) / 20);
+      const [dx, dy] = [(side.to[1] - side.from[1]) * 1e-3, (side.from[0] - side.to[0]) * 1e-3];
+      return isWellInside(b, [x + dx, y + dy], 0) || isWellInside(b, [x - dx, y - dy], 0);
+    }),
+  );
+const R = Math.SQRT2;
+/** The sides of the seven classic pieces: five triangles, a square and a parallelogram. */
+const CLASSIC = [
+  [2, 2, 2 * R],
+  [2, 2, 2 * R],
+  [R, R, 2],
+  [1, 1, R],
+  [1, 1, R],
+  [1, 1, 1, 1],
+  [1, 1, R, R],
+];
+
 checkFamily('tiles', {
   'sliding-puzzle': sliding,
   'picture-sliding-puzzle': sliding,
@@ -65,6 +101,33 @@ checkFamily('tiles', {
       fewestMoves(pegs, next, (discs) => discs.every((peg) => peg === goal)),
       best,
     );
+  }),
+
+  'tangram-puzzle': on('tangram', ({ view: { target, width, height, fixed } }) => {
+    const lengths = (sides: readonly number[]): string =>
+      sides
+        .toSorted(ascending)
+        .map((n) => n.toFixed(4))
+        .join();
+    assert.deepEqual(
+      target.map((shape) => lengths(sidesOf(shape).map(({ from, to }) => distance(from, to)))),
+      CLASSIC.map(lengths),
+      'these are the seven classic pieces',
+    );
+    // Positions are rounded to nine digits, so the area is not exact either.
+    const area = target.map(areaOf).reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(area - 8) < 1e-7, 'they have an area of 8');
+    // Drop a fine net of points over the shape. None of them may be inside two pieces.
+    for (let x = 0.013; x < width; x += 0.05) {
+      for (let y = 0.017; y < height; y += 0.05) {
+        const inside = target.filter((shape) => isWellInside(shape, [x, y], 1e-6));
+        assert.ok(inside.length < 2, `pieces overlap at ${x}, ${y}`);
+      }
+    }
+    const beside = (i: number): number[] =>
+      range(target.length).filter((j) => doTouch(must(target[i]), must(target[j])));
+    assert.equal(flood(beside, 0, () => true).size, 7, 'it is all one shape');
+    assert.ok(isDifferent(fixed) && fixed.every((piece) => piece in target));
   }),
 });
 
