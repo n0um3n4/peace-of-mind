@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { ChoiceContent } from '../../src/machines/content.ts';
-import { must } from '../support/basics.ts';
+import { must, range } from '../support/basics.ts';
 import {
   type Marks,
   type Reading,
@@ -58,6 +58,21 @@ function continued(property: Property, [a, b, c, d]: readonly [Value, Value, Val
 const isLike = (figure: Reading, wanted: (property: Property) => Value): boolean =>
   PROPERTIES.every((property) => figure[property] === wanted(property));
 
+/** In a matrix every property follows either its row or its column, never a mixture of the two. */
+const matrix = (size: 2 | 3) =>
+  on('choice', (content) => {
+    const shown = drawingsIn(content.view.stage).map(readFigure);
+    assert.equal(shown.length, size * size - 1);
+    const missing = (property: Property): Value => {
+      const at = (row: number, column: number): Value => must(shown[row * size + column])[property];
+      const everywhere = range(size * size - 1).map((i) => [Math.floor(i / size), i % size] as const);
+      if (everywhere.every(([row, column]) => at(row, column) === at(0, column))) return at(0, size - 1);
+      if (everywhere.every(([row, column]) => at(row, column) === at(row, 0))) return at(size - 1, 0);
+      return assert.fail(`${property} follows neither rows nor columns`);
+    };
+    onlyFigureFits(content, (figure) => isLike(figure, missing));
+  });
+
 checkFamily('figures', {
   'figure-series': on('choice', (content) => {
     const [a, b, c, d] = drawingsIn(content.view.stage).map(readFigure);
@@ -65,4 +80,6 @@ checkFamily('figures', {
       continued(property, [must(a)[property], must(b)[property], must(c)[property], must(d)[property]]);
     onlyFigureFits(content, (figure) => isLike(figure, next));
   }),
+
+  'figure-matrix': matrix(3),
 });

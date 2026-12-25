@@ -114,7 +114,10 @@ export const FAMILIES = [
   {
     id: 'figures',
     title: 'Figures',
-    puzzles: [{ id: 'figure-series', title: 'Figure Series', blurb: 'What comes next?' }],
+    puzzles: [
+      { id: 'figure-series', title: 'Figure Series', blurb: 'What comes next?' },
+      { id: 'figure-matrix', title: 'Figure Matrix', blurb: 'Complete the 3×3 grid.' },
+    ],
   },
   {
     id: 'tiles',
