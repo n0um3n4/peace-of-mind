@@ -151,6 +151,11 @@ export const FAMILIES = [
     puzzles: [
       { id: 'sliding-puzzle', title: 'Sliding Puzzle', blurb: 'Slide the numbered tiles into order.' },
       {
+        id: 'picture-sliding-puzzle',
+        title: 'Picture Sliding Puzzle',
+        blurb: 'Slide the pieces until the picture is whole.',
+      },
+      {
         id: 'tower-of-hanoi',
         title: 'Tower of Hanoi',
         blurb: 'Move the tower, never a large disc on a small one.',

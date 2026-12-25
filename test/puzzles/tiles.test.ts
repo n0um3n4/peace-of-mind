@@ -28,7 +28,7 @@ function measureBoards(): ReadonlyMap<string, number> {
   return far;
 }
 
-const sliding = on('slide', ({ view: { size, tiles, trail, best } }) => {
+const sliding = on('slide', ({ view: { size, tiles, trail, best, picture } }) => {
   const solved = [...range(size * size).slice(1), 0];
   assert.deepEqual(tiles.toSorted(ascending), range(size * size));
   // Walk the gap back along its trail. That has to be a chain of real moves, and in the end the board is solved.
@@ -44,10 +44,12 @@ const sliding = on('slide', ({ view: { size, tiles, trail, best } }) => {
   assert.deepEqual(board, solved);
   distances ??= measureBoards();
   assert.equal(best, size === 3 ? distances.get(tiles.join('')) : null);
+  if (picture !== undefined) assert.doesNotMatch(picture, /undefined|NaN|<script|href/);
 });
 
 checkFamily('tiles', {
   'sliding-puzzle': sliding,
+  'picture-sliding-puzzle': sliding,
 
   'tower-of-hanoi': on('hanoi', ({ view: { pegs, goal, best } }) => {
     // With seven discs there are only 3⁷ = 2187 positions, so this tries them all.

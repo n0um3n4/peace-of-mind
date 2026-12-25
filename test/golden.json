@@ -59,5 +59,6 @@
   "embedded-figures": ["c22731fb5f02", "116469b94deb", "20b2fc1b552e"],
   "counting-figures": ["9902024ef00f", "ac6a7170e6e0", "1cf6978d5f22"],
   "sliding-puzzle": ["11337c4aa8f0", "87c68e8f4096", "327cc2240278"],
+  "picture-sliding-puzzle": ["ab69579cde55", "412a643c1783", "0c6e15f89574"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }
