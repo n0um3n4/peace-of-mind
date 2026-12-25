@@ -1,0 +1,78 @@
+.table-board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+  align-items: start;
+}
+.table-board section:first-child {
+  flex: 1 1 19rem;
+}
+.clue-list {
+  margin: 0;
+  padding-left: 1.6rem;
+}
+.clue-line {
+  vertical-align: top;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  border-radius: 6px;
+}
+.clue-line:hover {
+  background: var(--accent-soft);
+}
+.used .clue-line {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+}
+th,
+td {
+  border: 1px solid var(--line);
+  padding: 0.35rem;
+  text-align: left;
+  vertical-align: top;
+}
+thead td {
+  border: 0;
+}
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.chips.pair {
+  flex-direction: row;
+}
+.chip {
+  font-size: 0.92rem;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--card);
+  white-space: nowrap;
+}
+.chip.chosen {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.chip.out {
+  border-color: transparent;
+  background: transparent;
+  color: var(--soft);
+  text-decoration: line-through;
+}
+.chip.hinted {
+  box-shadow: 0 0 0 3px var(--amber);
+}
+.chip.wrong {
+  box-shadow: 0 0 0 3px var(--bad);
+}
