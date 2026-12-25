@@ -82,4 +82,5 @@ checkFamily('figures', {
   }),
 
   'figure-matrix': matrix(3),
+  'pattern-completion': matrix(2),
 });

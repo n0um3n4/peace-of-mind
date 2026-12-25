@@ -44,5 +44,6 @@
   "river-crossing": ["e5c3d6e54887", "03c1f0b87c14", "585ed18b811b"],
   "figure-series": ["00b0ee6422b0", "8cc8dedf865a", "02e05a0c296a"],
   "figure-matrix": ["de058f75985d", "72a6d981cecb", "b68e1fdb2176"],
+  "pattern-completion": ["18b8e5303e68", "f132b45e1402", "f5d9ca423b6f"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }
