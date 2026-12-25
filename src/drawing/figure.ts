@@ -167,6 +167,13 @@ export const mirror = (drawing: Drawing, width = 100): Ink[] => moveAll(drawing,
 /** Top and bottom change places, as in a reflection in water. */
 export const waterImage = (drawing: Drawing, height = 100): Ink[] =>
   moveAll(drawing, ([x, y]) => [x, height - y]);
+export function rotate(drawing: Drawing, degrees: number, centerX = 50, centerY = 50): Ink[] {
+  const [c, s] = point(degrees);
+  return moveAll(drawing, ([x, y]) => [
+    centerX + (x - centerX) * c - (y - centerY) * s,
+    centerY + (x - centerX) * s + (y - centerY) * c,
+  ]);
+}
 
 // ---- Comparing drawings ----
 

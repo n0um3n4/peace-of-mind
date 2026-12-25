@@ -9,6 +9,7 @@ import {
   drawingsIn,
   firstDrawing,
   isCrease,
+  looksAlike,
   looksAlikeAnywhere,
   moveMarks,
   readFigure,
@@ -154,4 +155,16 @@ checkFamily('figures', {
 
   'mirror-image': reflection(([x, y]) => [-x, y]),
   'water-image': reflection(([x, y]) => [x, -y]),
+
+  rotation: on('choice', (content) => {
+    const marks = firstDrawing(content.view.stage);
+    const turned = range(24).map((n) => {
+      const [cos, sin] = [Math.cos((n * Math.PI) / 12), Math.sin((n * Math.PI) / 12)];
+      return moveMarks(marks, ([x, y]) => [
+        50 + (x - 50) * cos - (y - 50) * sin,
+        50 + (x - 50) * sin + (y - 50) * cos,
+      ]);
+    });
+    onlyAnswerFits(drawnOptions(content), content, (option) => turned.some((one) => looksAlike(one, option)));
+  }),
 });

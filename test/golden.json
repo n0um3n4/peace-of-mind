@@ -50,5 +50,6 @@
   "figure-classification": ["51cbdc362581", "9daa5bd999da", "bc7233ad31f3"],
   "mirror-image": ["62b64660a3bf", "561dafb55045", "4257f628fca6"],
   "water-image": ["7ea66e70f13a", "5e284f1bab93", "5f37ec39ceb0"],
+  "rotation": ["a92cc9bf9794", "ce2f9b19406a", "055b15c32059"],
   "tower-of-hanoi": ["678b8461e235", "224d972bdf97", "86d12ef7c8bc"]
 }

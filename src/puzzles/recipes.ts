@@ -62,6 +62,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   'figure-classification': () => import('./figures/figure-classification.ts'),
   'mirror-image': () => import('./figures/mirror-image.ts'),
   'water-image': () => import('./figures/water-image.ts'),
+  rotation: () => import('./figures/rotation.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),
 };
