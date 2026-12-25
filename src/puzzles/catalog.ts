@@ -1,0 +1,42 @@
+// The table of contents. Nothing here makes a puzzle, so the page can show the whole shelf without loading a
+// single generator.
+//
+// The ids are part of every link and every saved game.
+import { at } from '../core/address.ts';
+import { oneOf } from '../core/parse.ts';
+
+interface Entry {
+  readonly id: string;
+  readonly title: string;
+  readonly blurb: string;
+}
+interface Family {
+  readonly id: string;
+  readonly title: string;
+  readonly puzzles: readonly Entry[];
+}
+
+// `as const` keeps every id as its own literal type, and `satisfies` checks the shape without losing that.
+export const FAMILIES = [
+  {
+    id: 'tiles',
+    title: 'Moving pieces',
+    puzzles: [
+      {
+        id: 'tower-of-hanoi',
+        title: 'Tower of Hanoi',
+        blurb: 'Move the tower, never a large disc on a small one.',
+      },
+    ],
+  },
+] as const satisfies readonly Family[];
+
+type CatalogEntry = (typeof FAMILIES)[number]['puzzles'][number];
+/** Exactly the ids above. A misspelled one does not compile, and neither does a list that misses one. */
+export type PuzzleId = CatalogEntry['id'];
+
+const ENTRIES = FAMILIES.flatMap<CatalogEntry>(({ puzzles }) => puzzles);
+export const PUZZLE_IDS: readonly PuzzleId[] = ENTRIES.map(({ id }) => id);
+export const readPuzzleId = oneOf(PUZZLE_IDS);
+/** The title and the description of a puzzle. */
+export const entryOf = (id: PuzzleId): Entry => at(ENTRIES, PUZZLE_IDS.indexOf(id));

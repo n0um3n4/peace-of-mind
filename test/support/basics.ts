@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 
 export const range = (count: number): number[] => Array.from({ length: count }, (_, i) => i);
 export const ascending = (a: number, b: number): number => a - b;
+export const isDifferent = (list: readonly unknown[]): boolean => new Set(list).size === list.length;
 
 /** The value, which has to be there. */
 export function must<T>(value: T | null | undefined, what = 'a value'): T {
