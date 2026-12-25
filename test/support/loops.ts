@@ -1,5 +1,103 @@
 // Lines between dots, for the checkers of loop puzzles.
+import assert from 'node:assert/strict';
+import type { LinesContent } from '../../src/machines/content.ts';
 import { must, range } from './basics.ts';
+import type { Values } from './search.ts';
+
+const DRAWN = 1;
+
+/** A line, followed from one of its links both ways. */
+interface Line {
+  readonly isClosed: boolean;
+  readonly length: number;
+  readonly ends: readonly number[];
+}
+
+/** A net of dots and links. A link is 1 (drawn), 0 (left out) or null (not known yet). */
+export interface Net {
+  readonly linksAt: (dot: number) => readonly number[];
+  readonly otherEnd: (link: number, dot: number) => number;
+  /** The link that leaves a dot in one direction. Undefined at the edge. */
+  readonly toward: (dot: number, dx: number, dy: number) => number | undefined;
+  readonly drawnAt: (values: Values, dot: number) => number;
+  readonly openAt: (values: Values, dot: number) => number;
+  /** Only for lines that do not branch. */
+  readonly follow: (values: Values, link: number) => Line;
+  /** True for a loop that is closed while something is drawn outside of it. */
+  readonly closesEarly: (values: Values, link: number) => boolean;
+  /** Can this dot not be part of a loop any more? Every dot of a loop has two lines, every other dot none. */
+  readonly isLoose: (values: Values, dot: number) => boolean;
+  /** Guess where a line is waiting to be continued. That is where a wrong guess is found out soonest. */
+  readonly first: (values: Values, link: number) => number;
+  readonly hasLoop: (values: Values) => boolean;
+}
+
+const nameOf = (a: number, b: number): string => `${Math.min(a, b)}-${Math.max(a, b)}`;
+
+export function netOf({ links, nodes }: LinesContent['view']): Net {
+  const linksAt = nodes.map((_, dot) =>
+    links.flatMap((ends, link) => (ends.some((end) => end === dot) ? [link] : [])),
+  );
+  const names = new Map(links.map(([a, b], link) => [nameOf(a, b), link]));
+  const byPlace = new Map(nodes.map(({ x, y }, dot) => [`${x},${y}`, dot]));
+  const at = (dot: number): readonly number[] => must(linksAt[dot]);
+  const count = (values: Values, dot: number, value: number | null): number =>
+    at(dot).filter((link) => values[link] === value).length;
+  const net: Net = {
+    linksAt: at,
+    otherEnd(link, dot) {
+      const [a, b] = must(links[link]);
+      return a === dot ? b : a;
+    },
+    toward(dot, dx, dy) {
+      const { x, y } = must(nodes[dot]);
+      const next = byPlace.get(`${x + dx},${y + dy}`);
+      return next === undefined ? undefined : names.get(nameOf(dot, next));
+    },
+    drawnAt: (values, dot) => count(values, dot, DRAWN),
+    openAt: (values, dot) => count(values, dot, null),
+    follow(values, link) {
+      const ends: number[] = [];
+      let length = 1;
+      for (const from of must(links[link])) {
+        let [dot, last]: [number, number] = [from, link];
+        for (;;) {
+          const next = at(dot).find((other) => other !== last && values[other] === DRAWN);
+          if (next === undefined) break;
+          if (next === link) return { isClosed: true, length, ends: [] };
+          assert.ok(++length <= links.length, 'the line branches, so it cannot be followed');
+          [dot, last] = [net.otherEnd(next, dot), next];
+        }
+        ends.push(dot);
+      }
+      return { isClosed: false, length, ends };
+    },
+    closesEarly(values, link) {
+      if (values[link] !== DRAWN) return false;
+      const { isClosed, length } = net.follow(values, link);
+      return isClosed && length < links.filter((_, other) => values[other] === DRAWN).length;
+    },
+    isLoose(values, dot) {
+      const drawn = net.drawnAt(values, dot);
+      return drawn > 2 || (drawn === 1 && net.openAt(values, dot) === 0);
+    },
+    first: (values, link) =>
+      Math.max(0, ...(links[link] ?? []).map((dot) => 5 * (net.drawnAt(values, dot) % 2))),
+    hasLoop: (values) => links.some((_, link) => values[link] === DRAWN),
+  };
+  return net;
+}
+
+/** In most puzzles every two dots side by side can be joined. If one of these links were missing, that would show. */
+export function isComplete({ nodes, links }: LinesContent['view']): void {
+  const places = new Set(nodes.map(({ x, y }) => `${x},${y}`));
+  const neighbors = nodes.flatMap(({ x, y }) => [`${x + 1},${y}`, `${x},${y + 1}`]);
+  assert.equal(
+    new Set(links.map(([a, b]) => nameOf(a, b))).size,
+    neighbors.filter((place) => places.has(place)).length,
+    'every pair of neighbors can be joined',
+  );
+}
 
 /**
  * Counts the loops that fit all numbers of a slitherlink, without any trial and error.
