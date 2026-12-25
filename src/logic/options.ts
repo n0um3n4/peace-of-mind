@@ -23,3 +23,8 @@ export const valueOf = (bit: Bits): number => 32 - Math.clz32(bit);
 export const lowestOf = (bits: Bits): Bits => bits & -bits;
 /** All values from 1 to `count`. */
 export const upTo = (count: number): Bits => 2 ** count - 1;
+
+/** Yes/no puzzles (shaded or not, line or no line) all use the same two values. */
+export const NO = 1;
+export const YES = 2;
+export const UNSURE = NO | YES;
