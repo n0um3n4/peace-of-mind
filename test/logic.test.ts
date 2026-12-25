@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type Address, createAddresses } from '../src/core/address.ts';
+import { createRng } from '../src/core/random.ts';
 import { NO, UNSURE, YES, bitOf, upTo } from '../src/logic/options.ts';
 import { explain } from '../src/logic/proof.ts';
-import { eachOnce, exactly } from '../src/logic/rules.ts';
+import { eachOnce, exactly, lessThan } from '../src/logic/rules.ts';
 import { type Rule, type Verdict, createSolver } from '../src/logic/solver.ts';
-import { ascending, must } from './support/basics.ts';
+import { ascending, must, permutations, range } from './support/basics.ts';
 
 type Spot = Address<'spot'>;
 const spots = (count: number): readonly Spot[] => createAddresses<Spot>(count);
@@ -55,5 +56,35 @@ describe('the solver', () => {
     const steps = explain(verdict, (place, value) => `${place} is ${value}`);
     assert.deepEqual(steps.map((step) => step.at).toSorted(ascending), row);
     assert.match(must(steps[0]).text, /^\d is \d: otherwise.* this rule would break: /);
+  });
+
+  test('never claims more than a plain search finds', () => {
+    // 300 random little puzzles: a row of five with some signs between them. If the solver proves an answer, trial
+    // and error has to find that one and no other.
+    const places = spots(5);
+    let proven = 0;
+    for (const seed of range(300)) {
+      const rng = createRng(`tiny ${seed}`);
+      const pairs = rng.sample(
+        places.flatMap((a) => places.filter((b) => b > a).map((b) => [a, b] as const)),
+        5,
+      );
+      const signs = pairs.map(([a, b]) => (rng.chance(0.5) ? ([a, b] as const) : ([b, a] as const)));
+      const verdict = createSolver(places, [
+        eachOnce(places, 'the row'),
+        ...signs.map(([small, large]) => lessThan(small, large, 'a sign')),
+      ]).solve(places.map(() => upTo(5)));
+      const isRight = (row5: readonly number[]): boolean =>
+        signs.every(([small, large]) => must(row5[small]) < must(row5[large]));
+      const all = permutations([1, 2, 3, 4, 5]).filter(isRight);
+      if (verdict.status === 'solved') {
+        proven++;
+        assert.deepEqual(all, [verdict.answer]);
+      } else {
+        assert.equal(verdict.status === 'impossible', all.length === 0);
+        assert.notEqual(all.length, 1, 'an answer that is unique gets found');
+      }
+    }
+    assert.ok(proven > 10, `${proven} of them had one answer`);
   });
 });

@@ -8,7 +8,8 @@
 //   what-if move   suppose this were true: after a few forced moves a rule breaks, so it is not
 //
 // Both are arguments a person can follow, so finishing a puzzle this way proves it needs no guessing. It also
-// proves that the answer is unique: every crossing-out was compulsory, so nothing else can fit.
+// proves that the answer is unique: every crossing-out was compulsory, so nothing else can fit. (The tests
+// check that claim with separate brute-force solvers that share none of this code.)
 import { type Address, type Table, at } from '../core/address.ts';
 import { type Bits, type Options, bitsAt, isSingle, lowestOf, valueOf } from './options.ts';
 import { type Finding, type Proof, prove } from './proof.ts';

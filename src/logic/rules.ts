@@ -100,3 +100,15 @@ export function countRule<A extends Address>(
 /** Exactly this many of the places are "yes". */
 export const exactly = <A extends Address>(count: number, places: readonly A[], text: string): LocalRule<A> =>
   countRule(places, { min: count, max: count }, text);
+
+/** The value in `small` is less than the value in `large`. */
+export const lessThan = <A extends Address>(small: A, large: A, text: string): LocalRule<A> => ({
+  places: [small, large],
+  text,
+  prune(options, cut) {
+    const highest = 1 << (31 - Math.clz32(bitsAt(options, large)));
+    cut(small, highest - 1);
+    const lowest = lowestOf(bitsAt(options, small));
+    if (lowest !== 0) cut(large, ~(lowest | (lowest - 1)));
+  },
+});

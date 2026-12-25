@@ -16,3 +16,8 @@ export function must<T>(value: T | null | undefined, what = 'a value'): T {
   assert.ok(value !== null && value !== undefined, `${what} is missing`);
   return value;
 }
+
+export const permutations = <T>(list: readonly T[]): T[][] =>
+  list.length < 2
+    ? [[...list]]
+    : list.flatMap((item, i) => permutations(list.toSpliced(i, 1)).map((rest) => [item, ...rest]));
