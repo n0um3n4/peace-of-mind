@@ -42,6 +42,94 @@ Three files show most of what there is to know:
 
 [docs/architecture.md](docs/architecture.md) explains how they belong together, and why.
 
+## Adding a kind of puzzle
+
+A Latin square is a sudoku without the boxes. It makes a good first example, because the board, the hints, saving and
+links are already there. What is missing are four small pieces, and the compiler tells you which one is next.
+
+**1. A place on the shelf.** Add this line to the family `numbers` in `src/puzzles/catalog.ts`:
+
+```ts
+{ id: 'latin-square', title: 'Latin Square', blurb: 'Every number once in each row and column.' },
+```
+
+Now `npm run typecheck` complains twice: `latin-square` has no recipe, and nobody checks it. (It says the first thing
+several times, because every part of the program is checked on its own.) The next steps take care of both.
+
+**2. The generator.** Save this as `src/puzzles/numbers/latin-square.ts`:
+
+```ts
+import { createGrid } from '../../core/grid.ts';
+import { randomLatin } from '../../core/latin.ts';
+import { retry } from '../../core/random.ts';
+import { strip } from '../../logic/craft.ts';
+import { upTo } from '../../logic/options.ts';
+import { explain } from '../../logic/proof.ts';
+import { createSolver } from '../../logic/solver.ts';
+import { deduced } from '../fair.ts';
+import { definePuzzle } from '../recipe.ts';
+import { latinRules, printed, sayNumber, startWith } from './shared.ts';
+
+export default definePuzzle({
+  board: 'numbers',
+  // `chain` is how many steps a “suppose this were true” argument may take.
+  levels: { easy: { size: 4, chain: 0 }, medium: { size: 5, chain: 0 }, hard: { size: 6, chain: 4 } },
+  rules: ['Fill the grid so that every row and column contains each number once.'],
+  made: 'A finished square is made first. Then numbers are removed, one at a time, for as long as the rest can still be worked out.',
+  generate(rng, { size, chain }) {
+    const grid = createGrid(size);
+    const solver = createSolver(grid.cells, latinRules(grid));
+    return retry(() => {
+      const answer = randomLatin(size, rng);
+      const proven = strip(grid.cells, rng, (shown) =>
+        solver.solve(startWith(answer, grid.cells, shown, upTo(size)), { chain }),
+      );
+      if (!proven) return null;
+      return deduced(proven.proof, {
+        view: { width: size, height: size, max: size, given: printed(answer, grid.cells, proven.clues) },
+        answer: proven.proof.answer,
+        steps: explain(proven.proof, sayNumber(grid)),
+      });
+    });
+  },
+});
+```
+
+Try to return the puzzle without `deduced(proven.proof, …)` around it: it does not compile. That is the point of it. A
+puzzle can only be published together with the proof that it is fair.
+
+**3. The way to the generator.** Add this line to `src/puzzles/recipes.ts`:
+
+```ts
+'latin-square': () => import('./numbers/latin-square.ts'),
+```
+
+**4. A second opinion.** Add this to the checks in `test/puzzles/numbers.test.ts`. It solves the puzzle by plain trial
+and error, and insists on exactly one solution:
+
+```ts
+'latin-square': on('numbers', ({ view, answer }) => {
+  const grid = squaresOf(view);
+  const broken = (values: Values, i: number): boolean => repeats(values, i, [...grid.row(i), ...grid.column(i)]);
+  isOnlySolution(solutionsOf(domainsOf(view), { broken }), answer);
+}),
+```
+
+**5. The finishing touches.** `npm test` now reminds you of the places that say how many kinds there are. The last test
+to fail is the one with the fingerprints, because it has none for the new puzzle yet. `UPDATE_GOLDEN=1 npm test` adds
+them. Then run `npm run dev` and play it.
+
+The browser tests need no change. They find the new puzzle in the catalog and play it like all the others.
+
+## Changing a generator
+
+People share links, and saved games are kept under the code of their puzzle. After most changes to a generator, the same
+code gives a different puzzle, and `npm test` says so. If that is what you want:
+
+1. Write it down in [CHANGELOG.md](CHANGELOG.md).
+2. Take new fingerprints with `UPDATE_GOLDEN=1 npm test`. Only the puzzles that you meant to change may differ.
+3. Run `SEEDS=40 npm test` once. Some mistakes are rare.
+
 ## What the tools insist on
 
 - **Generators depend on nothing but their arguments**: no `Math.random`, no clock, no `Math.cos`. The message of the
