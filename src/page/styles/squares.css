@@ -39,6 +39,11 @@
 .cell b {
   font-weight: 500;
 }
+.cell svg {
+  width: 74%;
+  height: 74%;
+  pointer-events: none;
+}
 .cell > * {
   pointer-events: none;
 }
@@ -48,7 +53,8 @@
 .cell.free b {
   color: var(--accent);
 }
-.cell.same {
+.cell.same,
+.cell.covered {
   background: var(--accent-soft);
 }
 .cell.cursor {
@@ -61,6 +67,19 @@
 .cell.shaded {
   background: var(--block);
   color: var(--on-block);
+}
+.cell.no:not(:has(b))::after {
+  content: '';
+  width: 16%;
+  height: 16%;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.cell.mine {
+  fill: var(--bad);
+  stroke: var(--bad);
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 .cell.hinted {
   background: var(--amber-soft);
