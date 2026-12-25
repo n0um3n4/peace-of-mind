@@ -1,0 +1,14 @@
+// The parts of the page that belong to no puzzle in particular, and a few finer points of play.
+import { expect, isReady, test, tool } from './fixtures.ts';
+
+test.describe('addresses', () => {
+  test('every puzzle gets a full address, and “New puzzle” gives another one', async ({ page }) => {
+    await page.goto('#/sudoku');
+    await isReady(page, { id: 'sudoku', level: 'easy' });
+    const first = new URL(page.url()).hash;
+    expect(first).toMatch(/^#\/sudoku\?level=easy&seed=\w{7}$/);
+    await tool(page, 'new').click();
+    await expect(page).not.toHaveURL((url) => url.hash === first || !url.hash.includes('seed='));
+    await isReady(page, { id: 'sudoku', level: 'easy' });
+  });
+});

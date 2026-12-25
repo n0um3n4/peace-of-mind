@@ -1,4 +1,4 @@
-// Addresses: #/tower-of-hanoi?level=hard&seed=abc123 makes exactly that puzzle.
+// Addresses: #/sudoku?level=hard&seed=abc123 makes exactly that puzzle.
 //
 // Browsers keep everything behind the # to themselves. That is why no server is needed: to a server, every address
 // of this app is the same file.

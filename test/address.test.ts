@@ -17,18 +17,9 @@ test('a link leads back to the puzzle it was made for', () => {
 });
 
 test('whatever makes no sense leads to the shelf, or to a new puzzle', () => {
-  for (const hash of [
-    '',
-    '#',
-    '#/',
-    '#/chess',
-    '#/__proto__',
-    '#/tower-of-hanoi/extra',
-    '#/TOWER-OF-HANOI',
-    '#/%E0%A4%A',
-  ])
+  for (const hash of ['', '#', '#/', '#/chess', '#/__proto__', '#/sudoku/extra', '#/SUDOKU', '#/%E0%A4%A'])
     assert.deepEqual(readAddress(hash), { page: 'shelf' }, hash);
-  const tower = { page: 'puzzle', id: 'tower-of-hanoi', level: null, seed: null };
+  const sudoku = { page: 'puzzle', id: 'sudoku', level: null, seed: null };
   for (const query of [
     '?',
     '?level=insane',
@@ -37,7 +28,7 @@ test('whatever makes no sense leads to the shelf, or to a new puzzle', () => {
     `?seed=${'x'.repeat(41)}`,
     '?seed=%00',
   ])
-    assert.deepEqual(readAddress(`#/tower-of-hanoi${query}`), tower, query);
+    assert.deepEqual(readAddress(`#/sudoku${query}`), sudoku, query);
 });
 
 test('new seeds are short, different and easy to read out', () => {

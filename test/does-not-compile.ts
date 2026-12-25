@@ -103,7 +103,7 @@ export function saves(machine: Machine<Tower, Carry, never>, { program }: SavedG
   machine.run(machine.start, program);
 }
 export function links(): void {
-  linkTo({ id: 'tower-of-hanoi' });
+  linkTo({ id: 'sudoku' });
   // @ts-expect-error -- there is no such puzzle
   linkTo({ id: 'chess' });
 }
