@@ -82,6 +82,24 @@
       },
     },
     {
+      // The generators need no rule against sending something: they are compiled without the functions of a browser.
+      "files": ["src/page/**"],
+      "rules": {
+        "eslint/no-restricted-globals": [
+          "error",
+          { "name": "fetch", "message": "Nothing leaves this computer." },
+          { "name": "XMLHttpRequest", "message": "Nothing leaves this computer." },
+          { "name": "WebSocket", "message": "Nothing leaves this computer." },
+          { "name": "EventSource", "message": "Nothing leaves this computer." },
+        ],
+        "eslint/no-restricted-properties": [
+          "error",
+          { "property": "fetch", "message": "Nothing leaves this computer." },
+          { "property": "sendBeacon", "message": "Nothing leaves this computer." },
+        ],
+      },
+    },
+    {
       // Generators and configuration files are found by their address, and each of them offers one thing.
       "files": ["src/puzzles/*/**", "*.config.ts"],
       "rules": { "import/no-default-export": "off" },
