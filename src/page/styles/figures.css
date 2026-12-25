@@ -1,0 +1,71 @@
+.prompt {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.9rem;
+  max-width: 44rem;
+}
+.stage {
+  margin-bottom: 1.3rem;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.6rem;
+  max-width: 46rem;
+}
+.option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.6rem;
+  align-content: start;
+  padding: 0.6rem 0.7rem;
+  text-align: left;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.option .letter {
+  font-weight: 700;
+  color: var(--accent);
+}
+.option .content {
+  font-size: 1.1rem;
+  min-width: 0;
+}
+.option .why {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.option .why:empty {
+  display: none;
+}
+.option.right {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.option.wrong {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.option.wrong .why {
+  color: var(--ink);
+}
+.option.gone .content {
+  opacity: 0.4;
+}
+.explain {
+  margin-top: 1.2rem;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--card);
+  max-width: 46rem;
+}
+.explain p {
+  margin-bottom: 0.4rem;
+  overflow-wrap: anywhere;
+}
