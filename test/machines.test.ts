@@ -10,6 +10,7 @@ import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/ar
 import type { LinesContent } from '../src/machines/content.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { CROSSED, type LineValue, crossOut, linesMachine, nextLine } from '../src/machines/lines.ts';
+import { loopoverMachine } from '../src/machines/loopover.ts';
 import { replay } from '../src/machines/machine.ts';
 import {
   EMPTY,
@@ -190,6 +191,21 @@ describe('lines', () => {
   test('squares can only be shaded where the puzzle has any to shade', () => {
     assert.match(refusal(machine, [{ bank: 'shade', at: dot(0), value: 1 }]), /printed/);
   });
+});
+
+test('loopover: a slide and its opposite cancel out', () => {
+  const machine = loopoverMachine({ view: { size: 3, tiles: range(9), scramble: [], best: 0 } });
+  const right = { line: 'row', index: 0, by: 1 } as const;
+  const once = after(machine, [right]);
+  assert.deepEqual(once.position.tiles, [2, 0, 1, 3, 4, 5, 6, 7, 8]);
+  assert.equal(machine.finish(once).length, 1);
+  const back = after(machine, [{ ...right, by: -1 }], once);
+  assert.deepEqual([back.position.tiles, back.position.history], [range(9), []]);
+  assert.deepEqual(
+    after(machine, [right, right, right]).position.tiles,
+    range(9),
+    'three times is all the way round',
+  );
 });
 
 test('tower of Hanoi: 2ⁿ - 1 moves, and never a large disc on a small one', () => {

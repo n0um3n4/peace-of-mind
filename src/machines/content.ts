@@ -113,6 +113,20 @@ export type Markup = string;
 
 // ---- Moving pieces ----
 
+/** Slide one row or column by one, to the right or down (1), to the left or up (-1). */
+export interface Shift {
+  readonly line: 'row' | 'column';
+  readonly index: number;
+  readonly by: 1 | -1;
+}
+export interface LoopoverContent {
+  readonly view: {
+    readonly size: number;
+    readonly tiles: readonly number[];
+    readonly scramble: readonly Shift[];
+    readonly best: number;
+  };
+}
 export type Peg = 0 | 1 | 2;
 export interface HanoiContent {
   readonly view: {
