@@ -235,6 +235,15 @@ export interface HanoiContent {
 export interface JugsContent {
   readonly view: { readonly capacity: readonly number[]; readonly target: number; readonly best: number };
 }
+export interface RiverContent {
+  readonly view: {
+    readonly items: readonly string[];
+    /** Pairs of item numbers: the first eats the second. */
+    readonly eats: readonly (readonly [number, number])[];
+    readonly seats: number;
+    readonly best: number;
+  };
+}
 
 /** Every board, and what it needs. */
 export interface Contents {

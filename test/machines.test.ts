@@ -27,6 +27,7 @@ import {
 } from '../src/machines/marks.ts';
 import { dragPath, mazeMachine, pressPath, writePath } from '../src/machines/maze.ts';
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
+import { riverMachine } from '../src/machines/river.ts';
 import { cellsOnLine, searchMachine } from '../src/machines/search.ts';
 import { lettersOf, usedTiles } from '../src/machines/spelling.ts';
 import { chipLook, pressChip, ruleOut, tableMachine } from '../src/machines/table.ts';
@@ -451,6 +452,25 @@ test('water jugs: 4 liters from jugs of 3 and 5 take six moves', () => {
   ]).position;
   assert.deepEqual(amounts, [0, 2]);
   assert.equal(refusal(machine, [{ from: 0, to: 'drain' }]), 'Nothing would flow.');
+});
+
+test('river crossing: the wolf, the goat and the cabbage take seven crossings', () => {
+  const [wolf, goat, cabbage] = [0, 1, 2];
+  const machine = riverMachine({
+    view: {
+      items: ['wolf', 'goat', 'cabbage'],
+      eats: [
+        [wolf, goat],
+        [goat, cabbage],
+      ],
+      seats: 1,
+      best: 7,
+    },
+  });
+  assert.equal(machine.finish(machine.start).length, 7);
+  assert.equal(refusal(machine, [[wolf]]), 'Stop! If you leave now, the goat eats the cabbage.');
+  assert.equal(refusal(machine, [[wolf, goat]]), 'The boat only holds 1 passenger.');
+  assert.equal(refusal(machine, [[goat], [], [goat]]), 'They are on the other bank.');
 });
 
 describe('a damaged save never brings back a damaged board', () => {
