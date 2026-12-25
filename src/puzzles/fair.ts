@@ -10,6 +10,7 @@
 //   question     every option looks different, and only one of them is right
 import type { Address } from '../core/address.ts';
 import type { Rng } from '../core/random.ts';
+import { type Box, type Drawing, looksSame, svg } from '../drawing/figure.ts';
 import type { Proof } from '../logic/proof.ts';
 import type { Machine } from '../machines/machine.ts';
 import type { ChoiceContent, ChoiceLayout, Markup } from '../machines/content.ts';
@@ -57,16 +58,16 @@ export function playable<State, Instruction, Place, Content>(
 // A good wrong option is not random: it is the answer you get by making one particular mistake. Because each
 // one is built from its mistake, the reason it is wrong is known in advance and can be shown.
 
-/** Two options are the same if they have the same key. */
-export interface Option {
-  readonly html: Markup;
-  readonly key: string;
-}
+/** Two options are the same if they have the same key, or if their drawings look the same. */
+export type Option =
+  { readonly html: Markup; readonly key: string } | { readonly html: Markup; readonly drawing: Drawing };
 export type WrongOption = Option & { readonly why: string };
 
 export const textOption = (text: string): Option => ({ html: text, key: text });
+export const pictureOption = (drawing: Drawing, box?: Box): Option => ({ html: svg(drawing, box), drawing });
 
-const same = (a: Option, b: Option): boolean => a.key === b.key;
+const same = (a: Option, b: Option): boolean =>
+  'drawing' in a ? 'drawing' in b && looksSame(a.drawing, b.drawing) : 'key' in b && a.key === b.key;
 
 export interface QuestionParts {
   readonly prompt: string;

@@ -38,6 +38,9 @@
 .ink-stripe {
   fill: url(#stripe);
 }
+.options .figure {
+  stroke-width: 2;
+}
 .rebus text {
   fill: currentColor;
   stroke: none;
@@ -96,6 +99,31 @@
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 0.6rem;
   max-width: 46rem;
+}
+.options.figures {
+  grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr));
+}
+.options.figures.wide {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  max-width: 36rem;
+}
+/* Drawings get the full width; the letter sits in the corner. */
+.figures .option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.6rem 0.5rem 0.5rem;
+}
+.figures .letter {
+  position: absolute;
+  left: 0.55rem;
+  top: 0.3rem;
+}
+.figures .content {
+  width: 100%;
+}
+.figures .why {
+  padding: 0 0.3rem 0.2rem;
 }
 .option {
   display: grid;
