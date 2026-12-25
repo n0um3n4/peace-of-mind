@@ -36,6 +36,7 @@ export const FAMILIES = [
         blurb: 'A Latin square with “less than” signs between squares.',
       },
       { id: 'suguru', title: 'Suguru', blurb: 'Count up inside each region; equal numbers never touch.' },
+      { id: 'kakuro', title: 'Kakuro', blurb: 'A crossword made of sums.' },
     ],
   },
   {

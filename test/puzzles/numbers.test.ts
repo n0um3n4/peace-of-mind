@@ -141,4 +141,46 @@ checkFamily('numbers', {
       repeats(values, i, [...must(mates[i]), ...grid.around(i)]);
     isOnlySolution(solutionsOf(domains, { broken }), answer);
   }),
+
+  kakuro: on('numbers', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const blocks = must(view.runs);
+    const isBlock = (i: number): boolean => blocks[i] !== undefined;
+    const runFrom = (i: number, dx: number, dy: number, total: number | undefined) => {
+      const line = grid.look(i, dx, dy);
+      const end = line.findIndex(isBlock);
+      const cells = end < 0 ? line : line.slice(0, end);
+      assert.equal(cells.length > 0, total !== undefined, 'a clue is printed exactly where a run starts');
+      assert.notEqual(cells.length, 1, 'no run has only one square');
+      return total === undefined ? [] : [{ total, cells }];
+    };
+    const runs = grid.list
+      .filter(isBlock)
+      .flatMap((i) => [...runFrom(i, 1, 0, blocks[i]?.across), ...runFrom(i, 0, 1, blocks[i]?.down)]);
+    // Blocks hold nothing, so this solves for the open squares only.
+    const open = grid.list.filter((i) => !isBlock(i));
+    const domains = domainsOf(view);
+    const runsAt = open.map((i) =>
+      runs
+        .filter(({ cells }) => cells.includes(i))
+        .map(({ total, cells }) => ({ total, places: cells.map((cell) => open.indexOf(cell)) })),
+    );
+    const broken = (values: Values, n: number): boolean =>
+      must(runsAt[n]).some(
+        ({ total, places }) =>
+          !isSumPossible(
+            total,
+            places.map((place) => values[place] ?? null),
+          ),
+      );
+    const solutions = solutionsOf(
+      open.map((i) => must(domains[i])),
+      { broken },
+    );
+    isOnlySolution(
+      solutions,
+      open.map((i) => answer[i]),
+    );
+    assert.ok(grid.list.filter(isBlock).every((i) => answer[i] === null));
+  }),
 });
