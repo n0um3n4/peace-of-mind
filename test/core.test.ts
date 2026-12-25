@@ -1,6 +1,17 @@
 // The foundations: numbers, grids and readers, checked against facts that are known from elsewhere.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import {
+  fromJson,
+  listOf,
+  nullOr,
+  oneOf,
+  recordOf,
+  shapeOf,
+  textLike,
+  trueOrFalse,
+  wholeNumber,
+} from '../src/core/parse.ts';
 import { createRng, retry } from '../src/core/random.ts';
 import { ascending, range } from './support/basics.ts';
 
@@ -51,5 +62,37 @@ describe('random numbers', () => {
       'made',
     );
     assert.throws(() => retry(() => null, 5), /No valid puzzle in 5 tries/);
+  });
+});
+
+describe('reading data that cannot be trusted', () => {
+  const readPoint = shapeOf({ x: wholeNumber(0, 9), y: wholeNumber(0, 9) });
+
+  test('good data comes back as it is', () => {
+    assert.deepEqual(readPoint({ x: 3, y: 4 }), { x: 3, y: 4 });
+    assert.deepEqual(listOf(readPoint)([{ x: 1, y: 2 }]), [{ x: 1, y: 2 }]);
+    assert.equal(nullOr(oneOf(['a', 'b']))('b'), 'b');
+    assert.equal(nullOr(oneOf(['a', 'b']))(null), null);
+    assert.equal(textLike(/^[a-z]+$/)('abc'), 'abc');
+    assert.equal(trueOrFalse(false), false, 'false is a value, not a failure');
+  });
+
+  test('anything else comes back as undefined', () => {
+    for (const data of [null, undefined, 5, 'x', [], {}, { x: 3 }, { x: 3, y: '4' }, { x: 3, y: 10 }])
+      assert.equal(readPoint(data), undefined);
+    for (const n of [-1, 10, 1.5, NaN, Infinity, '5', null])
+      assert.equal(wholeNumber(0, 9)(n), undefined, String(n));
+    assert.equal(listOf(readPoint)([{ x: 1, y: 2 }, null]), undefined, 'one bad item spoils a list');
+    assert.equal(listOf(readPoint)({ length: 0 }), undefined);
+    assert.equal(fromJson('{"x":'), undefined);
+  });
+
+  test('unknown fields are dropped, and so are bad entries of a record', () => {
+    assert.deepEqual(readPoint({ x: 3, y: 4, z: 5 }), { x: 3, y: 4 });
+    const readTotals = recordOf(oneOf(['easy', 'hard']), wholeNumber(0, 99));
+    assert.deepEqual(readTotals({ easy: 2, hard: -1, other: 3 }), { easy: 2 });
+    // A field that only looks like it is there, because every object has it.
+    assert.equal(shapeOf({ toString: textLike(/./) })({}), undefined);
+    assert.deepEqual(readTotals(fromJson('{"__proto__": {"easy": 5}, "easy": 1}')), { easy: 1 });
   });
 });
