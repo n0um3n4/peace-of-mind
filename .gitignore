@@ -1,4 +1,7 @@
 node_modules/
 dist/
+# Results of the browser tests
+test-results/
+playwright-report/
 *.log
 .DS_Store
