@@ -8,6 +8,13 @@
 :root {
   color-scheme: light dark;
 
+  /* The table on which everything lies, and the lamp above it. They are the same by day and by night. */
+  --table: light-dark(#0f4a3b, #0f4a3b);
+  --on-table: light-dark(#f7faf5, #f7faf5);
+  --on-table-soft: light-dark(#bcd8cb, #bcd8cb);
+  --lamp: light-dark(#ffc83d, #ffc83d);
+  --on-lamp: light-dark(#12382d, #12382d);
+
   /* Surfaces */
   --paper: light-dark(#f3f6f1, #0f1613);
   --card: light-dark(#ffffff, #18221e);

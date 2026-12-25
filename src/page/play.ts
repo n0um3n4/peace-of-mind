@@ -30,6 +30,7 @@ import { type Desk, type Marks, NO_MARKS, type Tone, type View } from './board.t
 import { openBoard } from './boards.ts';
 import { button, el, fillWith, isTyping } from './dom.ts';
 import type { MakePuzzle } from './maker.ts';
+import { createPiece } from './piece.ts';
 
 interface Room {
   readonly code: PuzzleCode;
@@ -125,7 +126,7 @@ function createMessage(): { readonly element: HTMLElement; readonly say: Room['s
   return {
     element,
     say(text, tone = 'plain') {
-      element.textContent = text;
+      fillWith(element, tone === 'solved' && createPiece('closed'), text);
       element.className = `message ${tone}`;
       // On a narrow screen a message can take several lines. That space stays: if it closed up again with the
       // player's next move, the whole board would jump away from under their finger.
@@ -172,7 +173,7 @@ function startGame<State, Instruction, Place>(
   function advance(next: Game<State>, nextMarks: Marks<Place> = NO_MARKS): void {
     if (next.status === 'solved' && isOpen()) {
       if (!game.isOld) memory.addSolved(code, next);
-      say(praise(next), 'good');
+      say(praise(next), 'solved');
     }
     game = next;
     marks = nextMarks;
@@ -206,7 +207,7 @@ function startGame<State, Instruction, Place>(
     const isWrong = isMistake && place !== null;
     say(text, 'hint');
     advance(taken.game, isWrong ? { wrong: [place], hinted: null } : { wrong: [], hinted: place });
-    if (taken.game.status === 'solved') say(`${text} ${praise(taken.game)}`, 'good');
+    if (taken.game.status === 'solved') say(`${text} ${praise(taken.game)}`, 'solved');
     if (place !== null) view.goTo?.(place);
   });
   const { mistakes } = machine;
@@ -252,7 +253,7 @@ function startGame<State, Instruction, Place>(
   fillWith(board);
   const view = mount(board, desk);
   draw();
-  if (game.status === 'solved') say('You have already solved this one.', 'good');
+  if (game.status === 'solved') say('You have already solved this one.', 'solved');
   else if (game.status === 'shown') say(SHOWN);
   else if (game.state !== machine.start) say('Carrying on where you left off.');
 }

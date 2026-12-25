@@ -28,6 +28,7 @@ const PLAN: Readonly<Record<string, readonly string[]>> = {
   worker: ['puzzles/code.ts', 'puzzles/make.ts'],
   page: [
     'core',
+    'drawing/logo.ts',
     'drawing/polygon.ts',
     'game',
     'logic/options.ts',

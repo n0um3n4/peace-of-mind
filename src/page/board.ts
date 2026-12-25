@@ -7,7 +7,7 @@
 import type { Address } from '../core/address.ts';
 import type { Machine } from '../machines/machine.ts';
 
-export type Tone = 'plain' | 'good' | 'bad' | 'hint';
+export type Tone = 'plain' | 'good' | 'bad' | 'hint' | 'solved';
 
 /** What a board can ask for. */
 export interface Desk<State, Instruction> {

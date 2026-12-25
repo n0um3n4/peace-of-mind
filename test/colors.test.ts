@@ -27,6 +27,9 @@ const SOLID: Readonly<Record<string, readonly string[]>> = {
   'on-accent': ['accent', 'bad'],
   'on-pen': ['pen'],
   'on-tone': TONES,
+  'on-table': ['table'],
+  'on-table-soft': ['table'],
+  'on-lamp': ['lamp', 'on-table-soft'],
   paper: ['strong'],
   ink: ['water'],
 };

@@ -60,7 +60,8 @@
 }
 .message.good,
 .message.bad,
-.message.hint {
+.message.hint,
+.message.solved {
   padding: 0.5rem 0.8rem;
   border-radius: 8px;
 }
@@ -72,6 +73,28 @@
 }
 .message.hint {
   background: var(--amber-soft);
+}
+/* Everything is in place: the piece lies on the table, with its eye closed. */
+.message.solved {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: var(--table);
+  color: var(--on-table);
+}
+.message .logo-piece {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  /* So that this message is as high as all others, and the board does not move. */
+  margin: -0.3rem;
+  animation: fall-into-place 0.45s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+@keyframes fall-into-place {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem) rotate(-14deg);
+  }
 }
 .beside {
   display: grid;

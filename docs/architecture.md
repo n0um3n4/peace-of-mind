@@ -34,7 +34,7 @@ browser storage    how far you got
 | ---------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `core/`          | grids, addresses, random numbers, reading unknown data    | nothing                                                                     |
 | `data/`          | words, phrases, pictures                                  | `core`                                                                      |
-| `drawing/`       | figures, folded paper, cubes, as plain data               | `core`                                                                      |
+| `drawing/`       | figures, folded paper, cubes, the logo, as plain data     | `core`                                                                      |
 | `logic/`         | solvers and proofs                                        | `core`                                                                      |
 | `machines/`      | the rules of every board                                  | `core`, and a few files of the three above                                  |
 | `puzzles/`       | the list of all puzzles, and one generator for each       | everything above                                                            |
