@@ -231,3 +231,33 @@
 .passenger:disabled {
   opacity: 0.55;
 }
+.tangram {
+  display: block;
+  width: min(100%, var(--ratio) * 74vh, 640px);
+  touch-action: none;
+  user-select: none;
+}
+.silhouette {
+  fill: var(--silhouette);
+  fill-rule: evenodd;
+}
+.piece {
+  fill: var(--tone);
+  stroke: var(--card);
+  stroke-width: 0.04;
+  stroke-linejoin: round;
+  cursor: grab;
+  outline: none;
+}
+.piece.selected {
+  stroke: var(--ink);
+  stroke-width: 0.07;
+}
+.piece.fixed {
+  cursor: default;
+  opacity: 0.75;
+}
+.piece.wrong {
+  stroke: var(--bad);
+  stroke-width: 0.1;
+}
