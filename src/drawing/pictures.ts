@@ -4,6 +4,7 @@
 // Every scene fills a square of 300 x 300 and returns the inside of an SVG.
 import { range } from '../core/address.ts';
 import type { Rng } from '../core/random.ts';
+import { cos, sin } from '../core/steady.ts';
 
 type Scene = (rng: Rng) => string;
 
@@ -109,6 +110,87 @@ const city: Scene = (rng) => {
     circle(moonX, moonY, 24, '#f6efcf'),
     circle(moonX + 9, moonY - 6, 21, '#1a2450'),
     street,
+  ].join('');
+};
+
+const reef: Scene = (rng) => {
+  const fish = many(6, () => {
+    const [x, y, size, way] = [
+      rng.between(45, 255),
+      rng.between(35, 215),
+      rng.between(16, 34),
+      rng.pick([-1, 1]),
+    ];
+    const [body, stripe] = rng.pick([
+      ['#ff8c42', '#fff'],
+      ['#ffd166', '#26547c'],
+      ['#ef476f', '#ffe1ea'],
+      ['#9b5de5', '#f1e4ff'],
+      ['#06d6a0', '#073b4c'],
+    ]);
+    const tail = `M${n(-size * 0.8)} 0 L${n(-size * 1.5)} ${n(-size * 0.5)} V${n(size * 0.5)}Z`;
+    const band = `M${n(-size * 0.1)} ${n(-size * 0.56)} q${n(size * 0.3)} ${n(size * 0.56)} 0 ${n(size * 1.12)}`;
+    return [
+      `<g transform="translate(${x} ${y}) scale(${way} 1)">`,
+      path(tail, body),
+      oval(0, 0, size, size * 0.58, body),
+      path(band, 'none', ` stroke="${stripe}" stroke-width="${n(size * 0.2)}"`),
+      circle(size * 0.58, -size * 0.12, size * 0.11, '#1b1b2f'),
+      '</g>',
+    ].join('');
+  });
+  const weed = many(12, (i) => {
+    const [x, height] = [i * 26 + rng.int(14), rng.between(40, 110)];
+    return line(
+      `M${x} 300 q-14 ${n(-height / 3)} 0 ${n(-height / 2)} t0 ${n(-height / 2)}`,
+      rng.pick(['#2a9d5c', '#1f7a4d', '#63b56b', '#d1495b']),
+      rng.between(5, 9),
+    );
+  });
+  const bubbles = many(18, () =>
+    circle(rng.int(300), rng.int(240), rng.between(2, 7), 'none', ' stroke="#d7f3fa" stroke-width="1.6"'),
+  );
+  return [
+    sky(['#3aa6c4', '#2f93b5', '#257da1', '#1d678a', '#165273']),
+    bubbles,
+    path('M0 272 Q80 250 150 270 T300 262 V300 H0Z', '#e2c48d'),
+    weed,
+    fish,
+  ].join('');
+};
+
+const flower: Scene = (rng) => {
+  const [petal, dark] = rng.pick([
+    ['#ef6f6c', '#c94c57'],
+    ['#f7b32b', '#dd8d1d'],
+    ['#a06cd5', '#7a49b0'],
+    ['#5fa8d3', '#3d7ea6'],
+  ]);
+  const petals = rng.between(8, 13);
+  const ring = (length: number, width: number, color: string, shift: number): string =>
+    many(
+      petals,
+      (i) =>
+        `<ellipse cx="150" cy="${120 - length}" rx="${width}" ry="${length * 0.62}" fill="${color}" transform="rotate(${n((360 / petals) * (i + shift))} 150 120)"/>`,
+    );
+  // The angle between one seed and the next is the golden angle, as in a real sunflower.
+  const seeds = many(40, (i) =>
+    circle(
+      150 + cos(i * 137.5) * Math.sqrt(i) * 3.6,
+      120 + sin(i * 137.5) * Math.sqrt(i) * 3.6,
+      1.8,
+      '#5a3b1c',
+    ),
+  );
+  return [
+    sky(['#fdf2d8', '#f7e7c3', '#eedcae', '#e3cf98']),
+    line(`M150 130 Q${rng.between(130, 170)} 220 150 300`, '#4b8b4b', 9),
+    path('M150 235 Q95 195 52 224 Q98 262 150 235Z', '#5da35d'),
+    path('M150 262 Q205 215 250 246 Q206 288 150 262Z', '#478547'),
+    ring(66, 19, dark, 0.5),
+    ring(56, 17, petal, 0),
+    circle(150, 120, 27, '#8a5a2b'),
+    seeds,
   ].join('');
 };
 
@@ -276,14 +358,79 @@ const desert: Scene = (rng) => {
   ].join('');
 };
 
+const owl: Scene = (rng) => {
+  const [body, chest, eye] = rng.pick([
+    ['#7a5230', '#d9b382', '#f4a300'],
+    ['#5c6b8a', '#cfd8ea', '#ffcf33'],
+    ['#8a4b4b', '#edc4b3', '#7bc47f'],
+  ]);
+  const feathers = many(5, (row) =>
+    many(6 - (row % 2), (i) =>
+      path(
+        `M${n(112 + i * 15 + (row % 2) * 7.5)} ${168 + row * 16} q7.5 12 15 0`,
+        'none',
+        ` stroke="${body}" stroke-width="3"`,
+      ),
+    ),
+  );
+  const leaves = many(9, (i) => {
+    const [x, y] = [i * 36 + rng.int(12), 250 + rng.int(8)];
+    const color = rng.pick(['#5b8c5a', '#7fb069', '#e6aa68']);
+    return oval(x, y, 14, 7, color, ` transform="rotate(${rng.between(-50, 50)} ${x} ${y})"`);
+  });
+  const bothSides = (draw: (x: number) => string): string => draw(-1) + draw(1);
+  return [
+    sky(rng.pick([NIGHT, DUSK])),
+    many(25, () => circle(rng.int(300), rng.int(230), 1.2, '#fff')),
+    circle(rng.between(45, 255), 55, 30, '#f8f0cf'),
+    path('M100 92 L92 48 L128 76 H172 L208 48 L200 92Z', body),
+    oval(150, 170, 66, 88, body),
+    oval(150, 192, 47, 60, chest),
+    feathers,
+    bothSides((side) => circle(150 + side * 26, 112, 25, '#fbf7ea')),
+    bothSides((side) => circle(150 + side * 26, 112, 16, eye)),
+    bothSides((side) => circle(150 + side * 24, 112, 8, '#1c1c28')),
+    path('M142 126 H158 L150 144Z', '#e08e2b'),
+    rect(0, 250, 300, 15, '#5a3d2b'),
+    leaves,
+    line('M128 248 v12 M138 248 v12 M162 248 v12 M172 248 v12', '#e08e2b', 6),
+  ].join('');
+};
+
+const mosaic: Scene = (rng) => {
+  const colors = rng.pick([
+    ['#264653', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51'],
+    ['#355070', '#6d597a', '#b56576', '#e56b6f', '#eaac8b'],
+    ['#606c38', '#a3b18a', '#fefae0', '#dda15e', '#bc6c25'],
+  ]);
+  return many(36, (i) => {
+    const [x, y] = [(i % 6) * 50, Math.floor(i / 6) * 50];
+    const [ground = '', main = '', detail = ''] = rng.shuffle(colors);
+    const diamond = `M${x + 25} ${y + 4} L${x + 46} ${y + 25} L${x + 25} ${y + 46} L${x + 4} ${y + 25}Z`;
+    const pattern = rng.pick([
+      path(`M${x} ${y} h50 v50Z`, main),
+      path(`M${x} ${y} A50 50 0 0 1 ${x + 50} ${y + 50} H${x}Z`, main),
+      circle(x + 25, y + 25, 17, main) + circle(x + 25, y + 25, 8, detail),
+      path(diamond, main),
+      rect(x, y + 10, 51, 10, main) + rect(x, y + 30, 51, 10, detail),
+    ]);
+    return rect(x, y, 51, 51, ground) + pattern;
+  });
+};
+
 /** The order matters: a seed picks a scene by its position. */
 export const SCENES: Readonly<Record<string, Scene>> = {
   hills,
   sailing,
   city,
+  reef,
+  flower,
   balloons,
   mountains,
   lighthouse,
   space,
   desert,
+  owl,
+  mosaic,
 };
+export const drawPicture: Scene = (rng) => rng.pick(Object.values(SCENES))(rng);
