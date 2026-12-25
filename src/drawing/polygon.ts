@@ -1,11 +1,13 @@
 // Flat geometry for the tangram and the folded paper. Every shape is convex, which keeps all of this simple.
 import { at } from '../core/address.ts';
-import { cos, sin } from '../core/steady.ts';
+import { cos, hypot, sin } from '../core/steady.ts';
 
 export type Point = readonly [x: number, y: number];
 export type Polygon = readonly Point[];
 /** Two points: from here to there. */
 export type Segment = readonly [Point, Point];
+
+const NEARLY = 1e-6; // positions involve √2, so compare with a little slack
 
 /** Every side of a polygon, from each corner to the next. */
 export const sidesOf = (points: Polygon): Segment[] =>
@@ -14,10 +16,47 @@ export const sidesOf = (points: Polygon): Segment[] =>
 export const signedArea = (points: Polygon): number =>
   sidesOf(points).reduce((sum, [[x, y], [nextX, nextY]]) => sum + (x * nextY - nextX * y) / 2, 0);
 
+/** Points listed the same way round, so "inside" is always on the same side of every edge. */
+const wound = (points: Polygon): Polygon => (signedArea(points) < 0 ? points.toReversed() : points);
+
 /** Where the line from `from` to `to` crosses an edge, given how far each end is on either side of it. */
 export function crossingPoint([from, to]: Segment, here: number, there: number): Point {
   const t = here / (here - there);
   return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+}
+
+/** The area shared by two convex shapes: cut the first along each edge of the second. */
+export function overlap(a: Polygon, b: Polygon): number {
+  let shape = a;
+  for (const [[x1, y1], [x2, y2]] of sidesOf(wound(b))) {
+    if (shape.length === 0) break;
+    const side = ([x, y]: Point): number => (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1);
+    const kept: Point[] = [];
+    for (const edge of sidesOf(shape)) {
+      const [here, there] = [side(edge[0]), side(edge[1])];
+      if (here >= 0) kept.push(edge[0]);
+      if ((here > 0 && there < 0) || (here < 0 && there > 0)) kept.push(crossingPoint(edge, here, there));
+    }
+    shape = kept;
+  }
+  return shape.length < 3 ? 0 : Math.abs(signedArea(shape));
+}
+
+/** How much border two shapes share: the total length where their edges lie along each other. */
+export function sharedBorder(a: Polygon, b: Polygon): number {
+  let total = 0;
+  for (const [[x1, y1], [x2, y2]] of sidesOf(a)) {
+    const length = hypot(x2 - x1, y2 - y1);
+    const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
+    const offLine = ([x, y]: Point): boolean => Math.abs((x - x1) * uy - (y - y1) * ux) > NEARLY;
+    const along = ([x, y]: Point): number => (x - x1) * ux + (y - y1) * uy;
+    for (const [from, to] of sidesOf(b)) {
+      if (offLine(from) || offLine(to)) continue;
+      const [p, q] = [along(from), along(to)];
+      total += Math.max(0, Math.min(length, Math.max(p, q)) - Math.max(0, Math.min(p, q)));
+    }
+  }
+  return total;
 }
 
 export const moveBy = (points: Polygon, dx: number, dy: number): Point[] =>
@@ -75,6 +114,10 @@ export const PIECES: readonly TangramPiece[] = [
     canFlip: true,
   },
 ];
+
+/** Does this shape lie fully inside the figure made of `parts` (which do not overlap each other)? */
+export const liesInside = (points: Polygon, parts: readonly Polygon[]): boolean =>
+  Math.abs(parts.reduce((sum, part) => sum + overlap(points, part), 0) - Math.abs(signedArea(points))) < 1e-4;
 
 /** Every way to put `points` so that one of its corners meets one of `corners`. */
 export const cornerFits = (points: Polygon, corners: Polygon): Point[][] =>
