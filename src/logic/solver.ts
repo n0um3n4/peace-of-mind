@@ -11,6 +11,7 @@
 // proves that the answer is unique: every crossing-out was compulsory, so nothing else can fit. (The tests
 // check that claim with separate brute-force solvers that share none of this code.)
 import { type Address, type Table, at } from '../core/address.ts';
+import type { Rng } from '../core/random.ts';
 import { type Bits, type Options, bitsAt, isSingle, lowestOf, valueOf } from './options.ts';
 import { type Finding, type Proof, prove } from './proof.ts';
 
@@ -61,6 +62,11 @@ export interface BuildSettings {
 
 export interface Solver<A extends Address> {
   readonly solve: (start: Table<A, Bits>, settings?: SolveSettings) => Verdict<A>;
+  /**
+   * Run the engine as a builder: fill the board at random while obeying every rule. This is how answers are
+   * made for puzzles whose rules random filling would almost never satisfy. Null when the budget runs out.
+   */
+  readonly build: (start: Table<A, Bits>, rng: Rng, settings?: BuildSettings) => Options<A> | null;
 }
 
 interface Clash {
@@ -198,5 +204,30 @@ export function createSolver<A extends Address>(places: readonly A[], rules: rea
     });
   }
 
-  return { solve };
+  function build(start: Table<A, Bits>, rng: Rng, { budget = 3000 }: BuildSettings = {}): Options<A> | null {
+    const first: Options<A> = Int32Array.from(start);
+    if (settle(first, everyRule, Infinity, null)) return null;
+    const order = rng.shuffle(places);
+    let left = budget;
+    const extend = (options: Options<A>, from: number): Options<A> | null => {
+      let position = from;
+      while (position < order.length && isSingle(bitsAt(options, at(order, position)))) position++;
+      if (position === order.length) return options;
+      const place = at(order, position);
+      const bits: Bits[] = [];
+      for (let rest = bitsAt(options, place); rest !== 0; rest &= rest - 1) bits.push(lowestOf(rest));
+      for (const bit of rng.shuffle(bits)) {
+        if (left-- <= 0) return null;
+        const trial: Options<A> = options.slice();
+        trial[place] = bit;
+        if (settle(trial, at(rulesAt, place), Infinity, null)) continue;
+        const done = extend(trial, position + 1);
+        if (done) return done;
+      }
+      return null;
+    };
+    return extend(first, 0);
+  }
+
+  return { solve, build };
 }
