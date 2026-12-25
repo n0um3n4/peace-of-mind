@@ -5,7 +5,16 @@
 import { at } from '../../core/address.ts';
 import type { Rng } from '../../core/random.ts';
 import { count } from '../../core/text.ts';
-import { BY_SIDES, type Figure, POINTED, type Shape, sideCount } from '../../drawing/figure.ts';
+import {
+  BY_SIDES,
+  type Figure,
+  HANDED,
+  POINTED,
+  ROOMY,
+  type Shading,
+  type Shape,
+  sideCount,
+} from '../../drawing/figure.ts';
 
 /** New values for some properties of a figure. */
 type Change = Partial<Figure>;
@@ -32,11 +41,50 @@ const eachTime = (words: string): Pick<ChangeRule, 'text' | 'once'> => ({
   once: `${words}.`,
 });
 
+export const SHADINGS: readonly Shading[] = ['none', 'stripe', 'solid'];
+export const SHADING_WORDS: Readonly<Record<Shading, string>> = {
+  none: 'empty',
+  stripe: 'striped',
+  solid: 'solid',
+};
+const INNER_SHAPES: readonly Shape[] = ['circle', 'square', 'triangle', 'cross'];
+
 /** Eight directions, going round and round. */
 const wrap = (eighths: number): number => ((eighths % 8) + 8) % 8;
 const direction = (by: number): string => (by > 0 ? 'clockwise' : 'counterclockwise');
 
-type Kind = 'turn' | 'spot' | 'dots' | 'size' | 'sides';
+/** A property that repeats a short list of values: A, B, A, B or A, B, C, A. */
+function cycle<V>(
+  rng: Rng,
+  values: readonly V[],
+  look: {
+    readonly prop: keyof Figure;
+    readonly set: (value: V) => Change;
+    readonly noun: string;
+    readonly word: (value: V) => string;
+  },
+): ChangeRule {
+  const { prop, set, noun, word } = look;
+  const list = rng.sample(values, rng.pick([2, 3]));
+  const valueAt = (i: number): V => at(list, i % list.length);
+  const end = list.length === 3 ? ', and then starts again' : ' and back again';
+  return {
+    prop,
+    at: (i) => set(valueAt(i)),
+    text: `The ${noun} goes ${list.map(word).join(', ')}${end}.`,
+    once: `The ${noun} changes from ${word(valueAt(0))} to ${word(valueAt(1))}.`,
+    slips: (i) =>
+      values
+        .filter((value) => value !== valueAt(i))
+        .map((value) => ({
+          change: set(value),
+          why: `The ${noun} should be ${word(valueAt(i))} here, not ${word(value)}.`,
+        })),
+  };
+}
+const aShape = (shape: Shape): string => `a ${shape}`;
+
+type Kind = 'turn' | 'spot' | 'dots' | 'size' | 'sides' | 'shape' | 'fill' | 'inner' | 'flip';
 
 /** `steps` is how many figures in a row the rule has to cover. */
 const MAKERS: Readonly<Record<Kind, (rng: Rng, steps: number) => ChangeRule>> = {
@@ -133,12 +181,63 @@ const MAKERS: Readonly<Record<Kind, (rng: Rng, steps: number) => ChangeRule>> = 
           })),
     };
   },
+  shape: (rng) =>
+    cycle<Shape>(rng, ['circle', 'square', 'triangle', 'hexagon', 'star', 'cross'], {
+      prop: 'shape',
+      set: (shape) => ({ shape }),
+      noun: 'outline',
+      word: aShape,
+    }),
+  fill: (rng) =>
+    cycle(rng, SHADINGS, {
+      prop: 'fill',
+      set: (fill) => ({ fill }),
+      noun: 'shading',
+      word: (fill) => SHADING_WORDS[fill],
+    }),
+  inner: (rng) => ({
+    ...cycle(rng, INNER_SHAPES, {
+      prop: 'inner',
+      set: (inner) => ({ inner }),
+      noun: 'small shape inside',
+      word: aShape,
+    }),
+    shapes: ROOMY,
+  }),
+  flip(rng) {
+    const first = rng.chance(0.5);
+    const flipAt = (i: number): boolean => (i % 2 === 0) === first;
+    return {
+      prop: 'flip',
+      shapes: HANDED,
+      at: (i) => ({ flip: flipAt(i) }),
+      ...eachTime('The figure flips to its mirror image'),
+      slips: (i) => [
+        {
+          change: { flip: !flipAt(i) },
+          why: 'It did not flip. Here it should be the mirror image of the one before.',
+        },
+      ],
+    };
+  },
 };
-const EVERY_KIND: readonly Kind[] = ['turn', 'spot', 'dots', 'size', 'sides'];
+const EVERY_KIND: readonly Kind[] = [
+  'turn',
+  'spot',
+  'dots',
+  'size',
+  'sides',
+  'shape',
+  'fill',
+  'inner',
+  'flip',
+];
 
 /** Two rules can share a figure unless they fight over the same property or space. The first clashes with the rest. */
 const CLASHES: readonly (readonly [Kind, ...Kind[]])[] = [
-  ['turn', 'sides'],
+  ['turn', 'flip', 'sides', 'shape', 'inner'],
+  ['flip', 'sides', 'shape', 'inner'],
+  ['sides', 'shape'],
   ['dots', 'spot'],
 ];
 const clash = (a: Kind, b: Kind): boolean =>
