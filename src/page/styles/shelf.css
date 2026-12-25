@@ -47,3 +47,7 @@
   border-radius: 8px;
   background: var(--card);
 }
+#search::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
