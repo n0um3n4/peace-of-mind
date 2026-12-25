@@ -1,4 +1,4 @@
-# ![Peace of Mind: everything falls into place](docs/brand/banner.png)
+# ![Peace of Mind: 63 kinds of logic puzzle. No account, no ads, no clock.](docs/brand/banner.png)
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 

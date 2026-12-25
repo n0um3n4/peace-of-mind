@@ -20,10 +20,9 @@ where it belongs, and you can let go of it. That is peace of mind, and a good pu
 there.
 
 _Reliable_ is the important word. A solver has been through every puzzle here, so there is a way, and it takes no
-guessing. And the page itself keeps quiet: no account, no ads, no clock, nobody looking over your shoulder. In four
-words:
+guessing. And the page itself keeps quiet, with nobody looking over your shoulder. In short:
 
-> **Everything falls into place.**
+> **63 kinds of logic puzzle. No account, no ads, no clock.**
 
 ## The logo
 

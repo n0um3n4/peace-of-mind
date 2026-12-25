@@ -21,7 +21,14 @@ test('texts that mention the number of puzzles are up to date', () => {
     readFileSync(new URL(`../${name}`, import.meta.url), 'utf8').includes(
       `${PUZZLE_IDS.length} kinds of logic puzzle`,
     );
-  const names = ['README.md', 'index.html', 'package.json', 'public/manifest.webmanifest'];
+  const names = [
+    'README.md',
+    'docs/brand.md',
+    'index.html',
+    'package.json',
+    'public/manifest.webmanifest',
+    'tools/brand/pictures.ts',
+  ];
   assert.deepEqual(
     names.filter((name) => !mentions(name)),
     [],

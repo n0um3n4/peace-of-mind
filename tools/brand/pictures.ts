@@ -79,16 +79,18 @@ export const DRAWINGS: ReadonlyMap<string, string> = new Map([
   ['docs/brand/steps.svg', drawSteps()],
 ]);
 
-/** The table with everything on it, as a web page, for places that only take a picture. A flat one has no small print. */
+/**
+ * The table with everything on it, as a web page, for places that only take a picture. Whatever font the computer has,
+ * each sentence stays on one line, and nothing else moves. When the number of kinds changes, draw the pictures again.
+ */
 export const POSTER = `
   <style>
     body { margin: 0; height: 100vh; box-sizing: border-box; padding: 0 6vw; display: grid; align-items: center;
-      grid-template-columns: 1fr 1fr; gap: 6vw; background: ${TABLE}; color: ${colorOf('on-table')};
-      font: 700 5.2vw/1.1 system-ui, sans-serif; letter-spacing: -0.02em }
+      grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6vw; background: ${TABLE};
+      color: ${colorOf('on-table-soft')}; font: 2.9vw/1.45 system-ui, sans-serif }
     svg { display: block; width: 100% }
-    p { margin: 0.9em 0 0 }
-    p + p { color: ${colorOf('on-table-soft')}; font: 400 2.1vw/1.4 system-ui, sans-serif; letter-spacing: 0 }
-    @media (max-height: 500px) { p + p { display: none } }
+    p { margin: 1.1em 0 0; white-space: nowrap }
+    p::first-line { color: ${colorOf('on-table')}; font-size: 3.4vw; font-weight: 700; letter-spacing: -0.01em }
   </style>
   <div>${LOGO}<p>63 kinds of logic puzzle.<br>No account, no ads, no clock.</p></div>
   ${BOARD_PICTURE}`;
