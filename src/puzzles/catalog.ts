@@ -96,6 +96,7 @@ export const FAMILIES = [
     title: 'Reasoning',
     puzzles: [
       { id: 'number-series', title: 'Number Series', blurb: 'Find the rule and the next number.' },
+      { id: 'wrong-number', title: 'Wrong Number', blurb: 'One number breaks the rule. Which?' },
       { id: 'magic-square', title: 'Magic Square', blurb: 'Every line adds up to the same total.' },
     ],
   },

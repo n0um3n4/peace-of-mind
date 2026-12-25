@@ -111,6 +111,30 @@ checkFamily('reasoning', {
     );
   }),
 
+  'wrong-number': on('choice', ({ view, answer, explain }) => {
+    const shown = termsIn(view.stage).map(Number);
+    assert.deepEqual(
+      view.options.map(({ html }) => Number(html)),
+      shown,
+    );
+    const [rule = '', correction = ''] = explain;
+    const [list = '', wrong, right] = groupsIn(
+      correction,
+      /^The list should read (.*), so (\d+) should be (\d+)\.$/,
+    );
+    const mended = list.split(', ').map(Number);
+    assert.deepEqual(follow(rule, mended, mended.length), mended, rule);
+    const different = shown.flatMap((n, i) => (n === mended[i] ? [] : [i]));
+    assert.deepEqual(different, [answer], 'exactly one number is wrong');
+    assert.deepEqual([shown[answer], mended[answer]], [Number(wrong), Number(right)]);
+    // Could another number be to blame instead? Try to mend the list at every other place.
+    const others = shown.flatMap((_, i) => (i === answer ? [] : [i]));
+    const isMendable = others.some((i) =>
+      upTo(2 * Math.max(...shown)).some((n) => plainlyNext(shown.with(i, n)).length > 0),
+    );
+    assert.ok(!isMendable, 'only one number can be to blame');
+  }),
+
   'magic-square': on('numbers', ({ view, answer }) => {
     const n = view.width;
     const squares = range(n * n);
