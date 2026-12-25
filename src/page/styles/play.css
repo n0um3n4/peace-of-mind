@@ -48,6 +48,21 @@
   padding: 0.5rem 0;
   max-width: 60rem;
 }
+.message.good,
+.message.bad,
+.message.hint {
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+}
+.message.good {
+  background: var(--accent-soft);
+}
+.message.bad {
+  background: var(--bad-soft);
+}
+.message.hint {
+  background: var(--amber-soft);
+}
 .beside {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
