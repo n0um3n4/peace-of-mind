@@ -119,6 +119,6 @@ describe('what the README promises', () => {
     const SVG = 'http://www.w3.org/2000/svg';
     const styles = readdirSync(new URL('src/page/styles/', ROOT)).map((name) => `src/page/styles/${name}`);
     for (const file of [...files.map((name) => `src/${name}`), ...styles, 'index.html'])
-      assert.doesNotMatch(read(file).replaceAll(SVG, ''), /\w+:\/\/|url\(\s*['"]?\/\//, file);
+      assert.doesNotMatch(read(file).replaceAll(SVG, ''), /\w:\/\/|url\(\s*['"]?\/\//, file);
   });
 });
