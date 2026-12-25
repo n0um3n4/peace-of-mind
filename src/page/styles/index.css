@@ -6,4 +6,5 @@
 /* Boards */
 @import './squares.css';
 @import './lines.css';
+@import './words.css';
 @import './moving.css';
