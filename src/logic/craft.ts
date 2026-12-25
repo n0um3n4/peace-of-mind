@@ -1,9 +1,10 @@
-// Two ways to turn an answer into a good puzzle.
+// Three ways to turn an answer into a good puzzle.
 //
 //   strip    has too many clues: take some away while the puzzle can still be proven
 //   reveal   has too few: add clues until it can be proven
+//   repair   has no answer that can be proven: change a little and see whether that helps
 //
-// Both of them hand back the proof together with the puzzle it is about. That matters: it would be easy to
+// Each of them hands back the proof together with the puzzle it is about. That matters: it would be easy to
 // prove one set of clues and publish another, and nobody would notice until a player got stuck.
 import type { Address } from '../core/address.ts';
 import type { Rng } from '../core/random.ts';
@@ -55,4 +56,34 @@ export function reveal<A extends Address>(
     if (verdict.status === 'impossible') throw new Error('The clues contradict each other');
     clues.add(rng.pick(verdict.unclear));
   }
+}
+
+/** How far from done? */
+const distance = <A extends Address>(verdict: Verdict<A>): number =>
+  verdict.status === 'solved' ? 0 : verdict.status === 'stuck' ? verdict.unclear.length : Infinity;
+
+/**
+ * Repair instead of retry. For many puzzles almost no random answer is unique, so starting over wastes nearly
+ * all the work. Instead: change a small part of the answer where the solver got stuck, and keep the change if
+ * no more places are left open than before. `change` may return null if an idea was no good.
+ */
+export function repair<Candidate, A extends Address>(
+  first: Candidate,
+  steps: {
+    readonly tries: number;
+    readonly prove: (candidate: Candidate) => Verdict<A>;
+    readonly change: (candidate: Candidate, verdict: Exclude<Verdict<A>, Proof<A>>) => Candidate | null;
+  },
+): { readonly candidate: Candidate; readonly proof: Proof<A> } | null {
+  let candidate = first;
+  let verdict = steps.prove(first);
+  for (let i = 0; i < steps.tries && verdict.status !== 'solved'; i++) {
+    const changed = steps.change(candidate, verdict);
+    if (changed === null) continue;
+    const next = steps.prove(changed);
+    if (next.status !== 'impossible' && distance(next) <= distance(verdict)) {
+      [candidate, verdict] = [changed, next];
+    }
+  }
+  return verdict.status === 'solved' ? { candidate, proof: verdict } : null;
 }

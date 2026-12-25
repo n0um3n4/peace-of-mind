@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type Address, createAddresses } from '../src/core/address.ts';
 import { createRng } from '../src/core/random.ts';
-import { reveal, strip } from '../src/logic/craft.ts';
+import { repair, reveal, strip } from '../src/logic/craft.ts';
 import { NO, UNSURE, YES, bitOf, upTo } from '../src/logic/options.ts';
 import { explain } from '../src/logic/proof.ts';
 import { eachOnce, exactly, lessThan, matchesOne } from '../src/logic/rules.ts';
@@ -126,5 +126,16 @@ describe('making a puzzle out of an answer', () => {
     const made = reveal([], createRng('reveal'), prove);
     assert.equal(made.clues.size, 3);
     assert.deepEqual(made.proof.answer, answer);
+  });
+
+  test('repair changes a candidate until it can be proven', () => {
+    const made = repair(new Set<Spot>(), {
+      tries: 20,
+      prove,
+      change: (shown, verdict) =>
+        verdict.status === 'stuck' ? new Set([...shown, must(verdict.unclear[0])]) : null,
+    });
+    assert.equal(made?.candidate.size, 3);
+    assert.equal(repair(new Set<Spot>(), { tries: 20, prove, change: () => null }), null);
   });
 });
