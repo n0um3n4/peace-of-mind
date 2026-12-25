@@ -41,5 +41,9 @@ From then on, every push to the default branch is tested, and goes online if all
 [The Unlicense](LICENSE): this project is in the public domain. Use it, change it, sell it. You do not have to ask, or to
 name anybody.
 
+One part is not ours to give away. The dictionary in `src/data/word-list.ts` comes from
+[SCOWL](http://wordlist.aspell.net/) by Kevin Atkinson and others. You can use, change and sell it as well, but
+[its own license](public/dictionary-license.txt) has to stay with it.
+
 The idea comes from [puzzletype.com](https://www.puzzletype.com). The code, the wording and the drawings here are this
 project's own, and the two have nothing else to do with each other.

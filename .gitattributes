@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.png binary
+# Made by tools/make-word-list.ts, so leave it out of statistics and diffs.
+src/data/word-list.ts linguist-generated -diff

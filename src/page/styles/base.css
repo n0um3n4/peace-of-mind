@@ -88,6 +88,14 @@ main {
   margin: 0 auto;
   padding: 0.4rem 1rem 4rem;
 }
+.bottom {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.85rem;
+}
 .loading {
   color: var(--soft);
   padding: 1rem 0;
