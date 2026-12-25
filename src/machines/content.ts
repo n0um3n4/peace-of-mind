@@ -28,6 +28,8 @@ export interface GridFrame {
   readonly diagonals?: true;
   /** Leave room between the squares. */
   readonly gaps?: true;
+  /** Squares that are not part of the puzzle. */
+  readonly hidden?: readonly Cell[];
 }
 
 export interface NumbersContent {
@@ -35,6 +37,8 @@ export interface NumbersContent {
     readonly max: number;
     /** Kakuro: blocks, and the sums printed in them. */
     readonly runs?: Readonly<Record<number, { readonly across?: number; readonly down?: number }>>;
+    /** Text in squares between the numbers: signs and results. */
+    readonly labels?: Readonly<Record<number, string>>;
   };
   readonly answer: Table<Cell, number | null>;
   readonly steps: readonly Step<Cell>[];

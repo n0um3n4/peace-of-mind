@@ -79,6 +79,13 @@
   background: var(--bad);
   color: var(--on-accent);
 }
+.cell.outside {
+  visibility: hidden;
+}
+.cell.label {
+  box-shadow: none;
+  color: var(--soft);
+}
 .cell.cursor.block,
 .cell.cursor.shaded {
   box-shadow: inset 0 0 0 2.5px var(--amber);
@@ -118,6 +125,17 @@
 .runs .down {
   left: 9%;
   bottom: 10%;
+}
+/* No shared grid lines here, so every square needs a border of its own. */
+.sparse .cell.free,
+.sparse .cell.fixed {
+  box-shadow: inset 0 0 0 1px var(--strong);
+}
+.sparse .cell.cursor {
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
+.sparse {
+  --surface: transparent;
 }
 .gaps .cell.cursor {
   box-shadow: none;

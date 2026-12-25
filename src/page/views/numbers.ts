@@ -46,6 +46,10 @@ export default defineBoard(numbersMachine, (root, content, desk) => {
         label: words || 'block',
       };
     }
+    if (view.hidden?.includes(cell)) return { className: 'outside', label: 'not used' };
+    const label = view.labels?.[cell];
+    if (label !== undefined) return { markup: `<b>${label}</b>`, className: 'label', label };
+
     const value = numberIn(cell);
     // Light up every copy of the number under the cursor: the eye finds the gaps by itself.
     const cursor = squares.cursor();
@@ -86,7 +90,7 @@ export default defineBoard(numbersMachine, (root, content, desk) => {
 
   const squares = createSquares({
     grid,
-    ...(view.gaps && { className: 'gaps' }),
+    className: [view.gaps && 'gaps', view.hidden && 'sparse'].filter(Boolean).join(' '),
     overlay: drawOverlay(view, grid),
     tags: view.tags,
     start: grid.cells.find(isOpen),

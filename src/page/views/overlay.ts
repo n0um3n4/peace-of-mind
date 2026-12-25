@@ -56,7 +56,7 @@ const regionBorders = (grid: Grid, regions: NonNullable<GridFrame['regions']>): 
 
 export function drawOverlay(view: GridFrame, grid: Grid): SVGSVGElement {
   const { width, height, xOf, yOf } = grid;
-  const isPlain = !view.gaps;
+  const isPlain = !view.gaps && !view.hidden;
   const rows = range(height - 1).map((i) => `M0 ${i + 1}H${width}`);
   const columns = range(width - 1).map((i) => `M${i + 1} 0V${height}`);
   const cages = (view.cages ?? []).map((cage) =>
