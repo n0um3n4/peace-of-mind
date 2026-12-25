@@ -152,6 +152,22 @@ export function inkOf({ shape, fill, size, turn, flip, inner, dots, spot }: Figu
   return ink;
 }
 
+// ---- Moving whole drawings ----
+
+type Move = (point: Point) => Point;
+const moveInk = (ink: Ink, move: Move): Ink => {
+  if (ink.kind !== 'disc') return { ...ink, points: ink.points.map(move) };
+  const [x, y] = move([ink.x, ink.y]);
+  return { ...ink, x, y };
+};
+const moveAll = (drawing: Drawing, move: Move): Ink[] => drawing.map((ink) => moveInk(ink, move));
+
+/** Left and right change places, as in a mirror standing beside the figure. */
+export const mirror = (drawing: Drawing, width = 100): Ink[] => moveAll(drawing, ([x, y]) => [width - x, y]);
+/** Top and bottom change places, as in a reflection in water. */
+export const waterImage = (drawing: Drawing, height = 100): Ink[] =>
+  moveAll(drawing, ([x, y]) => [x, height - y]);
+
 // ---- Comparing drawings ----
 
 const SLACK = 0.75; // closer than this, nobody could see the difference
@@ -209,3 +225,63 @@ export const draw = (figure: Figure): string => svg(inkOf(figure));
 /** Several pictures in a row or grid, with '?' standing for the missing one. */
 export const frames = (pictures: readonly string[], columns = pictures.length): string =>
   `<div class="frames${pictures.length < 4 ? ' large' : ''}" style="--columns:${columns}">${pictures.map((picture) => `<div class="frame${picture === '?' ? ' missing' : ''}">${picture}</div>`).join('')}</div>`;
+
+// ---- Letters made of strokes ----
+// A normal font would not do for mirror puzzles: we have to know whether a flipped letter really looks
+// different. Built from strokes on a 4 x 6 grid, "A" is exactly symmetrical and the comparison is exact.
+const ROUND_TOP: readonly Point[] = [
+  [4, 1],
+  [3, 0],
+  [1, 0],
+  [0, 1],
+];
+// prettier-ignore
+const STROKES: ReadonlyMap<string, readonly (readonly Point[])[]> = new Map(Object.entries({
+  A: [[[0, 6], [2, 0], [4, 6]], [[1, 3], [3, 3]]],
+  C: [[...ROUND_TOP, [0, 5], [1, 6], [3, 6], [4, 5]]],
+  D: [[[0, 0], [2.5, 0], [4, 1.5], [4, 4.5], [2.5, 6], [0, 6], [0, 0]]],
+  E: [[[4, 0], [0, 0], [0, 6], [4, 6]], [[0, 3], [3, 3]]],
+  F: [[[4, 0], [0, 0], [0, 6]], [[0, 3], [3, 3]]],
+  G: [[...ROUND_TOP, [0, 5], [1, 6], [3, 6], [4, 5], [4, 3], [2.5, 3]]],
+  H: [[[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
+  J: [[[4, 0], [4, 5], [3, 6], [1, 6], [0, 5]]],
+  K: [[[0, 0], [0, 6]], [[4, 0], [0, 3], [4, 6]]],
+  L: [[[0, 0], [0, 6], [4, 6]]],
+  M: [[[0, 6], [0, 0], [2, 3], [4, 0], [4, 6]]],
+  N: [[[0, 6], [0, 0], [4, 6], [4, 0]]],
+  P: [[[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]]],
+  R: [[[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]], [[2, 3], [4, 6]]],
+  S: [[...ROUND_TOP, [0, 2], [1, 3], [3, 3], [4, 4], [4, 5], [3, 6], [1, 6], [0, 5]]],
+  T: [[[0, 0], [4, 0]], [[2, 0], [2, 6]]],
+  U: [[[0, 0], [0, 5], [1, 6], [3, 6], [4, 5], [4, 0]]],
+  V: [[[0, 0], [2, 6], [4, 0]]],
+  X: [[[0, 0], [4, 6]], [[4, 0], [0, 6]]],
+  Y: [[[0, 0], [2, 3], [4, 0]], [[2, 3], [2, 6]]],
+  Z: [[[0, 0], [4, 0], [0, 6], [4, 6]]],
+  2: [[[0, 1], [1, 0], [3, 0], [4, 1], [4, 2], [0, 6], [4, 6]]],
+  4: [[[3, 6], [3, 0], [0, 4], [4, 4]]],
+  5: [[[4, 0], [0, 0], [0, 2.5], [3, 2.5], [4, 3.5], [4, 5], [3, 6], [0, 6]]],
+  7: [[[0, 0], [4, 0], [1.5, 6]]],
+} satisfies Record<string, readonly (readonly Point[])[]>));
+export const LETTERS: readonly string[] = [...STROKES.keys()];
+
+const UNIT = 6; // size of one stroke unit
+const STEP = 36; // the distance from letter to letter
+/** The box a text of this many letters is drawn in, with a small margin all round. */
+export const textBox = (length: number): Required<Box> => ({
+  width: length * STEP + 8,
+  height: 60,
+  className: 'text',
+});
+/** Each letter's strokes, as a separate drawing, laid out centered in its box. */
+export function letterInk(text: string): Ink[][] {
+  const { width, height } = textBox(text.length);
+  const left = (width - (text.length * STEP - 2 * UNIT)) / 2;
+  const top = (height - 6 * UNIT) / 2;
+  return [...text].map((letter, i) =>
+    (STROKES.get(letter) ?? []).map((points) => ({
+      kind: 'line',
+      points: points.map(([x, y]) => [left + i * STEP + x * UNIT, top + y * UNIT] as const),
+    })),
+  );
+}

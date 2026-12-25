@@ -15,6 +15,9 @@
   border-radius: 10px;
   background: var(--card);
 }
+.stage > .figure.text {
+  width: min(100%, 340px);
+}
 .stage > .figure.rebus {
   width: min(100%, 360px);
 }
@@ -37,6 +40,9 @@
 }
 .ink-stripe {
   fill: url(#stripe);
+}
+.figure.text {
+  stroke-width: 3;
 }
 .options .figure {
   stroke-width: 2;
