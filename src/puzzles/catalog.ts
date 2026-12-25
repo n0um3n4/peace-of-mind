@@ -46,6 +46,13 @@ export const FAMILIES = [
     ],
   },
   {
+    id: 'shading',
+    title: 'Shading and placing',
+    puzzles: [
+      { id: 'minesweeper', title: 'Minesweeper', blurb: 'Find every mine by logic alone, with no guessing.' },
+    ],
+  },
+  {
     id: 'tiles',
     title: 'Moving pieces',
     puzzles: [

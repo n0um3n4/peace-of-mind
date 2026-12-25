@@ -32,6 +32,16 @@ async function type(page: Page, keys: readonly string[]): Promise<void> {
 // ---- One player for every board ----
 
 const PLAYERS: { readonly [Board in BoardName]: Player<Board> } = {
+  async marks(page, { view, answer }) {
+    const squares = await squaresOf(page);
+    const isFree = (cell: number): boolean => (view.given?.[cell] ?? null) === null;
+    const wanted = range(squares.length).filter((cell) => answer[cell] === 2 && isFree(cell));
+    await press(
+      page,
+      wanted.map((cell) => squares[cell]),
+    );
+  },
+
   /** Walks over the whole grid with the arrow keys and types every missing number. */
   async numbers(page, { view, answer }) {
     const { width, height, given } = view;

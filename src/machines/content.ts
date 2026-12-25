@@ -77,6 +77,7 @@ export interface HanoiContent {
 
 /** Every board, and what it needs. */
 export interface Contents {
+  readonly marks: MarksContent;
   readonly numbers: NumbersContent;
   readonly hanoi: HanoiContent;
 }
