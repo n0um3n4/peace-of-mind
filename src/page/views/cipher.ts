@@ -1,10 +1,11 @@
 // A secret code. Every symbol stands for one letter, so a letter typed into one box appears wherever that symbol is.
 import { at } from '../../core/address.ts';
+import { createGrid } from '../../core/grid.ts';
 import { ALPHABET } from '../../core/text.ts';
 import { cipherMachine } from '../../machines/cipher.ts';
 import type { CodeSymbol } from '../../machines/content.ts';
 import { type Marked, defineBoard, marksIn } from '../board.ts';
-import { arrowIn, button, el, isShortcut } from '../dom.ts';
+import { arrowIn, button, el, fitCells, isShortcut } from '../dom.ts';
 
 /** One place on the page where a symbol appears. */
 interface Box {
@@ -29,11 +30,20 @@ export default defineBoard(cipherMachine, (root, { view }, desk) => {
     boxes.push({ symbol, letter, button: made });
     return made;
   };
-  const board = el(
-    'div',
-    { class: 'cipher-text' },
-    view.words.map((word) => el('span', { class: 'word' }, word.map(createBox))),
-  );
+  const board =
+    view.layout === 'grid'
+      ? el(
+          'div',
+          { class: 'cells cipher-grid', style: `--columns:${view.width}` },
+          view.cells.map((symbol) =>
+            symbol === null ? el('span', { class: 'cell block' }) : createBox(symbol),
+          ),
+        )
+      : el(
+          'div',
+          { class: 'cipher-text' },
+          view.words.map((word) => el('span', { class: 'word' }, word.map(createBox))),
+        );
   let cursor = Math.max(
     0,
     boxes.findIndex(({ symbol }) => !isGiven(symbol)),
@@ -75,14 +85,23 @@ export default defineBoard(cipherMachine, (root, { view }, desk) => {
     if (next >= 0 || first >= 0) select(next >= 0 ? next : first);
   }
 
+  /** In a grid, up and down lead to the nearest letter in that column. */
+  function moveAcross(step: -1 | 1): void {
+    if (view.layout !== 'grid') return;
+    const grid = createGrid(view.width, view.height);
+    const filled = grid.cells.filter((cell) => view.cells[cell] !== null);
+    const next = grid.ray(at(filled, cursor), [0, step]).find((cell) => filled.includes(cell));
+    if (next !== undefined) select(filled.indexOf(next));
+  }
   board.addEventListener('keydown', (event) => {
     if (isShortcut(event)) return;
-    const [dx] = arrowIn(event) ?? [0, 0];
+    const [dx, dy] = arrowIn(event) ?? [0, 0];
     if (/^[a-z]$/i.test(event.key)) {
       type(event.key.toUpperCase());
       advance();
     } else if (event.key === 'Backspace' || event.key === 'Delete') type('');
     else if (dx !== 0) select((cursor + dx + boxes.length) % boxes.length);
+    else if (dy !== 0) moveAcross(dy < 0 ? -1 : 1);
     else return;
     event.preventDefault();
   });
@@ -104,6 +123,9 @@ export default defineBoard(cipherMachine, (root, { view }, desk) => {
       'Choose a box and type a letter. It is filled in wherever the same symbol appears.',
     ),
   );
+  if (view.layout === 'grid') {
+    fitCells(root, board, { columns: view.width + 0.2, largest: 46, signal: desk.signal });
+  }
 
   return {
     show(state, places) {

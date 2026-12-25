@@ -122,6 +122,7 @@ checkFamily('words', {
 
   cryptogram: on('cipher', (content) => {
     const { view, answer } = content;
+    assert.ok(view.layout === 'text');
     const { words, names } = view;
     const phrase = words.map((word) => word.map((symbol) => answer[symbol]).join('')).join(' ');
     assert.ok(PHRASES.includes(phrase.toLowerCase()), `“${phrase}” is one of the sayings`);

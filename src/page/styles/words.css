@@ -49,6 +49,29 @@
 .box.wrong {
   background: var(--bad-soft);
 }
+.cipher-grid .box {
+  width: var(--cell);
+  height: var(--cell);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--raster);
+  grid-template-rows: auto 1fr;
+}
+.cipher-grid .box b {
+  grid-row: 2;
+  font-size: calc(var(--cell) * 0.5);
+  min-height: 0;
+  align-self: start;
+}
+.cipher-grid .box small {
+  grid-row: 1;
+  justify-self: start;
+  padding: 2px 0 0 3px;
+  font-size: calc(var(--cell) * 0.29);
+  color: var(--ink);
+}
+.cipher-grid .box.cursor {
+  box-shadow: inset 0 0 0 2.5px var(--accent);
+}
 
 .word-tiles {
   display: grid;

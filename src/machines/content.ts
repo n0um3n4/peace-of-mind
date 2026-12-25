@@ -108,18 +108,22 @@ export interface LinesContent {
 
 // ---- Words ----
 
-/** A symbol of a secret code. */
+/** A symbol of a secret code: a number in a codeword, a letter in a cryptogram. */
 export type CodeSymbol = Address<'symbol'>;
 export interface LetterStep {
   readonly at: CodeSymbol;
   readonly value: string;
   readonly text: string;
 }
-/** Where the symbols are: in a line of text. */
-export interface CipherLayout {
-  readonly layout: 'text';
-  readonly words: readonly (readonly CodeSymbol[])[];
-}
+/** Where the symbols are: in the squares of a crossword, or in a line of text. */
+export type CipherLayout =
+  | {
+      readonly layout: 'grid';
+      readonly width: number;
+      readonly height: number;
+      readonly cells: Table<Cell, CodeSymbol | null>;
+    }
+  | { readonly layout: 'text'; readonly words: readonly (readonly CodeSymbol[])[] };
 export interface CipherContent {
   readonly view: CipherLayout & {
     /** What each symbol looks like. */
