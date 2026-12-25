@@ -134,6 +134,11 @@ export interface SpellingContent {
   };
   readonly answer: string;
 }
+export interface LadderContent {
+  /** Each rung is either printed or has to be filled in. */
+  readonly view: { readonly rungs: readonly (string | null)[] };
+  readonly answer: readonly string[];
+}
 
 // ---- Reasoning ----
 

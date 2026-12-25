@@ -9,6 +9,7 @@ import { NO, YES } from '../src/logic/options.ts';
 import { areaBetween, areasMachine, areasOn, drawArea } from '../src/machines/areas.ts';
 import type { LinesContent } from '../src/machines/content.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
+import { type Rung, ladderMachine, problemWith } from '../src/machines/ladder.ts';
 import { CROSSED, type LineValue, crossOut, linesMachine, nextLine } from '../src/machines/lines.ts';
 import { loopoverMachine } from '../src/machines/loopover.ts';
 import { replay } from '../src/machines/machine.ts';
@@ -258,6 +259,40 @@ test('spelling: every letter tile counts once', () => {
   assert.deepEqual(usedTiles(['A', 'B', 'A'], 'A'), [true, false, false]);
   assert.deepEqual(usedTiles(['A', 'B', 'A'], 'AA'), [true, false, true]);
   assert.equal(lettersOf("don't 4get"), 'DONTGET');
+});
+
+describe('word ladder', () => {
+  const content = {
+    view: { rungs: ['COLD', null, null, null, 'WARM'] },
+    answer: ['COLD', 'CORD', 'CARD', 'WARD', 'WARM'],
+  };
+  const machine = ladderMachine(content);
+  const write = (n: number, value: string) => ({ bank: 'rung', at: place<Rung>(n), value }) as const;
+
+  test('any real words that work are accepted', () => {
+    const other = ['CORD', 'WORD', 'WORM'].map((word, i) => write(i + 1, word));
+    assert.ok(machine.isSolved(after(machine, other)));
+  });
+
+  test('it says what is wrong with a rung', () => {
+    const problem = (word: string) => problemWith(content, after(machine, [write(1, word)]), place<Rung>(1));
+    assert.equal(problem('CORD'), null);
+    assert.equal(problem('CO'), null, 'not finished yet');
+    assert.equal(problem('CXLD'), 'not in the word list');
+    assert.equal(problem('CARD'), '2 letters changed from the rung above');
+  });
+
+  test('hints go on from the words of the player', () => {
+    const state = after(machine, [write(1, 'CORD'), write(2, 'WORD')]);
+    const { program } = must(machine.hint(state));
+    assert.ok(machine.isSolved(after(machine, program, state)), 'WORD is not in its own solution');
+  });
+
+  test('a hint says so when the player has run into a dead end', () => {
+    const hint = must(machine.hint(after(machine, [write(1, 'BOLD')])));
+    assert.ok(hint.isMistake);
+    assert.equal(hint.text, 'There is no way from BOLD to WARM in 3 steps. Change BOLD first.');
+  });
 });
 
 test('loopover: a slide and its opposite cancel out', () => {
