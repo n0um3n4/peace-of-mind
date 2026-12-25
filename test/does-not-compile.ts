@@ -7,6 +7,7 @@
 // Next to each mistake stands the same thing done right. Otherwise a slip in this file, such as a name that does not
 // exist, would look like a success.
 import { type Cell, type Link, type Table, at } from '../src/core/address.ts';
+import type { Memory } from '../src/game/memory.ts';
 import {
   type Playing,
   type SavedGame,
@@ -24,6 +25,7 @@ import type { Journey } from '../src/machines/journey.ts';
 import { type Machine, replay } from '../src/machines/machine.ts';
 import type { NumberBanks } from '../src/machines/numbers.ts';
 import { linkTo } from '../src/page/address.ts';
+import type { PuzzleCode } from '../src/puzzles/code.ts';
 import { type Fair, deduced } from '../src/puzzles/fair.ts';
 import { definePuzzle } from '../src/puzzles/recipe.ts';
 
@@ -83,6 +85,16 @@ export function games(machine: Machine<Tower, Carry, never>, { playing, solved, 
   reveal(machine, playing);
   // @ts-expect-error -- and it cannot be shown twice
   reveal(machine, shown);
+}
+
+export function forgeries({ playing, solved }: Games, code: PuzzleCode, memory: Memory): void {
+  memory.addSolved(code, solved);
+  // @ts-expect-error -- only solved puzzles are counted
+  memory.addSolved(code, playing);
+  // @ts-expect-error -- and a game does not get solved by saying so
+  memory.addSolved(code, { ...playing, status: 'solved' });
+  // @ts-expect-error -- nor by exchanging its state
+  accept<Solved<Tower>>({ ...solved, state: playing.state });
 }
 
 // ---- One instruction, many places ----

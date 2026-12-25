@@ -6,10 +6,11 @@
 // Storage is outside our control. An older version of this program may have written to it, another tab may be
 // writing right now, it can be damaged, full, or switched off. So everything is read through a `Reader`: what comes
 // out is either a proper value or, if it is not, the value to start with.
-import type { Level } from '../core/level.ts';
-import { type Reader, fromJson, oneOf, recordOf } from '../core/parse.ts';
+import { type Level, LEVELS } from '../core/level.ts';
+import { type Reader, fromJson, oneOf, recordOf, wholeNumber } from '../core/parse.ts';
 import { type PuzzleId, readPuzzleId } from '../puzzles/catalog.ts';
-import { readLevel } from '../puzzles/code.ts';
+import { type PuzzleCode, readLevel } from '../puzzles/code.ts';
+import type { Solved } from './session.ts';
 
 /** The part of the browser's `Storage` that is used here. Tests bring their own. */
 export interface Cupboard {
@@ -39,10 +40,18 @@ interface Drawer<T> {
   /** What to assume when nothing is there, or nothing that makes sense. */
   readonly otherwise: T;
 }
+type Totals = Readonly<Partial<Record<PuzzleId, Readonly<Partial<Record<Level, number>>>>>>;
+
+const count = wholeNumber(0, Number.MAX_SAFE_INTEGER);
 const THEME: Drawer<Theme> = { name: 'theme', parse: oneOf(THEMES), otherwise: 'auto' };
 const LAST_LEVELS: Drawer<Readonly<Partial<Record<PuzzleId, Level>>>> = {
   name: 'levels',
   parse: recordOf(readPuzzleId, readLevel),
+  otherwise: {},
+};
+const TOTALS: Drawer<Totals> = {
+  name: 'solved',
+  parse: recordOf(readPuzzleId, recordOf(readLevel, count)),
   otherwise: {},
 };
 export interface Memory {
@@ -51,6 +60,9 @@ export interface Memory {
   /** The level at which this kind of puzzle was played last. */
   readonly lastLevel: (id: PuzzleId) => Level;
   readonly setLastLevel: (id: PuzzleId, level: Level) => void;
+  readonly timesSolved: (id: PuzzleId) => number;
+  /** Asks for a game that is `Solved`, so nothing else can be counted. */
+  readonly addSolved: (code: PuzzleCode, game: Solved<unknown>) => void;
 }
 
 export function openMemory(cupboard: Cupboard): Memory {
@@ -70,5 +82,13 @@ export function openMemory(cupboard: Cupboard): Memory {
     setTheme: (theme) => write(THEME, theme),
     lastLevel: (id) => read(LAST_LEVELS)[id] ?? 'easy',
     setLastLevel: (id, level) => write(LAST_LEVELS, { ...read(LAST_LEVELS), [id]: level }),
+    timesSolved(id) {
+      const totals = read(TOTALS)[id];
+      return LEVELS.reduce((sum, level) => sum + (totals?.[level] ?? 0), 0);
+    },
+    addSolved({ id, level }) {
+      const totals = read(TOTALS);
+      write(TOTALS, { ...totals, [id]: { ...totals[id], [level]: (totals[id]?.[level] ?? 0) + 1 } });
+    },
   };
 }

@@ -9,7 +9,7 @@
 //
 // This is called typestate. What can be done next depends on the type, so `takeHint(machine, solvedGame)` is not a
 // case that has to be handled somewhere: it does not compile. And because `Solved` can only come out of this file,
-// whatever asks for a `Solved` game knows that it really is one.
+// whatever asks for a `Solved` game (such as the counter of solved puzzles) knows that it really is one.
 //
 // Games never change. Every step makes a new one that remembers the one before, and undo simply goes back to it.
 // (In Rust, using up the old value would even be enforced. TypeScript cannot do that, but as a game never changes,

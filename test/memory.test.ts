@@ -2,6 +2,19 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { type Cupboard, createTemporaryCupboard, openMemory } from '../src/game/memory.ts';
+import { type Solved, begin, play } from '../src/game/session.ts';
+import { hanoiMachine } from '../src/machines/hanoi.ts';
+import type { PuzzleCode } from '../src/puzzles/code.ts';
+
+const code = (n: number): PuzzleCode => ({ id: 'sudoku', level: 'easy', seed: `s${n}` });
+
+/** `addSolved` only takes a game that has really been solved, so here is one. */
+function solvedGame(): Solved<unknown> {
+  const machine = hanoiMachine({ view: { pegs: [0], goal: 2, best: 1 } });
+  const played = play(machine, begin(machine), machine.finish(machine.start));
+  assert.ok(played.ok && played.game.status === 'solved');
+  return played.game;
+}
 
 /** A cupboard that we can look into. `room` is the number of characters that fit. */
 function createCupboard(room = Infinity): Cupboard & { readonly contents: Map<string, string> } {
@@ -20,7 +33,10 @@ function createCupboard(room = Infinity): Cupboard & { readonly contents: Map<st
 
 test('a new visitor starts with sensible values', () => {
   const memory = openMemory(createTemporaryCupboard());
-  assert.deepEqual([memory.theme(), memory.lastLevel('sudoku')], ['auto', 'easy']);
+  assert.deepEqual(
+    [memory.theme(), memory.lastLevel('sudoku'), memory.timesSolved('sudoku')],
+    ['auto', 'easy', 0],
+  );
 });
 
 test('everything is still there on the next visit', () => {
@@ -28,16 +44,20 @@ test('everything is still there on the next visit', () => {
   const first = openMemory(cupboard);
   first.setTheme('dark');
   first.setLastLevel('tower-of-hanoi', 'hard');
+  first.addSolved(code(1), solvedGame());
+  first.addSolved({ ...code(2), level: 'hard' }, solvedGame());
 
   const second = openMemory(cupboard);
   assert.equal(second.theme(), 'dark');
   assert.deepEqual([second.lastLevel('tower-of-hanoi'), second.lastLevel('sudoku')], ['hard', 'easy']);
+  assert.equal(second.timesSolved('sudoku'), 2, 'on all levels together');
 });
 
 test('without any room at all, the game goes on unsaved', () => {
   const memory = openMemory(createCupboard(0));
   memory.setTheme('dark');
-  assert.equal(memory.theme(), 'auto');
+  memory.addSolved(code(1), solvedGame());
+  assert.deepEqual([memory.theme(), memory.timesSolved('sudoku')], ['auto', 0]);
 });
 
 describe('damaged storage', () => {
@@ -49,10 +69,11 @@ describe('damaged storage', () => {
     const fill = (): void => {
       memory.setTheme('dark');
       memory.setLastLevel('sudoku', 'hard');
+      memory.addSolved(code(1), solvedGame());
     };
-    const look = () => [memory.theme(), memory.lastLevel('sudoku')];
-    const FULL = ['dark', 'hard'];
-    const EMPTY = ['auto', 'easy'];
+    const look = () => [memory.theme(), memory.lastLevel('sudoku'), memory.timesSolved('sudoku')];
+    const FULL = ['dark', 'hard', 1];
+    const EMPTY = ['auto', 'easy', 0];
     fill();
     assert.deepEqual(look(), FULL);
     const drawers = [...contents.keys()];
@@ -71,8 +92,10 @@ describe('damaged storage', () => {
 
   test('puzzles that no longer exist are left out, and the rest is kept', () => {
     const { contents, ...cupboard } = createCupboard();
+    contents.set('peace-of-mind:1:solved', '{"sudoku":{"easy":2,"insane":7},"chess":{"easy":1}}');
     contents.set('peace-of-mind:1:levels', '{"chess":"hard","sudoku":"medium","__proto__":"hard"}');
     const memory = openMemory(cupboard);
-    assert.deepEqual([memory.lastLevel('sudoku'), memory.lastLevel('tower-of-hanoi')], ['medium', 'easy']);
+    assert.deepEqual([memory.timesSolved('sudoku'), memory.lastLevel('sudoku')], [2, 'medium']);
+    assert.equal(memory.lastLevel('tower-of-hanoi'), 'easy');
   });
 });
