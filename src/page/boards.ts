@@ -1,0 +1,15 @@
+// Where to find each board. Only the one that is needed gets loaded.
+import type { BoardName, Contents, Setup } from '../machines/content.ts';
+import type { Board, WithBoard } from './board.ts';
+
+const BOARDS: { readonly [Name in BoardName]: () => Promise<{ readonly default: Board<Contents[Name]> }> } = {
+  hanoi: () => import('./views/hanoi.ts'),
+};
+
+export async function openBoard<Name extends BoardName, Result>(
+  { board, content }: Setup<Name>,
+  use: WithBoard<Result>,
+): Promise<Result> {
+  const { default: found } = await BOARDS[board]();
+  return found.open(content, use);
+}

@@ -1,11 +1,29 @@
-// The page around one puzzle: its name, the levels, how to play it and how it was made.
+// One puzzle on the page: its board, the messages and the finish.
+//
+// All of this is written once, for all boards. It never looks inside a state. It only carries states and programs
+// back and forth between three parts that do not know each other:
+//
+//   machine   the rules                  machines/
+//   game      where the player stands    game/session.ts
+//   view      what it looks like         page/views/
 import { LEVELS } from '../core/level.ts';
+import { type Game, type Solved, begin, play } from '../game/session.ts';
+import type { Machine } from '../machines/machine.ts';
 import { entryOf } from '../puzzles/catalog.ts';
 import type { PuzzleCode } from '../puzzles/code.ts';
 import type { Puzzle } from '../puzzles/make.ts';
 import { linkTo } from './address.ts';
+import { type Desk, NO_MARKS, type Tone, type View } from './board.ts';
+import { openBoard } from './boards.ts';
 import { el, fillWith } from './dom.ts';
 import type { MakePuzzle } from './maker.ts';
+
+interface Room {
+  /** Goes off when the player leaves this puzzle. */
+  readonly signal: AbortSignal;
+  readonly board: HTMLElement;
+  readonly say: (text: string, tone?: Tone) => void;
+}
 
 export async function showPuzzle(
   page: HTMLElement,
@@ -14,6 +32,7 @@ export async function showPuzzle(
 ): Promise<void> {
   document.title = `${entryOf(code.id).title} (${code.level}) · Peace of Mind`;
 
+  const { element: message, say } = createMessage();
   const board = el(
     'div',
     { class: 'board' },
@@ -22,12 +41,15 @@ export async function showPuzzle(
   const side = el('aside');
   const beside = el('div', { class: 'beside' }, board, side);
   page.className = 'play';
-  fillWith(page, titleRow(code), beside);
+  fillWith(page, titleRow(code), message, beside);
 
   try {
     const puzzle = await make(code, signal);
-    fillWith(side, notesOn(puzzle));
-    fillWith(board, el('p', { class: 'loading' }, 'It is ready, but there is no board to play it on yet.'));
+    await openBoard(puzzle, (machine, mount) => {
+      if (signal.aborted) return;
+      fillWith(side, notesOn(puzzle));
+      startGame(machine, mount, { signal, board, say });
+    });
   } catch (error) {
     if (signal.aborted) return; // the player is already somewhere else
     const why = error instanceof Error ? error.message : String(error);
@@ -73,3 +95,65 @@ const notesOn = ({ rules, made, code }: Puzzle): HTMLElement[] => [
     el('p', { class: 'seed' }, `Puzzle code: ${code.seed}`),
   ),
 ];
+
+/** The line above the board in which the program talks to the player. */
+function createMessage(): { readonly element: HTMLElement; readonly say: Room['say'] } {
+  const element = el('p', { class: 'message', role: 'status' });
+  return {
+    element,
+    say(text, tone = 'plain') {
+      element.textContent = text;
+      element.className = `message ${tone}`;
+      // On a narrow screen a message can take several lines. That space stays: if it closed up again with the
+      // player's next move, the whole board would jump away from under their finger.
+      element.style.minHeight = `${element.offsetHeight}px`;
+    },
+  };
+}
+
+/** Nothing in here can depend on the kind of puzzle, because the types of its states and moves are not known. */
+function startGame<State, Instruction, Place>(
+  machine: Machine<State, Instruction, Place>,
+  mount: (root: HTMLElement, desk: Desk<State, Instruction>) => View<State, Place>,
+  { signal, board, say }: Room,
+): void {
+  let game: Game<State> = begin(machine);
+
+  const isOpen = (): boolean => game.status === 'playing';
+  const desk: Desk<State, Instruction> = {
+    state: () => game.state,
+    isOpen,
+    say,
+    signal,
+    play(program) {
+      if (game.status !== 'playing') return;
+      const played = play(machine, game, program);
+      if (!played.ok) say(played.why, 'bad');
+      else if (played.game === game) say(played.remark ?? '', 'bad');
+      else {
+        say(played.remark ?? '', 'bad');
+        advance(played.game);
+        return;
+      }
+      draw(); // a drag may have shown something else until now
+    },
+    preview(program) {
+      const outcome = machine.run(game.state, program);
+      if (isOpen() && outcome.ok) view.show(outcome.state, NO_MARKS);
+    },
+  };
+
+  /** Every change of the game goes through here. */
+  function advance(next: Game<State>): void {
+    if (next.status === 'solved' && isOpen()) say(praise(next), 'good');
+    game = next;
+    draw();
+  }
+  const praise = ({ state }: Solved<State>): string =>
+    ['Solved!', machine.summary?.(state)].filter(Boolean).join(' ');
+
+  const draw = (): void => view.show(game.state, NO_MARKS);
+  fillWith(board);
+  const view = mount(board, desk);
+  draw();
+}
