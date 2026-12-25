@@ -45,6 +45,14 @@ function isPresentable(puzzle: Puzzle): void {
   assert.ok(made.length > 60, 'says how it was made');
   const texts = [...rules, made];
   if ('steps' in content) texts.push(...content.steps.map(({ text }) => text));
+  if ('explain' in content) {
+    const { options, prompt } = content.view;
+    const rightOnes = options.flatMap(({ why }, i) => (why === 'Correct.' ? [i] : []));
+    assert.ok(options.length >= 4 && prompt && content.explain.length > 0, 'is a complete question');
+    assert.equal(new Set(options.map(({ html }) => html)).size, options.length, 'all options differ');
+    assert.deepEqual(rightOnes, [content.answer], 'one option is right, the others say what is wrong');
+    texts.push(...content.explain, ...options.flatMap(({ html, why }) => [html, why]));
+  }
   for (const text of texts) assert.doesNotMatch(text, BROKEN_TEXT);
 }
 

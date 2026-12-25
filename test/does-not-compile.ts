@@ -19,7 +19,7 @@ import {
 } from '../src/game/session.ts';
 import type { Proof } from '../src/logic/proof.ts';
 import type { SheetMachine } from '../src/machines/answer.ts';
-import type { HanoiContent, NumbersContent } from '../src/machines/content.ts';
+import type { ChoiceContent, NumbersContent } from '../src/machines/content.ts';
 import type { Carry, Discs } from '../src/machines/hanoi.ts';
 import type { Journey } from '../src/machines/journey.ts';
 import type { LineBanks } from '../src/machines/lines.ts';
@@ -60,8 +60,8 @@ export function gates(proof: Proof<Cell>, content: NumbersContent, checked: Fair
   accept<Fair<NumbersContent>>({ ...checked, answer: [] });
 }
 
-export function recipes(unchecked: HanoiContent, checked: Fair<HanoiContent>): void {
-  const about = { board: 'hanoi', levels: { easy: 1, medium: 2, hard: 3 }, rules: [], made: '' } as const;
+export function recipes(unchecked: ChoiceContent, checked: Fair<ChoiceContent>): void {
+  const about = { board: 'choice', levels: { easy: 1, medium: 2, hard: 3 }, rules: [], made: '' } as const;
   definePuzzle({ ...about, generate: () => checked });
   // @ts-expect-error -- so a generator that skips the check cannot be published
   definePuzzle({ ...about, generate: () => unchecked });
