@@ -15,6 +15,7 @@ import {
   wholeNumber,
 } from '../src/core/parse.ts';
 import { createRng, retry } from '../src/core/random.ts';
+import { sumLists } from '../src/core/sums.ts';
 import { count, joined } from '../src/core/text.ts';
 import { ascending, range, upTo } from './support/basics.ts';
 
@@ -66,6 +67,15 @@ describe('random numbers', () => {
     );
     assert.throws(() => retry(() => null, 5), /No valid puzzle in 5 tries/);
   });
+});
+
+test('sums: 45 is made of all nine digits, and 4 in two digits only of 1 and 3', () => {
+  assert.equal(sumLists(9, 45).length, 362_880, 'in every order');
+  assert.deepEqual(sumLists(2, 4), [
+    [1, 3],
+    [3, 1],
+  ]);
+  assert.deepEqual(sumLists(2, 18), [], '9 + 9 would use a digit twice');
 });
 
 describe('grids', () => {
