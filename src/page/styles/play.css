@@ -47,6 +47,10 @@
   border-color: var(--accent);
   color: var(--on-accent);
 }
+#theme {
+  font-size: 0.85rem;
+  color: var(--soft);
+}
 .message {
   min-height: 2.6rem;
   margin: 0.5rem 0;

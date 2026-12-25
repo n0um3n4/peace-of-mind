@@ -12,3 +12,19 @@ test.describe('addresses', () => {
     await isReady(page, { id: 'sudoku', level: 'easy' });
   });
 });
+
+test('light and dark: chosen once, kept for the next visit', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('');
+  const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const theme = page.locator('#theme');
+  const light = await paper();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(paper, 'automatic follows the system').not.toBe(light);
+  await theme.click();
+  await expect(theme).toHaveText('Colors: light');
+  expect(await paper()).toBe(light);
+  await page.reload();
+  await expect(theme).toHaveText('Colors: light');
+  expect(await paper()).toBe(light);
+});
