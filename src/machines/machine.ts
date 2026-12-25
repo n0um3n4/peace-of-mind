@@ -10,8 +10,8 @@
 //
 // A machine has two halves that know nothing about each other:
 //
-//   Moves   what can be done, as in journey.ts (move things around)
-//   Goal    what should be done
+//   Moves   what can be done        journey.ts  (move things around)
+//   Goal    what should be done     route.ts    (any way that gets there)
 
 import { type Reader, listOf } from '../core/parse.ts';
 
