@@ -45,6 +45,10 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+.type-rows {
+  display: grid;
+  gap: 0.5rem;
+}
 .type-row {
   display: flex;
   flex-wrap: wrap;
@@ -74,6 +78,11 @@
       var(--line) 0 var(--step)
     )
     var(--card);
+}
+.letters-in.fixed {
+  display: inline-block;
+  background-color: transparent;
+  border-color: var(--line);
 }
 .remark {
   color: var(--bad);
