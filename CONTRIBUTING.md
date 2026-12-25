@@ -40,7 +40,9 @@ Three files show most of what there is to know:
 2. `src/machines/jugs.ts`, the rules of a board
 3. `src/game/session.ts`, a game from the first move to the last
 
-[docs/architecture.md](docs/architecture.md) explains how they belong together, and why.
+[docs/architecture.md](docs/architecture.md) explains how they belong together, and why. If you change something that
+people see or read, [docs/brand.md](docs/brand.md) is the page for you: what each color is for, how the pictures are made,
+and how the page talks.
 
 ## Adding a kind of puzzle
 

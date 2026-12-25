@@ -91,7 +91,9 @@ TypeScript, without a framework, and without a single foreign package in the bro
   instructions. So undo, hints, checking and saving are written once, for all kinds of puzzle.
 
 [docs/architecture.md](docs/architecture.md) explains both from the beginning, with examples from the code, and says
-where they are deliberately not used. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a kind of puzzle.
+where they are deliberately not used. [docs/brand.md](docs/brand.md) is about the other side, what you see: why the logo
+has an eye, why your own numbers are blue, and how the page talks. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a
+kind of puzzle.
 
 | Command            | What it does                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------- |

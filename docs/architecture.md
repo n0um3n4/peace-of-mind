@@ -194,7 +194,7 @@ every board draws itself in its own way, because that is where they really are d
 
 The way of thinking turns up in smaller places too. Memory has one way to read and one way to write, for every drawer
 (`src/game/memory.ts`). And in `src/page/styles/colors.css`, every ink can be read on every surface, so whoever styles a
-board can choose the two independently.
+board can choose the two independently. What each color is for is explained in [brand.md](brand.md).
 
 ## From a code to a puzzle
 
