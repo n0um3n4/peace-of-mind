@@ -134,3 +134,36 @@ export function outline<A extends Address>(lattice: Lattice<A>, blob: Blob): Loo
     return beside === has(x, y) ? 0 : 1;
   });
 }
+
+/** Union-find: the standard quick way to ask "are these two already joined?" */
+export interface Joiner<A extends Address> {
+  readonly reset: () => void;
+  /** The place that stands for the whole group this one belongs to. */
+  readonly find: (place: A) => A;
+  /** Joins two places; returns false if they were joined already, which means a loop just closed. */
+  readonly join: (a: A, b: A) => boolean;
+}
+
+export function createJoiner<A extends Address>(places: readonly A[]): Joiner<A> {
+  const parent = [...places];
+  const find = (place: A): A => {
+    let root = place;
+    while (at(parent, root) !== root) {
+      const next = at(parent, at(parent, root));
+      parent[root] = next;
+      root = next;
+    }
+    return root;
+  };
+  return {
+    reset() {
+      for (const place of places) parent[place] = place;
+    },
+    find,
+    join(a, b) {
+      const [rootA, rootB] = [find(a), find(b)];
+      parent[rootA] = rootB;
+      return rootA !== rootB;
+    },
+  };
+}

@@ -3,6 +3,8 @@
 // None of them knows what kind of places it is about: `countRule` counts shaded squares, bulbs, stars, sides of
 // a loop and mines alike. Which rule, over which places, with which numbers: three separate choices.
 import { type Address, type Table, at } from '../core/address.ts';
+import { type Joiner, type Lattice, createJoiner } from '../core/lattice.ts';
+import type { Link } from '../core/address.ts';
 import {
   type Bits,
   type Options,
@@ -202,6 +204,51 @@ export function allJoined<A extends Address>(
         }
       }
       return found < wanted.length;
+    },
+  };
+}
+
+// ---- Rules for lines ----
+
+/** Lines never branch or stop dead: each point has 0 or 2 of its links drawn. */
+export const passThrough = <A extends Address>(links: readonly A[]): LocalRule<A> => ({
+  places: links,
+  text: 'a loop never branches or stops dead',
+  prune(options, cut) {
+    const [yes, unsure] = tally(options, links);
+    if (yes > 2 || (yes === 1 && unsure === 0)) cut(at(links, 0), 0);
+    else if (unsure > 0 && yes === 2) settleOpen(options, links, NO, cut);
+    else if (unsure === 1) settleOpen(options, links, yes === 1 ? YES : NO, cut);
+  },
+});
+
+/**
+ * Only one loop, and it may close only when nothing is left outside it. `leftOut` tells whether something
+ * other than a line would be: a circle or a number that the loop has to pass.
+ */
+export function singleLoop<P extends Address, A extends Address>(
+  lattice: Lattice<P>,
+  leftOut: (options: Options<A | Link>, onLoop: (point: P) => boolean) => boolean = () => false,
+): BoardRule<A | Link> {
+  const { points, links, ends } = lattice;
+  const joiner: Joiner<P> = createJoiner(points.cells);
+  return {
+    whole: true,
+    text: 'the loop would close too early and leave something outside',
+    broken(options) {
+      joiner.reset();
+      let closedAt: P | null = null;
+      const drawn = links.filter((link) => bitsAt(options, link) === YES);
+      for (const link of drawn) {
+        const [a, b] = at(ends, link);
+        if (joiner.join(a, b)) continue;
+        if (closedAt !== null) return true;
+        closedAt = a;
+      }
+      if (closedAt === null) return false;
+      const loop = joiner.find(closedAt);
+      const onLoop = (point: P): boolean => joiner.find(point) === loop;
+      return drawn.some((link) => !onLoop(at(ends, link)[0])) || leftOut(options, onLoop);
     },
   };
 }
