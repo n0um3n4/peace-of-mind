@@ -32,6 +32,19 @@ export interface GridFrame {
   readonly hidden?: readonly Cell[];
 }
 
+/** The two answers a yes/no square can have. The same numbers as NO and YES in the solver. */
+export type Mark = 1 | 2;
+
+export interface MarksContent {
+  readonly view: GridFrame & {
+    readonly mark: 'shade' | 'mine';
+    /** Free squares look like lids. */
+    readonly covered?: true;
+  };
+  readonly answer: Table<Cell, Mark | null>;
+  readonly steps: readonly Step<Cell>[];
+}
+
 export interface NumbersContent {
   readonly view: GridFrame & {
     readonly max: number;

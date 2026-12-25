@@ -4,8 +4,10 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Cell } from '../src/core/address.ts';
+import { NO, YES } from '../src/logic/options.ts';
 import { fewestMoves, hanoiMachine } from '../src/machines/hanoi.ts';
 import { replay } from '../src/machines/machine.ts';
+import { EMPTY, type MarkValue, crossOff, marksMachine, nextMark } from '../src/machines/marks.ts';
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
@@ -72,6 +74,26 @@ describe('numbers', () => {
     const hint = must(machine.hint(wrong));
     assert.ok(hint.isMistake && hint.program.length === 0);
     assert.match(hint.text, /^R1C2 is not right yet/);
+  });
+});
+
+describe('marks', () => {
+  const [a, b, c] = [place<Cell>(0), place<Cell>(1), place<Cell>(2)];
+
+  test('presses go round in a circle', () => {
+    let value: MarkValue = EMPTY;
+    const presses = range(3).map(() => (value = nextMark(value)));
+    assert.deepEqual(presses, [YES, NO, EMPTY], 'shaded, crossed off, nothing');
+    assert.deepEqual([crossOff(EMPTY), crossOff(YES), crossOff(NO)], [NO, NO, EMPTY]);
+  });
+
+  test('where nothing belongs, an empty square is as good as a cross', () => {
+    const view = { width: 3, height: 1, mark: 'shade' } as const;
+    const machine = marksMachine({ view, answer: [YES, NO, NO], steps: [] });
+    const shaded = after(machine, [{ bank: 'mark', at: a, value: YES }]);
+    assert.ok(machine.isSolved(shaded));
+    assert.ok(machine.isSolved(after(machine, [{ bank: 'mark', at: b, value: NO }], shaded)));
+    assert.ok(!machine.isSolved(after(machine, [{ bank: 'mark', at: c, value: YES }], shaded)));
   });
 });
 
