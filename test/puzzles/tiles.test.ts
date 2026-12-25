@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createRng } from '../../src/core/random.ts';
+import { SCENES } from '../../src/drawing/pictures.ts';
 import type { Peg } from '../../src/machines/content.ts';
 import { ascending, must, range } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
@@ -61,4 +64,12 @@ checkFamily('tiles', {
       best,
     );
   }),
+});
+
+test('every picture for the sliding puzzle can be drawn', () => {
+  for (const [name, draw] of Object.entries(SCENES)) {
+    const picture = draw(createRng(name));
+    assert.ok(picture.length > 400, name);
+    assert.doesNotMatch(picture, /undefined|NaN/, name);
+  }
 });
