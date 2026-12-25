@@ -22,6 +22,12 @@ export const el = <Tag extends keyof HTMLElementTagNameMap>(
   ...children: Child[]
 ): HTMLElementTagNameMap[Tag] => fill(document.createElement(tag), attributes, children);
 
+export function button(label: Child, press: () => void, attributes: Attributes = {}): HTMLButtonElement {
+  const made = el('button', { type: 'button', ...attributes }, label);
+  made.addEventListener('click', press);
+  return made;
+}
+
 /** Replaces what is in an element. */
 export const fillWith = (element: Element, ...children: Child[]): void =>
   element.replaceChildren(...nodesOf(children));
@@ -32,3 +38,9 @@ export function byId(id: string): HTMLElement {
   if (!element) throw new Error(`index.html has no #${id}`);
   return element;
 }
+
+/** Ctrl+R and the like belong to the browser. */
+export const isShortcut = ({ ctrlKey, metaKey, altKey }: KeyboardEvent): boolean =>
+  ctrlKey || metaKey || altKey;
+/** Is this event meant for a field in which text is being typed? */
+export const isTyping = ({ target }: Event): boolean => target instanceof HTMLInputElement;

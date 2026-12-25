@@ -102,8 +102,8 @@
       },
     },
     {
-      // Generators and configuration files are found by their address, and each of them offers one thing.
-      "files": ["src/puzzles/*/**", "*.config.ts"],
+      // Generators, boards and configuration files are found by their address, and each of them offers one thing.
+      "files": ["src/puzzles/*/**", "src/page/views/**", "*.config.ts"],
       "rules": { "import/no-default-export": "off" },
     },
     {
