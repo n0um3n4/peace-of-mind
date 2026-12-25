@@ -1,11 +1,28 @@
 # Peace of Mind
 
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+
 Logic puzzles that are made in your browser the moment you open them, and checked before you see them.
 
 - **Nothing to sign in to, nothing sent.** There is no server behind the page, and it never connects to any other place.
 - **Every puzzle is a link.** Send it to a friend, and both of you get exactly the same one.
 
-This is work in progress. There is nothing to play yet.
+This is work in progress. The kinds of puzzle arrive one at a time.
+
+## Start
+
+You need [Node](https://nodejs.org) 22.18 or later.
+
+```
+npm ci          # once, installs the tools
+npm run dev     # then open the address it prints
+```
+
+`npm run build` writes the finished page to `dist/`. That is nothing but files, so any web host can serve them, in any
+folder. To see the result on your own computer, use `npm run preview`. Opening `dist/index.html` with a double click
+does not work, because browsers do not load JavaScript modules straight from a disk.
+
+It runs in Chrome and Edge from version 123, Firefox from 121 and Safari from 17.5, all of them from 2024 or earlier.
 
 ## License
 
