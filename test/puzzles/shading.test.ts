@@ -3,7 +3,7 @@ import type { MarksContent } from '../../src/machines/content.ts';
 import { must, range, sum } from '../support/basics.ts';
 import { checkFamily, on } from '../support/family.ts';
 import { type Values, isOnlySolution, solutionsOf, solutionsWithTies } from '../support/search.ts';
-import { squaresOf } from '../support/squares.ts';
+import { type Squares, flood, squaresOf } from '../support/squares.ts';
 
 const CLEAR = 1;
 const FULL = 2; // shaded, a bulb, a star or a mine
@@ -14,6 +14,19 @@ const howMany = (values: Values, squares: readonly number[], value: number | nul
 function canHold(values: Values, squares: readonly number[], total: number): boolean {
   const full = howMany(values, squares, FULL);
   return full <= total && full + howMany(values, squares, null) >= total;
+}
+/**
+ * For puzzles in which shaded squares never touch: does shading square i cut the rest in two? Whatever gets cut off
+ * holds a clear square sooner or later, because it cannot be shaded completely.
+ */
+function cutsOff(values: Values, grid: Squares, i: number): boolean {
+  // A wall needs two ends: shaded squares at its corners, or the edge of the grid. This rules out most squares.
+  const ends = howMany(values, grid.around(i), FULL) + (grid.around(i).length < 8 ? 1 : 0);
+  if (ends < 2) return false;
+  const start = grid.sides(i).find((j) => values[j] !== FULL);
+  if (start === undefined) return false;
+  const rest = grid.list.length - howMany(values, grid.list, FULL);
+  return flood(grid.sides, start, (j) => values[j] !== FULL).size < rest;
 }
 /** Solves a grid in which some squares (walls, numbers) are not part of the answer and stay clear. */
 function hasOnlyAnswer(
@@ -64,6 +77,21 @@ checkFamily('shading', {
     ];
     const domains = grid.list.map(() => [CLEAR, FULL]);
     isOnlySolution(solutionsWithTies(domains, [], ties), answer);
+  }),
+
+  hitori: on('marks', ({ view, answer }) => {
+    const grid = squaresOf(view);
+    const printed = must(view.printed);
+    hasOnlyAnswer(
+      answer,
+      () => true,
+      (values, i) =>
+        values[i] === FULL
+          ? grid.sides(i).some((j) => values[j] === FULL) || cutsOff(values, grid, i)
+          : [...grid.row(i), ...grid.column(i)].some(
+              (j) => j !== i && values[j] === CLEAR && printed[j] === printed[i],
+            ),
+    );
   }),
 
   minesweeper: on('marks', ({ view, answer }) => {

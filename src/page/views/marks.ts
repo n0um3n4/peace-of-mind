@@ -84,7 +84,7 @@ export default defineBoard(marksMachine, (root, content, desk) => {
   const isOpen = (cell: Cell): boolean => isOpenMark(content, cell);
   let marks = desk.state().mark;
 
-  const printed = (cell: Cell): string => view.given?.[cell] ?? '';
+  const printed = (cell: Cell): string => view.given?.[cell] ?? view.printed?.[cell] ?? '';
   function look(cell: Cell): SquareLook {
     const value = at(marks, cell);
     const isMarked = value !== EMPTY;

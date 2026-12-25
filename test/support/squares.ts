@@ -50,3 +50,15 @@ export function squaresOf({ width, height }: { readonly width: number; readonly 
     },
   };
 }
+
+/** Everything that can be reached from `start` through places that pass the test. */
+export function flood(
+  neighbors: (i: number) => readonly number[],
+  start: number,
+  test: (i: number) => boolean,
+): ReadonlySet<number> {
+  const seen = new Set([start]);
+  // A set can grow while we walk through it.
+  for (const i of seen) for (const next of neighbors(i)) if (test(next)) seen.add(next);
+  return seen;
+}

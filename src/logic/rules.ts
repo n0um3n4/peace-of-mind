@@ -122,6 +122,8 @@ export function countRule<A extends Address>(
 /** Exactly this many of the places are "yes". */
 export const exactly = <A extends Address>(count: number, places: readonly A[], text: string): LocalRule<A> =>
   countRule(places, { min: count, max: count }, text);
+export const notBoth = <A extends Address>(a: A, b: A, text: string): LocalRule<A> =>
+  countRule([a, b], { max: 1 }, text);
 
 /**
  * These places must match one row of a table of allowed value lists (cage sums, equations, words).

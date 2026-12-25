@@ -17,6 +17,7 @@ export const RECIPES: { readonly [Id in PuzzleId]: () => Promise<{ readonly defa
   'math-crossword': () => import('./numbers/math-crossword.ts'),
 
   nonogram: () => import('./shading/nonogram.ts'),
+  hitori: () => import('./shading/hitori.ts'),
   minesweeper: () => import('./shading/minesweeper.ts'),
 
   'tower-of-hanoi': () => import('./tiles/tower-of-hanoi.ts'),

@@ -38,6 +38,8 @@ export type Mark = 1 | 2;
 export interface MarksContent {
   readonly view: GridFrame & {
     readonly mark: 'shade' | 'mine';
+    /** Numbers in squares that can be marked all the same. */
+    readonly printed?: Table<Cell, string>;
     /** Numbers beside the rows and above the columns. */
     readonly outside?: {
       readonly rows: readonly (readonly number[])[];
