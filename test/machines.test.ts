@@ -23,6 +23,7 @@ import {
 import { dragPath, mazeMachine, pressPath, writePath } from '../src/machines/maze.ts';
 import { eraseNumber, numbersMachine, typeDigit, writeNumber } from '../src/machines/numbers.ts';
 import { cellsOnLine, searchMachine } from '../src/machines/search.ts';
+import { lettersOf, usedTiles } from '../src/machines/spelling.ts';
 import { readPuzzleId } from '../src/puzzles/catalog.ts';
 import { makePuzzle } from '../src/puzzles/make.ts';
 import { must, range } from './support/basics.ts';
@@ -251,6 +252,12 @@ describe('word maze', () => {
     for (const path of [cells(0, 4), cells(0, 1, 0), cells(0, 1, 2, 5, 8)])
       assert.match(refusal(machine, writePath(path)), /does not fit/);
   });
+});
+
+test('spelling: every letter tile counts once', () => {
+  assert.deepEqual(usedTiles(['A', 'B', 'A'], 'A'), [true, false, false]);
+  assert.deepEqual(usedTiles(['A', 'B', 'A'], 'AA'), [true, false, true]);
+  assert.equal(lettersOf("don't 4get"), 'DONTGET');
 });
 
 test('loopover: a slide and its opposite cancel out', () => {
