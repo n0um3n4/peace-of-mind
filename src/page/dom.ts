@@ -73,3 +73,23 @@ export const isTyping = ({ target }: Event): boolean => target instanceof HTMLIn
 /** "Row 2, column 5", for screen readers. */
 export const placeName = (grid: Grid, cell: Cell): string =>
   `Row ${grid.yOf(cell) + 1}, column ${grid.xOf(cell) + 1}`;
+
+/** Keeps --cell at the largest size at which so many columns fit into the space there is. */
+export function fitCells(
+  root: HTMLElement,
+  element: HTMLElement,
+  {
+    columns,
+    largest = 52,
+    signal,
+  }: { readonly columns: number; readonly largest?: number; readonly signal: AbortSignal },
+): void {
+  const resize = (): void => {
+    const size = Math.max(17, Math.min(largest, Math.floor(root.clientWidth / columns)));
+    element.style.setProperty('--cell', `${size}px`);
+  };
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe(root);
+  signal.addEventListener('abort', () => observer.disconnect());
+}
